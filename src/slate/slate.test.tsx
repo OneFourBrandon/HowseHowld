@@ -30,6 +30,23 @@ const stylesheetArrived = (arrived: boolean) => {
   else document.documentElement.style.setProperty('--sl-loaded', '0')
 }
 
+/** The shell with the real pages behind it, so New can move between them. */
+function renderPages(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppDataProvider>
+        <Routes>
+          <Route element={<SlateShell />}>
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/chores" element={<ChoresPage />} />
+            <Route path="/money" element={<MoneyPage />} />
+          </Route>
+        </Routes>
+      </AppDataProvider>
+    </MemoryRouter>,
+  )
+}
+
 function renderInHouse(path: string, page: React.ReactNode) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -220,5 +237,91 @@ describe('the slate design', () => {
     await user.type(within(dialog).getByRole('textbox', { name: 'Why are you deleting it?' }), 'Entered twice')
     await user.click(confirm)
     expect(await screen.findByText(/Kitchen spices \(deleted\)/)).toBeInTheDocument()
+  })
+
+  it('opens the overview with one sentence about the house', () => {
+    renderInHouse('/', <OverviewPage />)
+    expect(document.querySelector('.sl-lede')?.textContent).toMatch(
+      /^Good (morning|afternoon|evening), Brandon\. You have 1 chore (today|tonight), 3 votes to cast and a payment to confirm, and the house owes you \$2,485\.$/,
+    )
+  })
+
+  it('picks a day from the week strip by touch, arrows and keys, and finds its way back to today', async () => {
+    const user = userEvent.setup()
+    renderInHouse('/', <OverviewPage />)
+
+    const strip = screen.getByRole('group', { name: 'Pick a day' })
+    const days = within(strip).getAllByRole('button')
+    expect(days).toHaveLength(7)
+    const today = days.find(day => day.getAttribute('aria-pressed') === 'true')!
+    // Each day reads out what is on it, and only the picked day is in the tab order.
+    expect(today).toHaveAccessibleName(/^\w+day, \w+ \d{1,2}: .*\d+ chores?/)
+    expect(today).toHaveAttribute('tabindex', '0')
+    expect(days.filter(day => day.getAttribute('tabindex') === '0')).toHaveLength(1)
+    expect(screen.getByRole('region', { name: 'Today' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to today' }))
+    expect(screen.getByRole('region', { name: 'Today' })).toBeInTheDocument()
+
+    // The arrow keys move the pick a day at a time, and focus goes with it.
+    const picked = within(strip).getByRole('button', { pressed: true })
+    picked.focus()
+    await user.keyboard('{ArrowRight}')
+    const next = within(screen.getByRole('group', { name: 'Pick a day' })).getByRole('button', { pressed: true })
+    expect(next).not.toBe(picked)
+    expect(next).toHaveFocus()
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Tomorrow' })).toBeInTheDocument()
+
+    const mine = screen.getByRole('button', { name: 'Just mine' })
+    expect(mine).toHaveAttribute('aria-pressed', 'false')
+    await user.click(mine)
+    expect(mine).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('puts the member’s chore in its own card with one button to finish it', async () => {
+    const user = userEvent.setup()
+    renderInHouse('/chores', <ChoresPage />)
+
+    const turn = await screen.findByRole('region', { name: 'Your turn: Stove & counters' })
+    expect(within(turn).getByRole('heading', { name: 'Stove & counters' })).toBeInTheDocument()
+    // The same chore in the list says it is your turn rather than offering a second button.
+    expect(screen.getAllByRole('button', { name: 'Mark done: Stove & counters' })).toHaveLength(1)
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText('Your turn')).toBeInTheDocument()
+
+    await user.click(within(turn).getByRole('button', { name: 'Mark done: Stove & counters' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Task checked off')
+  })
+
+  it('opens New from the dock with this page’s adds first, then goes to the right dialog', async () => {
+    const user = userEvent.setup()
+    renderPages('/money')
+    await screen.findByRole('region', { name: 'Your balance' })
+
+    // One New for phones in the dock and one for desktops in the top bar; CSS shows one at a time.
+    expect(screen.getAllByRole('button', { name: 'New' })).toHaveLength(2)
+    const dock = document.querySelector<HTMLElement>('.sl-dock')!
+    await user.click(within(dock).getByRole('button', { name: 'New' }))
+    const menu = within(dock).getByRole('menu', { name: 'Add to the house' })
+    expect(menu.closest('.sl-pop')).toHaveAttribute('data-placement', 'top')
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items.map(item => item.textContent)).toEqual([
+      'Shared purchase', 'Payment to a roommate', 'Chore', 'Calendar event', 'Driveway exit',
+    ])
+    expect(items[0]).toHaveFocus()
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Chore' }))
+    expect(await screen.findByRole('dialog', { name: 'Create a chore' })).toBeInTheDocument()
+  })
+
+  it('keeps the money actions on the balance card, once each', async () => {
+    renderInHouse('/money', <MoneyPage />)
+    const balance = await screen.findByRole('region', { name: 'Your balance' })
+    expect(within(balance).getByText('The house owes you')).toBeInTheDocument()
+    expect(within(balance).getByRole('button', { name: 'Settle up' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Add purchase' })).toHaveLength(1)
+    expect(screen.queryByText(/% since/)).not.toBeInTheDocument()
   })
 })
