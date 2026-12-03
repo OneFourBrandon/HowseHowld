@@ -23,7 +23,6 @@ import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { PenaltySettings } from '../components/PenaltySettings'
 import { Avatar } from '../components/ui'
 import { signOut } from '../lib/api'
-import { cn } from '../lib/cn'
 import { setTheme, useAppearance } from '../lib/appearance'
 import { hasSupabaseConfig } from '../lib/supabase'
 import { switchDesign } from '../lib/switchDesign'
@@ -36,9 +35,9 @@ import { useHouse } from './useHouse'
 /** A setting on one line: what it is on the left, its control on the right. */
 function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
+    <div className="flex min-h-14 items-center justify-between gap-4 py-3">
       <div className="min-w-0">
-        <p className="sl-cell-main whitespace-normal">{title}</p>
+        <p className="sl-cell-main">{title}</p>
         {hint && <p className="sl-meta mt-0.5 leading-normal">{hint}</p>}
       </div>
       <div className="shrink-0">{children}</div>
@@ -46,14 +45,26 @@ function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode
   )
 }
 
+const sections = [
+  { id: 'settings-device', label: 'This device' },
+  { id: 'settings-you', label: 'You' },
+  { id: 'settings-house', label: 'The house' },
+  { id: 'settings-history', label: 'History' },
+] as const
+
+/** A section label outside the cards. */
+function Band({ id, children }: { id: string; children: ReactNode }) {
+  return <h2 className="sl-band scroll-mt-6" id={id} tabIndex={-1}>{children}</h2>
+}
+
 function CodeBox({ code, note }: { code: string; note: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="sl-well mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5">
-      <code className="sl-num text-[.9375rem] font-[620] tracking-[.06em] text-(--sl-ink)">{code}</code>
+    <div className="sl-well mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3.5">
+      <code className="sl-num text-[1.25rem] font-[620] tracking-[.06em] text-(--sl-ink)">{code}</code>
       <button
         type="button"
-        className="sl-btn sl-btn-sm"
+        className="sl-btn sl-btn-secondary sl-btn-sm"
         onClick={() => {
           void navigator.clipboard.writeText(code)
           setCopied(true)
@@ -61,7 +72,7 @@ function CodeBox({ code, note }: { code: string; note: string }) {
       >
         {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
       </button>
-      <span className="sl-micro basis-full">{note}</span>
+      <span className="sl-meta basis-full">{note}</span>
     </div>
   )
 }
@@ -115,10 +126,8 @@ export function SettingsPage() {
   const health = data.notificationHealth
   const hasPicture = Boolean(me.avatarUrl || profileAvatar) && !removeAvatar
 
-  // House details fill the gap beside the reminders when the chore rules are not shown.
-  const detailsBesideReminders = features.includes('chores') && !isOwner
   const houseDetails = (
-    <Panel className={cn('col-span-12', detailsBesideReminders ? 'lg:col-span-6' : 'lg:col-span-4')} title="House details">
+    <Panel title="House details">
       <dl className="divide-y divide-(--sl-line)">
         {[
           ['Address', `${data.household.address.line1}, ${data.household.address.city}, ${data.household.address.region}`],
@@ -126,9 +135,9 @@ export function SettingsPage() {
           ['Currency', data.household.currency],
           ['Features in use', `${features.length} of 6`],
         ].map(([label, value]) => (
-          <div className="flex justify-between gap-4 py-2.5" key={label}>
+          <div className="flex min-h-12 items-center justify-between gap-4 py-2.5" key={label}>
             <dt className="sl-meta">{label}</dt>
-            <dd className="m-0 text-right font-[520]">{value}</dd>
+            <dd className="m-0 text-right font-[560]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -151,22 +160,28 @@ export function SettingsPage() {
         />
       )}
 
-      <div className="sl-toolbar">
-        <p className="text-(--sl-ink-2)">
-          Signed in as <span className="font-[560] text-(--sl-ink)">{me.displayName}</span>,{' '}
-          {isOwner ? 'admin of' : 'a member of'} {data.household.name}.
-        </p>
-        {hasSupabaseConfig && (
-          <button type="button" className="sl-btn sl-btn-secondary" onClick={() => void signOut()}>
-            <LogOut size={15} /> Sign out
-          </button>
-        )}
-      </div>
+      <div className="sl-settings">
+        <nav className="sl-settings-index sl-desktop-only" aria-label="Settings sections">
+          {sections.map(section => (
+            <a
+              key={section.id}
+              href={`#${section.id}`}
+              onClick={event => {
+                event.preventDefault()
+                const target = document.getElementById(section.id)
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                target?.focus({ preventScroll: true })
+              }}
+            >
+              {section.label}
+            </a>
+          ))}
+        </nav>
 
-      <div className="sl-grid">
-        <h2 className="sl-band col-span-12">This device</h2>
+        <div className="sl-stack sl-enter min-w-0">
+        <Band id="settings-device">This device</Band>
 
-        <Panel className="col-span-12 lg:col-span-6" title="Appearance" note="These two choices are saved on this device only.">
+        <Panel title="Appearance" note="These two choices are saved on this device only.">
           <div className="divide-y divide-(--sl-line)">
             <SettingRow
               title="New design"
@@ -202,7 +217,6 @@ export function SettingsPage() {
 
         {features.includes('notifications') ? (
           <Panel
-            className="col-span-12 lg:col-span-6"
             title="Reminders on this device"
             note="Push reminders are best effort and cannot get past Focus or silent mode."
             tools={<Chip tone={health.subscribed ? 'moss' : 'brass'} dot>{health.subscribed ? 'Ready' : 'Needs setup'}</Chip>}
@@ -233,16 +247,16 @@ export function SettingsPage() {
             )}
           </Panel>
         ) : (
-          <Panel className="col-span-12 lg:col-span-6" title="Reminders on this device">
+          <Panel title="Reminders on this device">
             <Empty title="Notifications are switched off for this house">
               {isOwner ? 'Turn them on under Features below.' : 'The house admin can turn them on.'}
             </Empty>
           </Panel>
         )}
 
-        <h2 className="sl-band col-span-12">You</h2>
+        <Band id="settings-you">You</Band>
 
-        <Panel className="col-span-12 lg:col-span-6" title="Profile" note="Your name and picture appear on chores, payments and the driveway.">
+        <Panel title="Profile" note="Your name and picture appear on chores, payments and the driveway.">
           <form
             className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-3 max-sm:grid-cols-1"
             onSubmit={async event => {
@@ -299,7 +313,7 @@ export function SettingsPage() {
           </form>
         </Panel>
 
-        <Panel className="sl-embed col-span-12 lg:col-span-6" title="Sign in on another device" note="A device-based account cannot be recovered unless you add an email or save a code.">
+        <Panel className="sl-embed" title="Sign in on another device" note="A device-based account cannot be recovered unless you add an email or save a code.">
           {!isOwner && (
             <>
               <SettingRow title="One-time recovery code" hint="Enter it in the house code box on your other device. Asking for a new one cancels the last.">
@@ -327,29 +341,28 @@ export function SettingsPage() {
             : <p className="sl-meta">Email sign-in is set up once the house is connected to live data.</p>}
         </Panel>
 
-        <h2 className="sl-band col-span-12">The house</h2>
+        <Band id="settings-house">The house</Band>
 
         <Panel
-          className="col-span-12 lg:col-span-7"
           flush
           title={data.household.name}
           note={`${data.members.length} ${data.members.length === 1 ? 'person' : 'people'} in the house`}
         >
-          <div className="sl-rows mt-3 border-t border-(--sl-line)">
+          <div className="sl-rows">
             {data.members.map(member => {
               const code = recoveryCodes[member.id]
               const manageable = isOwner && member.role !== 'owner'
               return (
                 <div key={member.id} className="px-(--sl-pad) py-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Face member={member} size={32} />
+                  <div className="flex min-h-10 flex-wrap items-center gap-3">
+                    <Face member={member} size={36} />
                     <div className="min-w-0 flex-1">
                       <span className="sl-cell-main">{member.displayName}{member.id === me.id && <span className="font-[450] text-(--sl-muted)"> (you)</span>}</span>
                       <span className="sl-cell-sub">{member.email || 'Signed in with the house code'}</span>
                     </div>
                     <Chip tone={member.role === 'owner' ? 'brass' : undefined}>{member.role === 'owner' ? 'Admin' : 'Member'}</Chip>
                     {manageable && (
-                      <div className="flex gap-1.5 max-sm:basis-full">
+                      <div className="flex gap-2 max-sm:basis-full max-sm:pl-12">
                         <button
                           type="button"
                           className="sl-btn sl-btn-secondary sl-btn-sm"
@@ -393,7 +406,7 @@ export function SettingsPage() {
           )}
         </Panel>
 
-        <Panel className="sl-embed col-span-12 lg:col-span-5" title="Features" note={isOwner ? 'Choose the tools this house uses. Overview and Settings are always on.' : 'Only the house admin can change these.'}>
+        <Panel className="sl-embed" title="Features" note={isOwner ? 'Choose the tools this house uses. Overview and Settings are always on.' : 'Only the house admin can change these.'}>
           <FeatureChecklist
             enabledFeatures={features}
             disabled={!isOwner || busy === 'household:features'}
@@ -405,7 +418,7 @@ export function SettingsPage() {
         </Panel>
 
         {features.includes('chores') && (
-          <Panel className={cn('col-span-12', isOwner ? 'lg:col-span-4' : 'lg:col-span-6')} title="Chore reminders" note="House defaults. A single chore can set its own.">
+          <Panel title="Chore reminders" note="House defaults. A single chore can set its own.">
             <div className="divide-y divide-(--sl-line)">
               <SettingRow title="Morning" hint="9:00 AM">
                 <Switch label="Morning reminder" checked={morning} onChange={setMorning} disabled={!isOwner} />
@@ -436,35 +449,42 @@ export function SettingsPage() {
 
         {features.includes('chores') && isOwner && (
           <>
-            <Panel className="sl-embed col-span-12 lg:col-span-4"><GracePeriodSettings /></Panel>
-            <Panel className="sl-embed col-span-12 lg:col-span-4"><PenaltySettings /></Panel>
+            <Panel className="sl-embed"><GracePeriodSettings /></Panel>
+            <Panel className="sl-embed"><PenaltySettings /></Panel>
           </>
         )}
 
-        {detailsBesideReminders && houseDetails}
+        {houseDetails}
 
-        <h2 className="sl-band col-span-12">History</h2>
+        <Band id="settings-history">History</Band>
 
-        <Panel className={cn('col-span-12', !detailsBesideReminders && 'lg:col-span-8')} flush title="Recent changes" note="What was changed in the house, and by whom.">
-          <div className="sl-rows mt-3 border-t border-(--sl-line)">
+        <Panel flush title="Recent changes" note="What was changed in the house, and by whom.">
+          <div className="sl-rows pb-1.5">
             {data.auditEvents.map(event => {
               const actor = data.members.find(member => member.id === event.actorMemberId)
               return (
                 <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={event.id}>
-                  <Tile><History size={15} /></Tile>
+                  <Tile><History size={18} strokeWidth={1.75} /></Tile>
                   <div className="min-w-0">
-                    <span className="sl-cell-main font-[500]">{event.summary}</span>
+                    <span className="sl-cell-main font-[500]!">{event.summary}</span>
                     <span className="sl-cell-sub">{formatDateTime(event.createdAt)}</span>
                   </div>
-                  {actor && <Face member={actor} size={26} />}
+                  {actor && <Face member={actor} size={28} />}
                 </div>
               )
             })}
           </div>
-          {!data.auditEvents.length && <Empty title="Nothing has been changed yet" />}
+          {!data.auditEvents.length && <Empty icon={<History size={22} strokeWidth={1.75} />} title="Nothing has been changed yet" />}
         </Panel>
 
-        {!detailsBesideReminders && houseDetails}
+        {hasSupabaseConfig && (
+          <Panel title="Sign out of this device" note={`Signed in as ${me.displayName}, ${isOwner ? 'admin of' : 'a member of'} ${data.household.name}.`}>
+            <button type="button" className="sl-btn sl-btn-secondary" onClick={() => void signOut()}>
+              <LogOut size={16} strokeWidth={1.75} /> Sign out
+            </button>
+          </Panel>
+        )}
+        </div>
       </div>
     </>
   )

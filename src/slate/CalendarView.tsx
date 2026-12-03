@@ -386,7 +386,7 @@ function CourseDialog({
       >
         <label>Course name<input value={name} onChange={event => setName(event.target.value)} required /></label>
         <label>Colour<input className="h-11 w-full p-1!" type="color" value={color} onChange={event => setColor(event.target.value)} /></label>
-        <div className="flex justify-end gap-2">
+        <div className="sl-ask-actions flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit">Save course</Button>
         </div>
