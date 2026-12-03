@@ -335,8 +335,9 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-ember) 22%, transparent);
 }
 
-:where(:root[data-design="slate"]) :is(input[type="checkbox"], input[type="radio"]) {
-  accent-color: var(--sl-ember);
+/* Ticks are settings, not "yours to do now", so they take ink rather than ember. */
+:where(:root[data-design="slate"]) :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--sl-ink);
 }
 
 /* iOS zooms the page when a focused field is under 16px. */
@@ -401,6 +402,20 @@
     font-size: var(--sl-fs-row) !important;
     font-weight: 580 !important;
     letter-spacing: -.005em !important;
+  }
+
+  /* Sheets leave room at the top of the screen for a toast, including the ones
+     that set their own height with an !important utility. */
+  @media (max-width: 639px) {
+    :root[data-design="slate"] .modal {
+      max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px)) !important;
+    }
+  }
+
+  @media (min-width: 640px) {
+    :root[data-design="slate"] .sl-app:has(> .sl-toast) .modal {
+      max-height: min(850px, 100dvh - 168px) !important;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -818,6 +833,28 @@
     letter-spacing: -.02em;
   }
 
+  /* Times in an agenda's narrow first column: condensed, and never split before AM or PM. */
+  .sl-agenda-time > * {
+    font-stretch: 88%;
+    white-space: nowrap;
+  }
+
+  .sl-fig { --fit-max: var(--sl-fs-figure); }
+  .sl-fig-display { --fit-max: var(--sl-fs-display); }
+  .sl-fig-hero { --fit-max: var(--sl-fs-hero); }
+
+  /* A figure that shrinks to its box rather than overflowing it. `--chars` is its
+     length (ui.tsx, fit); condensed tabular figures run about .54em each. */
+  .sl-fit-box {
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  .sl-fit {
+    font-size: min(var(--fit-max), 100cqi / (var(--chars, 4) * .54));
+    white-space: nowrap;
+  }
+
   .sl-hero-title {
     color: var(--sl-ink);
     font-size: 1.75rem;
@@ -1089,10 +1126,6 @@
     font-size: 1rem;
   }
 
-  .sl-btn-block {
-    width: 100%;
-  }
-
   /* The check in Mark done draws itself in when pressed. */
   .sl-btn .sl-check-draw path {
     stroke-dasharray: 24;
@@ -1101,6 +1134,11 @@
 
   .sl-btn[data-working] .sl-check-draw path {
     animation: sl-draw 240ms var(--sl-ease) both;
+  }
+
+  /* The pressed button stays lit while its check draws; any twin of it dims. */
+  .sl-btn[data-working]:disabled {
+    opacity: 1;
   }
 
   .sl-icon-btn {
@@ -1668,9 +1706,10 @@
     box-shadow: 0 0 0 2px var(--ring, var(--sl-panel));
   }
 
-  /* Overlapping by 4px keeps every face's initials whole. */
+  /* Faces just touch, ring to ring: with the 2px ring, any more overlap cuts into
+     the next face's initials. */
   .sl-faces > * + * {
-    margin-left: -4px;
+    margin-left: -1px;
   }
 
   .sl-faces-more {
@@ -1762,12 +1801,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sl-enter > * { animation-name: sl-fade-in; }
-  }
-
-  /* A row that is leaving the list after it was finished. */
-  .sl-leaving {
-    opacity: 0;
-    transition: opacity var(--sl-t) ease;
   }
 
   /* Phone and tablet dock: a floating pill of tabs and a detached New. */
@@ -1955,6 +1988,59 @@
     }
   }
 
+  /* While a sheet or an upward menu is open the toast moves to the top of the screen,
+     where the sheets leave room for it (see .modal), so it never covers a field, an
+     action or a menu item, and an error raised from inside a sheet is still seen. */
+  .sl-app:has(.modal-backdrop, .sl-pop[data-placement="top"]) > .sl-toast {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    animation-name: sl-drop-in;
+  }
+
+  @media (min-width: 1024px) {
+    .sl-app:has(.modal-backdrop, .sl-pop[data-placement="top"]) > .sl-toast {
+      top: 16px;
+      right: auto;
+      left: 50%;
+      translate: -50% 0;
+    }
+  }
+
+  @keyframes sl-drop-in {
+    from { opacity: 0; transform: translateY(-6px); }
+  }
+
+  /* The dock's labels give way to icons when they do not fit (SlateShell measures). */
+  .sl-dock-tabs[data-compact] .sl-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Short screens, a landscape phone or a zoomed-in window: the bars get out of the way. */
+  @media (max-width: 1023px) and (max-height: 560px) {
+    .sl-app {
+      --sl-dock-h: 52px;
+      --sl-topbar-h: 56px;
+    }
+
+    .sl-topbar {
+      position: static;
+    }
+
+    .sl-tab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   /* Narrow phones: tabs give up their labels before anything is squeezed. */
   @media (max-width: 359px) {
     .sl-dock {
@@ -2044,6 +2130,10 @@
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
+  }
+
+  .sl-widget-body > .sl-fit-box {
+    flex: 1;
   }
 
   .sl-widget-note {
@@ -2331,7 +2421,8 @@
 
   :root[data-design="slate"] .modal {
     width: 100%;
-    max-height: 92dvh;
+    /* Room above the sheet for a toast (see .sl-toast). */
+    max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px));
     padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px));
     border-radius: var(--sl-r-sheet) var(--sl-r-sheet) 0 0;
     animation: sl-sheet-in var(--sl-t-slow) var(--sl-ease) both;
@@ -2420,6 +2511,96 @@
   border-top: 1px solid var(--sl-line);
 }
 
+/* Deadlines under an infraction ("Closes in 5 days · Wed, Dec 9 · 1:00 AM") wrap
+   in balanced lines, so AM or PM is never left alone on the last one. */
+:root[data-design="slate"] .infraction-card > div.border-t > span {
+  text-wrap: balance;
+}
+
+/* The shared timetable: a day with no classes takes a narrow column instead of a
+   full one, and the columns are as tall as their classes rather than a fixed height. */
+:root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 {
+  display: flex;
+  min-width: 40rem;
+}
+
+:root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+:root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button:not(:has(> span.grid > span.grid)) {
+  flex: 0 0 7.5rem;
+}
+
+:root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button span.py-8 {
+  padding-block: 4px;
+  text-align: left;
+}
+
+/* Grace period in settings: the setting sits on the card like every other row,
+   rather than as a card inside the card repeating the title as its label. */
+:root[data-design="slate"] .sl-grace form > div.rounded-xl.border {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+:root[data-design="slate"] .sl-grace form > div.rounded-xl.border > span[id] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:root[data-design="slate"] .sl-grace form > div.rounded-xl.border > span.relative {
+  width: min(100%, 16rem);
+}
+
+/* Infractions run the full width on a desktop, so the open reviews flow in two
+   columns rather than one long narrow list. */
+@media (min-width: 1024px) {
+  :root[data-design="slate"] .sl-infractions [role="tablist"] {
+    max-width: 420px;
+  }
+
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open {
+    columns: 2;
+    column-gap: 12px;
+  }
+
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open > :not(article) {
+    column-span: all;
+  }
+
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open > article {
+    break-inside: avoid;
+    margin-bottom: 12px;
+  }
+}
+
+/* Votes. Classic tints the lenient choice green, which puts the green button on the
+   left of one pair (Excuse, Uphold) and the right of the next (Reject, Approve). In
+   slate both choices are plain and equal: the words carry the meaning, and each pair
+   keeps its order, so the side that lets the roommate off is always on the left. */
+@layer base {
+  :root[data-design="slate"] :is(.infraction-card .grid-cols-2 > .ui-btn, .ui-btn:is([aria-label^="Reject the claim"], [aria-label^="Approve the claim"])) {
+    border-color: transparent !important;
+    color: var(--sl-ink) !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--sl-line-strong) !important;
+  }
+
+  @media (hover: hover) {
+    :root[data-design="slate"] :is(.infraction-card .grid-cols-2 > .ui-btn, .ui-btn:is([aria-label^="Reject the claim"], [aria-label^="Approve the claim"])):hover:not(:disabled) {
+      background: var(--sl-hover-strong) !important;
+    }
+  }
+}
+
 /* ── Before the app opens: sign in, profile, house setup ─────────────── */
 
 :root[data-design="slate"] .gate-page {
@@ -2496,20 +2677,29 @@
 /* ── Page layouts ────────────────────────────────────────────────────── */
 
 @layer components {
-  .sl-overview > .sl-row-three {
+  /* Pages laid out with columnsLayout (layout.ts): one column on phones in page
+     order, named areas on a desktop where the two columns end together. */
+  .sl-areas > * {
     grid-column: 1 / -1;
+  }
+
+  @media (min-width: 1024px) {
+    .sl-areas {
+      grid-template-areas: var(--areas);
+      grid-template-rows: var(--rows);
+      align-items: stretch;
+    }
+
+    .sl-areas > *,
+    .sl-areas > .lg\:contents > * {
+      grid-area: var(--area);
+    }
   }
 
   @media (min-width: 1024px) {
     .sl-overview > .sl-lede-wrap {
       align-self: center;
       padding: 0 32px 0 4px;
-    }
-
-    .sl-overview .sl-row-three {
-      grid-row: 3;
-      grid-column: var(--lg-col, span 12);
-      align-self: stretch;
     }
   }
 
@@ -2558,44 +2748,60 @@
 }
 
 @layer components {
-  /* Money: the month the cards under it are about. */
+  /* Money: one month's spending and bills, gathered on a tray under the switch that picks the month. */
+  .sl-month-group {
+    padding: 6px 6px 6px;
+    border-radius: calc(var(--sl-r-card) + 6px);
+    background: color-mix(in srgb, var(--sl-panel) 42%, var(--sl-canvas));
+    box-shadow: inset 0 0 0 1px var(--sl-line);
+  }
+
+  :root[data-design="slate"][data-theme="light"] .sl-month-group {
+    background: color-mix(in srgb, var(--sl-ink) 4%, var(--sl-canvas));
+  }
+
   .sl-month-switch {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 8px 12px;
-    padding: 12px 4px 0;
+    padding: 10px 6px 8px calc(var(--sl-pad) - 6px);
+  }
+
+  .sl-month-switch .sl-eyebrow {
+    color: var(--sl-muted);
   }
 
   .sl-month-switch-label {
-    min-width: 10.5em;
+    margin-top: 2px;
     color: var(--sl-ink);
-    font-size: var(--sl-fs-title);
-    font-weight: 610;
-    letter-spacing: -.012em;
-    text-align: center;
+    font-size: var(--sl-fs-h1);
+    font-weight: 620;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    white-space: nowrap;
   }
 
-  .sl-month-switch-back {
-    flex-basis: 100%;
-    justify-content: center;
+  .sl-month-switch-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .sl-month-switch-tools > .sl-link {
+    margin-right: 4px;
   }
 
   @media (min-width: 1024px) {
-    /* The balance and the balances stack beside a long activity list without a gap. */
-    .sl-money {
-      grid-template-rows: auto 1fr;
+    .sl-month-group {
+      padding: 8px;
     }
 
     .sl-month-switch {
-      justify-content: flex-start;
-      padding: 16px 4px 0;
-    }
-
-    .sl-month-switch-back {
-      flex-basis: auto;
-      margin-left: 8px;
+      padding: 12px 8px 10px calc(var(--sl-pad) - 8px);
     }
   }
 }
@@ -2631,9 +2837,31 @@
 
 /* The shared driveway board, reskinned: the grid is an inset and the slots are softer. */
 :root[data-design="slate"] .sl-board [aria-label="Driveway grid"] {
+  /* The pad fills the card, with the slots centred on it. */
+  width: 100%;
   border: 0;
   border-radius: var(--sl-r-inner);
   background: var(--sl-well);
+}
+
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"] > .relative {
+  margin-inline: auto;
+}
+
+/* The board's own Add slot is a tool, not the page's main action. Classic marks it
+   with !important fill utilities, so this sits in the base layer to outrank them. */
+@layer base {
+  :root[data-design="slate"] .sl-board .ui-btn-primary:has(> .lucide-plus) {
+    color: var(--sl-ink) !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--sl-line-strong) !important;
+  }
+
+  @media (hover: hover) {
+    :root[data-design="slate"] .sl-board .ui-btn-primary:has(> .lucide-plus):hover:not(:disabled) {
+      background: var(--sl-hover-strong) !important;
+    }
+  }
 }
 
 :root[data-design="slate"] .sl-board [aria-label="Driveway grid"] .absolute.rounded-xl {
@@ -2647,7 +2875,7 @@
 }
 
 @layer components {
-  /* Imported calendars: rows on a phone, columns on a desktop. */
+  /* Imported calendars: one row per course, beside the day on a desktop. */
   .sl-course {
     display: grid;
     grid-template-columns: 4px minmax(0, 1fr) auto auto;
@@ -2661,21 +2889,6 @@
     border-top: 1px solid var(--sl-line);
   }
 
-  .sl-course-head {
-    min-height: 34px;
-    padding-block: 0;
-    color: var(--sl-muted);
-    font-size: var(--sl-fs-micro);
-    font-weight: 560;
-  }
-
-  @media (min-width: 1024px) {
-    .sl-course {
-      grid-template-columns: 4px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) auto;
-      gap: 16px;
-      min-height: 56px;
-    }
-  }
 }
 
 /* A compact select inside a row, such as classifying an imported class. */
