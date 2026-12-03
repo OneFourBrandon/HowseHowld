@@ -548,8 +548,13 @@
     background: var(--sl-hover);
   }
 
+  /* Days from the next or last month stay readable; they are still buttons. */
   .sl-month-day[data-outside] {
-    color: var(--sl-faint);
+    color: var(--sl-muted);
+  }
+
+  .sl-month-day[data-outside] > .sl-month-date {
+    font-weight: 450;
   }
 
   .sl-month-day[data-outside] .sl-dots {

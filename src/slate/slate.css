@@ -1536,10 +1536,13 @@
     transition: background-color var(--sl-t-fast) ease;
   }
 
-  a.sl-row:hover,
-  button.sl-row:hover,
-  .sl-row[role="button"]:hover {
-    background: var(--sl-hover);
+  /* Hover tints only where there is a pointer that hovers; on touch they would stick after a tap. */
+  @media (hover: hover) {
+    a.sl-row:hover,
+    button.sl-row:hover,
+    .sl-row[role="button"]:hover {
+      background: var(--sl-hover);
+    }
   }
 
   .sl-row:focus-visible {
@@ -2009,12 +2012,14 @@
     background: color-mix(in srgb, var(--tone-tint, var(--tone)) var(--sl-tint), var(--sl-panel));
   }
 
-  a.sl-widget:hover {
-    background: color-mix(in srgb, var(--sl-ink) 3%, var(--sl-panel));
-  }
+  @media (hover: hover) {
+    a.sl-widget:hover {
+      background: color-mix(in srgb, var(--sl-ink) 3%, var(--sl-panel));
+    }
 
-  a.sl-widget.sl-tinted:hover {
-    background: color-mix(in srgb, var(--tone-tint, var(--tone)) calc(var(--sl-tint) + 5%), var(--sl-panel));
+    a.sl-widget.sl-tinted:hover {
+      background: color-mix(in srgb, var(--tone-tint, var(--tone)) calc(var(--sl-tint) + 5%), var(--sl-panel));
+    }
   }
 
   a.sl-widget:active {

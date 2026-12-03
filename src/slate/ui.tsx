@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -303,8 +304,24 @@ export function Popover({
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [flipped, setFlipped] = useState(false)
   const anchor = useRef<HTMLDivElement>(null)
   const popover = useRef<HTMLDivElement>(null)
+  const side = flipped ? (placement === 'top' ? 'bottom' : 'top') : placement
+
+  // A menu low on the page opens upward rather than under the phone dock or off the screen.
+  useLayoutEffect(() => {
+    if (!open) {
+      setFlipped(false)
+      return
+    }
+    const box = popover.current?.getBoundingClientRect()
+    const from = anchor.current?.getBoundingClientRect()
+    if (!box || !from || placement !== 'bottom') return
+    const dock = document.querySelector<HTMLElement>('.sl-dock')
+    const floor = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().top - 8 : window.innerHeight - 8
+    if (box.bottom > floor && from.top - box.height - 10 > 0) setFlipped(true)
+  }, [open, placement])
   const dismiss = useCallback((reason: 'escape' | 'outside' | 'chosen') => {
     setOpen(false)
     // A press elsewhere takes focus with it; otherwise return it to the trigger. If the
@@ -340,11 +357,11 @@ export function Popover({
           ref={popover}
           className={cn(
             'sl-pop',
-            placement === 'top' ? 'bottom-[calc(100%+10px)]' : 'top-[calc(100%+8px)]',
+            side === 'top' ? 'bottom-[calc(100%+10px)]' : 'top-[calc(100%+8px)]',
             align === 'end' ? 'right-0' : 'left-0',
             className,
           )}
-          data-placement={placement}
+          data-placement={side}
           onKeyDown={onKeyDown}
         >
           {children(close)}
