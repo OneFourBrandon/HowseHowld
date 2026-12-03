@@ -42,7 +42,7 @@ export function AskDialog({
     || (field.kind === 'money' ? Number.isFinite(amount) && amount > 0 : value.trim().length > 0)
 
   return (
-    <Modal open onClose={close} title={title} className="w-[min(440px,100%)]">
+    <Modal open onClose={close} title={title} className="w-[min(480px,100%)]">
       <form
         className="grid gap-4"
         onSubmit={async event => {

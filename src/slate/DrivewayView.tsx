@@ -4,8 +4,9 @@ import { listNames } from '../lib/chores'
 import { blockingVehicles, slotsFor } from '../lib/driveway'
 import { formatDateTime, timeUntil } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
+import { DrivewayMini } from './charts'
 import { readableOn } from './color'
-import { Chip, Empty, Face, Panel, Stat, Stats } from './ui'
+import { Chip, Empty, Face, Panel } from './ui'
 import { useHouse } from './useHouse'
 
 /** The slate layout for Driveway. The board itself and the dialogs are shared with the classic page. */
@@ -23,138 +24,168 @@ export function DrivewayView({
   const slots = slotsFor(data)
   const memberById = (id?: string) => data.members.find(member => member.id === id)
   const vehicleById = (id?: string) => data.vehicles.find(vehicle => vehicle.id === id)
-  const parkedCount = slots.filter(slot => slot.vehicleId).length
   const exits = [...data.departures]
     .filter(departure => vehicleById(departure.vehicleId) && memberById(departure.ownerMemberId))
     .filter(departure => new Date(departure.requiredAt).getTime() >= now)
     .sort((left, right) => left.requiredAt.localeCompare(right.requiredAt))
-  const nextExit = exits[0]
-  const blockedExits = exits.filter(departure => blockingVehicles(slots, departure.vehicleId).length > 0).length
   const myVehicles = data.vehicles.filter(vehicle => vehicle.ownerMemberId === me.id)
   const myParked = myVehicles.find(vehicle => slots.some(slot => slot.vehicleId === vehicle.id))
-  const myBlockers = myParked ? blockingVehicles(slots, myParked.id) : []
+  const myBlockers = (myParked ? blockingVehicles(slots, myParked.id) : [])
+    .map(id => vehicleById(id))
+    .filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))
   const noVehicles = data.vehicles.length === 0
+  const state = !myVehicles.length ? 'no-car' : !myParked ? 'out' : myBlockers.length ? 'blocked' : 'clear'
+  const headline = state === 'blocked'
+    ? `${myBlockers.length} ${myBlockers.length === 1 ? 'car is' : 'cars are'} in your way`
+    : state === 'clear' ? 'Clear path to the street'
+      : state === 'out' ? 'Your car isn’t in the driveway'
+        : 'Add your car to use the driveway'
 
   return (
-    <>
-      <div className="sl-toolbar">
-        <p className="text-(--sl-ink-2)">
-          {noVehicles ? 'Add the cars that park here to get started.'
-            : `${parkedCount} of ${slots.length} ${slots.length === 1 ? 'slot' : 'slots'} taken. The street is at the top of the board.`}
-        </p>
-        <div className="sl-toolbar-group">
-          <button type="button" className="sl-btn sl-btn-secondary" onClick={onManageVehicles}>
-            <CarFront size={15} /> Manage vehicles
-          </button>
-          <button type="button" className="sl-btn sl-btn-secondary" disabled={noVehicles} onClick={onQuickRemove}>
-            <LogOut size={15} /> Quick remove
-          </button>
-          <button type="button" className="sl-btn sl-btn-primary" disabled={noVehicles} onClick={onScheduleExit}>
-            <Clock3 size={15} /> Schedule exit
-          </button>
-        </div>
-      </div>
-
-      <div className="sl-grid">
-        <Panel className="col-span-12" aria-label="Driveway at a glance">
-          <Stats cols={4} colsSm={2}>
-            <Stat tone="ink" label="Slots taken" value={<>{parkedCount}<span className="text-(--sl-muted)"> of {slots.length}</span></>} />
-            <Stat
-              tone="steel"
-              label="Next exit"
-              value={nextExit ? timeUntil(nextExit.requiredAt).replace(/^in /, '') : 'None'}
-              note={nextExit ? `${vehicleById(nextExit.vehicleId)?.label}, ${memberById(nextExit.ownerMemberId)?.displayName}` : 'Nothing scheduled'}
-            />
-            <Stat tone={blockedExits ? 'brass' : 'moss'} label="Exits with cars in the way" value={blockedExits} />
-            <Stat
-              tone={myBlockers.length ? 'brass' : 'moss'}
-              label="Your way out"
-              value={!myVehicles.length ? 'No car' : !myParked ? 'Not parked' : myBlockers.length ? `${myBlockers.length} in the way` : 'Clear'}
-              note={myParked?.label}
-            />
-          </Stats>
-        </Panel>
-
-        <Panel className="sl-embed col-span-12 lg:col-span-8">
-          <DrivewayBoard />
-        </Panel>
-
-        <div className="col-span-12 grid content-start gap-px lg:col-span-4 lg:grid-rows-[auto_1fr]">
-          <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time.">
-            <div className="sl-rows mt-3 border-t border-(--sl-line)">
-              {exits.map(departure => {
-                const vehicle = vehicleById(departure.vehicleId)!
-                const owner = memberById(departure.ownerMemberId)!
-                const parked = slots.some(slot => slot.vehicleId === vehicle.id)
-                const blockers = blockingVehicles(slots, vehicle.id)
-                  .map(id => vehicleById(id))
-                  .filter((item): item is NonNullable<typeof item> => Boolean(item))
-                return (
-                  <article key={departure.id} className="grid gap-2.5 px-(--sl-pad) py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <Face member={owner} size={28} />
-                      <div className="min-w-0 flex-1">
-                        <span className="sl-cell-main">{vehicle.label}</span>
-                        <span className="sl-cell-sub">{owner.id === me.id ? 'You' : owner.displayName}{departure.sourceLabel ? `, ${departure.sourceLabel}` : ''}</span>
-                      </div>
-                      <Chip tone="steel">{timeUntil(departure.requiredAt)}</Chip>
-                    </div>
-                    <p className="sl-meta">
-                      <span className="sl-strong sl-num">{formatDateTime(departure.requiredAt)}</span>
-                      <span className="mx-1.5 text-(--sl-faint)">/</span>
-                      warning {departure.warningMinutes} min before
-                    </p>
-                    <p>
-                      {!parked ? <Chip>Not parked in the driveway</Chip>
-                        : !blockers.length ? <Chip tone="moss">Clear path to the street</Chip>
-                          : (
-                            <Chip tone="brass" className="h-auto! min-h-5 py-1 whitespace-normal!">
-                              Has to move first: {listNames(blockers.map(blocker => {
-                                const person = memberById(blocker.ownerMemberId)
-                                return `${blocker.label}${person ? ` (${person.id === me.id ? 'you' : person.displayName})` : ''}`
-                              }))}
-                            </Chip>
-                          )}
-                    </p>
-                  </article>
-                )
-              })}
-            </div>
-            {!exits.length && (
-              <Empty title="No exits scheduled">
-                Use Quick remove or Schedule exit when you need a clear path out.
-              </Empty>
-            )}
-          </Panel>
-
-          <Panel flush title="Vehicles" tools={<button type="button" className="sl-link" onClick={onManageVehicles}>Manage</button>}>
-            <div className="sl-rows mt-3 border-t border-(--sl-line)">
-              {data.vehicles.map(vehicle => {
-                const owner = memberById(vehicle.ownerMemberId)
-                const slotIndex = slots.findIndex(slot => slot.vehicleId === vehicle.id)
-                const slot = slots[slotIndex]
-                return (
-                  <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={vehicle.id}>
-                    <span className="sl-tile" style={{ background: vehicle.color, color: readableOn(vehicle.color) }} aria-hidden="true"><CarFront size={16} /></span>
-                    <div className="min-w-0">
-                      <span className="sl-cell-main">{vehicle.label}</span>
-                      <span className="sl-cell-sub">
-                        {[vehicle.plate, owner ? (owner.id === me.id ? 'Yours' : owner.displayName) : undefined].filter(Boolean).join(', ')}
+    <div className="sl-grid sl-enter">
+      <Panel
+        className="col-span-12"
+        tone={state === 'blocked' ? 'brass' : state === 'clear' ? 'moss' : undefined}
+        eyebrowTitle
+        title="Your way out"
+      >
+        <div className="sl-wayout">
+          <div className="min-w-0">
+            <p className="text-[1.5rem] leading-tight font-[620] tracking-[-.02em] text-balance">{headline}</p>
+            {state === 'blocked' && (
+              <ul className="sl-rows mt-3">
+                {myBlockers.map(vehicle => {
+                  const owner = memberById(vehicle.ownerMemberId)
+                  return (
+                    <li key={vehicle.id} className="flex min-h-14 items-center gap-3 py-2">
+                      {owner ? <Face member={owner} size={32} /> : <span className="sl-tile" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="sl-cell-main">{vehicle.label} · {owner?.id === me.id ? 'You' : owner?.displayName ?? 'Unknown'}</span>
+                        {vehicle.plate && <span className="sl-cell-sub sl-num">{vehicle.plate}</span>}
                       </span>
-                    </div>
-                    {slot ? <Chip>{slot.kind === 'garage' ? 'Garage' : 'Slot'} {slotIndex + 1}</Chip> : <Chip tone="steel">Out</Chip>}
-                  </div>
-                )
-              })}
-            </div>
-            {noVehicles && (
-              <Empty title="No vehicles yet">
-                <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm mt-2" onClick={onManageVehicles}>Add a vehicle</button>
-              </Empty>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
-          </Panel>
+            {state === 'clear' && <p className="mt-2 text-(length:--sl-fs-meta) text-(--sl-ink-2)">Nothing is parked between {myParked?.label} and the street.</p>}
+            {state === 'out' && <p className="mt-2 text-(length:--sl-fs-meta) text-(--sl-ink-2)">Tap a slot on the board to park it.</p>}
+            {state === 'blocked' && <p className="mt-1 text-(length:--sl-fs-meta) text-(--sl-ink-2)">Schedule your exit and the people in the way are warned ahead of time.</p>}
+            <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
+              {state === 'no-car' && (
+                <button type="button" className="sl-btn sl-btn-primary" onClick={onManageVehicles}>
+                  <CarFront size={16} strokeWidth={1.75} /> Add your car
+                </button>
+              )}
+              {!noVehicles && (
+                <>
+                  <button type="button" className={state === 'no-car' ? 'sl-btn sl-btn-secondary' : 'sl-btn sl-btn-primary'} onClick={onScheduleExit}>
+                    <Clock3 size={16} strokeWidth={1.75} /> Schedule exit
+                  </button>
+                  <button type="button" className="sl-btn sl-btn-secondary" onClick={onQuickRemove}>
+                    <LogOut size={16} strokeWidth={1.75} /> Quick remove
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+          {slots.length > 0 && (
+            <div className="sl-wayout-lot">
+              <span className="sl-street">Street</span>
+              <DrivewayMini
+                size="lg"
+                slots={slots}
+                vehicles={data.vehicles}
+                members={data.members}
+                mineIds={myParked ? [myParked.id] : []}
+                highlightVehicleIds={myBlockers.map(vehicle => vehicle.id)}
+              />
+            </div>
+          )}
         </div>
+      </Panel>
+
+      <Panel className="sl-embed sl-board col-span-12 lg:col-span-8">
+        <DrivewayBoard />
+      </Panel>
+
+      <div className="sl-stack col-span-12 lg:col-span-4">
+        <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
+          <div className="sl-rows pb-1.5">
+            {exits.map(departure => {
+              const vehicle = vehicleById(departure.vehicleId)!
+              const owner = memberById(departure.ownerMemberId)!
+              const parked = slots.some(slot => slot.vehicleId === vehicle.id)
+              const blockers = blockingVehicles(slots, vehicle.id)
+                .map(id => vehicleById(id))
+                .filter((item): item is NonNullable<typeof item> => Boolean(item))
+              return (
+                <article key={departure.id} className="grid gap-2 px-(--sl-pad) py-3.5">
+                  <div className="flex items-center gap-3">
+                    <Face member={owner} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <span className="sl-cell-main">{vehicle.label}</span>
+                      <span className="sl-cell-sub">{owner.id === me.id ? 'You' : owner.displayName}{departure.sourceLabel ? ` · ${departure.sourceLabel}` : ''}</span>
+                    </div>
+                    <Chip tone="steel">{timeUntil(departure.requiredAt)}</Chip>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-12">
+                    <span className="sl-num text-(length:--sl-fs-meta) font-[560] text-(--sl-ink-2)">{formatDateTime(departure.requiredAt)}</span>
+                    {!parked ? <Chip>Not parked here</Chip>
+                      : !blockers.length ? <Chip tone="moss">Clear path to the street</Chip>
+                        : (
+                          <Chip tone="brass" wrap>
+                            Has to move first: {listNames(blockers.map(blocker => {
+                              const person = memberById(blocker.ownerMemberId)
+                              return `${blocker.label}${person ? ` (${person.id === me.id ? 'you' : person.displayName})` : ''}`
+                            }))}
+                          </Chip>
+                        )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          {!exits.length && (
+            <Empty icon={<Clock3 size={22} strokeWidth={1.75} />} title="No exits scheduled">
+              Use Schedule exit when you need a clear path out.
+            </Empty>
+          )}
+        </Panel>
+
+        <Panel
+          flush
+          title="Vehicles"
+          tools={!noVehicles ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onManageVehicles}>Manage vehicles</button> : undefined}
+        >
+          <div className="sl-rows pb-1.5">
+            {data.vehicles.map(vehicle => {
+              const owner = memberById(vehicle.ownerMemberId)
+              const slotIndex = slots.findIndex(slot => slot.vehicleId === vehicle.id)
+              const slot = slots[slotIndex]
+              return (
+                <div className="sl-row" key={vehicle.id}>
+                  <span className="sl-tile" style={{ background: vehicle.color, color: readableOn(vehicle.color) }} aria-hidden="true"><CarFront size={18} strokeWidth={1.75} /></span>
+                  <div className="min-w-0">
+                    <span className="sl-cell-main">{vehicle.label}</span>
+                    <span className="sl-cell-sub">
+                      {[vehicle.plate, owner ? (owner.id === me.id ? 'Yours' : owner.displayName) : undefined].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                  {slot ? <Chip>{slot.kind === 'garage' ? 'Garage' : 'Slot'} {slotIndex + 1}</Chip> : <Chip tone="steel">Out</Chip>}
+                </div>
+              )
+            })}
+          </div>
+          {noVehicles && (
+            <Empty
+              icon={<CarFront size={22} strokeWidth={1.75} />}
+              title="No vehicles yet"
+              action={<button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onManageVehicles}>Add a vehicle</button>}
+            />
+          )}
+        </Panel>
       </div>
-    </>
+    </div>
   )
 }

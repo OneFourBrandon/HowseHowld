@@ -133,9 +133,9 @@ describe('appearance', () => {
   it('matches the browser chrome to the design', () => {
     const chrome = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content')
     setDesign('slate')
-    expect(chrome()).toBe('#101113')
+    expect(chrome()).toBe('#121110')
     setTheme('light')
-    expect(chrome()).toBe('#f1f2f3')
+    expect(chrome()).toBe('#f3f1ed')
     setDesign('classic')
     expect(chrome()).toBe('#203f36')
   })

@@ -5,12 +5,15 @@ import {
   type KeyboardEvent,
   type PropsWithChildren,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
 } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '../lib/cn'
 import type { Member } from '../types'
 import { readableOn } from './color'
@@ -21,6 +24,8 @@ export function Panel({
   title,
   note,
   tools,
+  tone,
+  eyebrowTitle = false,
   flush = false,
   as: Tag = 'section',
   className,
@@ -30,24 +35,34 @@ export function Panel({
   title?: ReactNode
   note?: ReactNode
   tools?: ReactNode
+  /** Tints the whole card. For cards that are a state, such as a balance. */
+  tone?: Tone
+  /** Sets the title as a small uppercase label, for cards led by a figure. */
+  eyebrowTitle?: boolean
   /** No body padding, for tables and lists that run edge to edge. */
   flush?: boolean
   as?: ElementType
+  ref?: Ref<HTMLElement>
 } & Omit<HTMLAttributes<HTMLElement>, 'title'>>) {
   const headingId = useId()
   return (
     <Tag
-      className={cn('sl-panel', flush && 'sl-panel-flush', className)}
+      className={cn('sl-panel', flush && 'sl-panel-flush', tone && 'sl-tinted', toneClass(tone), className)}
       aria-labelledby={title ? headingId : undefined}
       {...props}
     >
       {(title || tools) && (
-        <div className="sl-panel-head">
+        <div className={cn('sl-panel-head', eyebrowTitle && 'items-center')}>
           <div className="min-w-0">
-            {title && <h2 className="sl-panel-title" id={headingId}>{title}</h2>}
-            {note && <p className="sl-panel-note">{note}</p>}
+            {title && <h2 className={eyebrowTitle ? 'sl-eyebrow' : 'sl-panel-title'} id={headingId}>{title}</h2>}
+            {note && !eyebrowTitle && <p className="sl-panel-note">{note}</p>}
           </div>
-          {tools && <div className="sl-panel-tools">{tools}</div>}
+          {(tools || (eyebrowTitle && note)) && (
+            <div className="sl-panel-tools">
+              {eyebrowTitle && note && <span className="sl-meta">{note}</span>}
+              {tools}
+            </div>
+          )}
         </div>
       )}
       {children}
@@ -55,89 +70,64 @@ export function Panel({
   )
 }
 
-export function Stats({
-  cols,
-  colsSm = 2,
-  className,
-  children,
-}: PropsWithChildren<{ cols: number; colsSm?: 2 | 3; className?: string }>) {
-  return (
-    <div className={cn('sl-stats', className)} data-cols-sm={colsSm} style={{ '--cols': cols, '--cols-sm': colsSm } as CSSProperties}>
-      {children}
-    </div>
-  )
-}
-
-export function Stat({
-  label,
+/**
+ * A card that answers one question with one figure: what you are owed, whether
+ * you can get out, what the next bill is. With `to` the whole card is a link,
+ * and `label` is what it reads out.
+ */
+export function Widget({
+  eyebrow,
   value,
   note,
   tone,
-}: {
-  label: string
+  to,
+  label,
+  size = 'figure',
+  className,
+  style,
+  children,
+}: PropsWithChildren<{
+  eyebrow: ReactNode
   value: ReactNode
   note?: ReactNode
   tone?: Tone
-}) {
-  return (
-    <div className={cn('sl-stat', toneClass(tone))}>
-      <div className="sl-stat-label">
-        {tone && <i className="sl-dot" aria-hidden="true" />}
-        {label}
-      </div>
-      <div className="sl-stat-value">{value}</div>
-      {note && <div className="sl-stat-note">{note}</div>}
-    </div>
+  to?: string
+  label?: string
+  size?: 'figure' | 'display'
+  className?: string
+  style?: CSSProperties
+}>) {
+  const body = (
+    <>
+      <span className="sl-eyebrow">{eyebrow}</span>
+      {to && <ArrowUpRight className="sl-widget-arrow" size={16} strokeWidth={1.75} aria-hidden="true" />}
+      <span className="sl-widget-body">
+        <span className="min-w-0">
+          <span className={cn('sl-fig block', size === 'display' && 'sl-fig-display')}>{value}</span>
+          {note && <span className="sl-widget-note block">{note}</span>}
+        </span>
+        {children}
+      </span>
+    </>
   )
+  const classes = cn('sl-widget', tone && tone !== 'ink' && 'sl-tinted', toneClass(tone), className)
+  return to
+    ? <Link className={classes} style={style} to={to} aria-label={label}>{body}</Link>
+    : <section className={classes} style={style} aria-label={label}>{body}</section>
 }
 
 export function Chip({
   tone,
   dot = false,
+  wrap = false,
   className,
   children,
-}: PropsWithChildren<{ tone?: Tone; dot?: boolean; className?: string }>) {
+}: PropsWithChildren<{ tone?: Tone; dot?: boolean; wrap?: boolean; className?: string }>) {
   return (
-    <span className={cn('sl-chip', toneClass(tone), className)}>
+    <span className={cn('sl-chip', wrap && 'sl-chip-wrap', toneClass(tone), className)}>
       {dot && <i className="sl-dot" aria-hidden="true" />}
       {children}
     </span>
-  )
-}
-
-/** A gauge: the fill is the reading and the hatched track is what remains. */
-export function Meter({
-  label,
-  hint,
-  display,
-  value,
-  tone,
-  className,
-}: {
-  label: ReactNode
-  hint?: ReactNode
-  display: ReactNode
-  /** 0 to 1. */
-  value: number
-  tone?: Tone
-  className?: string
-}) {
-  const clamped = Math.max(0, Math.min(1, value))
-  return (
-    <div
-      className={cn('sl-meter', toneClass(tone), className)}
-      data-short={clamped < .22 || undefined}
-      style={{ '--value': `${clamped * 100}%` } as CSSProperties}
-    >
-      <div className="sl-meter-fill" data-empty={value <= 0} />
-      <div className="sl-meter-text">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="font-[520] text-(--sl-ink)">{label}</span>
-          {hint && <span className="sl-micro">{hint}</span>}
-        </span>
-        <span className="sl-num font-[560] text-(--sl-ink)">{display}</span>
-      </div>
-    </div>
   )
 }
 
@@ -156,7 +146,7 @@ export function Bar({ value, tone, className }: { value: number; tone?: Tone; cl
 /** A roommate's avatar, sized for dense rows. */
 export function Face({
   member,
-  size = 26,
+  size = 28,
   className,
 }: {
   member: Pick<Member, 'initials' | 'color' | 'avatarUrl' | 'displayName'>
@@ -166,7 +156,8 @@ export function Face({
   return (
     <span
       className={cn('sl-face', className)}
-      style={{ '--face': `${size}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
+      // Initials are never smaller than 11px.
+      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * .4)}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
       role="img"
       aria-label={member.displayName}
       title={member.displayName}
@@ -178,6 +169,35 @@ export function Face({
 
 export function Tile({ tone, className, children }: PropsWithChildren<{ tone?: Tone; className?: string }>) {
   return <span className={cn('sl-tile', toneClass(tone), className)} aria-hidden="true">{children}</span>
+}
+
+type FaceMember = Pick<Member, 'id' | 'initials' | 'color' | 'avatarUrl' | 'displayName'>
+
+/** Up to three overlapping faces, then a count of the rest. */
+export function Faces({ members, size = 28, max = 3 }: { members: FaceMember[]; size?: number; max?: number }) {
+  if (!members.length) return null
+  const shown = members.slice(0, max)
+  const rest = members.length - shown.length
+  return (
+    <span className="sl-faces">
+      {shown.map(member => <Face key={member.id} member={member} size={size} />)}
+      {rest > 0 && <span className="sl-faces-more" aria-label={`and ${rest} more`}>+{rest}</span>}
+    </span>
+  )
+}
+
+/** One filter that is either on or off, such as Just mine. */
+export function ToggleChip({
+  pressed,
+  onChange,
+  children,
+  className,
+}: PropsWithChildren<{ pressed: boolean; onChange: (pressed: boolean) => void; className?: string }>) {
+  return (
+    <button type="button" className={cn('sl-toggle', className)} aria-pressed={pressed} onClick={() => onChange(!pressed)}>
+      {children}
+    </button>
+  )
 }
 
 export function Segmented<T extends string>({
@@ -235,15 +255,25 @@ export function Switch({
 
 export function Empty({
   icon,
+  tone,
   title,
+  action,
   children,
   className,
-}: PropsWithChildren<{ icon?: ReactNode; title: string; className?: string }>) {
+}: PropsWithChildren<{
+  icon?: ReactNode
+  tone?: Tone
+  title: string
+  /** The next step, usually an outline pill button. */
+  action?: ReactNode
+  className?: string
+}>) {
   return (
     <div className={cn('sl-empty', className)}>
-      {icon && <Tile className="mb-1">{icon}</Tile>}
+      {icon && <Tile tone={tone} className="sl-tile-lg">{icon}</Tile>}
       <strong>{title}</strong>
       {children}
+      {action && <div className="sl-empty-action">{action}</div>}
     </div>
   )
 }
@@ -251,19 +281,22 @@ export function Empty({
 const MENU_ITEMS = '[role="menuitem"]:not(:disabled)'
 
 /**
- * A button that opens a small popover anchored beneath it. Escape, or choosing
+ * A button that opens a small popover anchored beneath it, or above it. Escape, or choosing
  * something, hands focus back to the button. When the popover holds a menu,
  * the menu takes focus as it opens and the arrow keys move through it.
  */
 export function Popover({
   trigger,
   align = 'end',
+  placement = 'bottom',
   className,
   anchorClassName,
   children,
 }: {
   trigger: (props: { open: boolean; toggle: () => void }) => ReactNode
   align?: 'start' | 'end'
+  /** Which side of the button it opens on. The dock's New opens upward. */
+  placement?: 'top' | 'bottom'
   className?: string
   /** Classes for the element the popover is positioned against. */
   anchorClassName?: string
@@ -305,7 +338,13 @@ export function Popover({
       {open && (
         <div
           ref={popover}
-          className={cn('sl-pop top-[calc(100%+6px)]', align === 'end' ? 'right-0' : 'left-0', className)}
+          className={cn(
+            'sl-pop',
+            placement === 'top' ? 'bottom-[calc(100%+10px)]' : 'top-[calc(100%+8px)]',
+            align === 'end' ? 'right-0' : 'left-0',
+            className,
+          )}
+          data-placement={placement}
           onKeyDown={onKeyDown}
         >
           {children(close)}

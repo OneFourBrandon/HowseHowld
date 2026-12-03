@@ -15,7 +15,7 @@
             var theme = localStorage.getItem('howsehowld:slate-theme') === 'light' ? 'light' : 'dark';
             root.dataset.design = 'slate';
             root.dataset.theme = theme;
-            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f1f2f3' : '#101113';
+            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f1ed' : '#121110';
           } else {
             root.dataset.theme = localStorage.getItem('howsehowld:theme') ||
               (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

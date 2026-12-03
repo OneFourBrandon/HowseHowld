@@ -27,7 +27,7 @@ test('a device with the new design stored opens in it, styled, from a cold start
   await expect(page.locator('html')).toHaveAttribute('data-design', 'slate')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await slateStylesheetApplied(page)).toBe(true)
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101113')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#121110')
 })
 
 test('shows classic for the visit when the new design’s stylesheet cannot be fetched', async ({ page }) => {

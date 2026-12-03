@@ -1,26 +1,27 @@
-import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Ellipsis, Pause, Pencil, Play, Plus, Trash2, UserPlus } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Ellipsis, ListChecks, Pause, Pencil, Play, Plus, Trash2, UserPlus } from 'lucide-react'
 import { InfractionsPanel } from '../components/InfractionsPanel'
 import { UpForGrabs } from '../components/UpForGrabs'
 import {
   addDateKeyDays,
   choresUpForGrabs,
-  claimForInfraction,
   formatGracePeriod,
   graceEndsAt,
   graceMinutesOf,
   isInGracePeriod,
 } from '../lib/chores'
 import { cn } from '../lib/cn'
-import { isInfractionReviewOpen } from '../lib/infractions'
 import { choreCounts, completionGrid, onTimeRate, todayKey, weekRange } from '../lib/insights'
-import { formatDateTime, formatInlineDateTime, formatShortTime, taskCompletionAvailability } from '../lib/utils'
+import { formatShortTime, taskCompletionAvailability } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { TaskOccurrence } from '../types'
 import { AskDialog } from './AskDialog'
-import { HeatGrid } from './charts'
-import { Chip, Empty, Face, Panel, Popover, Segmented, Stat, Stats } from './ui'
+import { WeekGrid } from './charts'
+import { DrawnCheck } from './finish'
+import { Chip, Empty, Face, Panel, Popover, Segmented } from './ui'
+import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
+import { dayTitle, shortDate } from './words'
 
 const PAGE_SIZE = 6
 
@@ -28,6 +29,8 @@ function dueTimeLabel(time: string) {
   const [hour = 0, minute = 0] = time.split(':').map(Number)
   return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`
 }
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /** The slate layout for Chores. The dialogs and their state stay with ChoresPage. */
 export function ChoresView({
@@ -46,36 +49,49 @@ export function ChoresView({
   onAssignTask: (taskId: string) => void
   onDispute: (infractionId: string) => void
 }) {
-  const { data, busy, completeOccurrence, updateTask, deleteTask } = useAppData()
+  const { data, busy, updateTask, deleteTask } = useAppData()
   const { me, isOwner } = useHouse()
   // The page's own clock drives everything here, so the day and the countdowns turn over together.
   const today = todayKey(data, now)
   const [scope, setScope] = useState<'house' | 'mine'>('house')
-  const [page, setPage] = useState(0)
+  const [showAll, setShowAll] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const comingUp = useRef<HTMLElement>(null)
   const graceMinutes = graceMinutesOf(data.household)
   const memberById = (id?: string) => data.members.find(member => member.id === id)
+  const availabilityOf = (occurrence: TaskOccurrence) => taskCompletionAvailability(
+    occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
+  )
 
-  const rows = scope === 'mine' ? upcoming.filter(occurrence => occurrence.assigneeId === me.id) : upcoming
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
-  const safePage = Math.min(page, pageCount - 1)
-  const visible = rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
+  // Your turn: the soonest of yours that is due today, in its grace period, or open now.
+  const mine = upcoming.filter(occurrence => occurrence.assigneeId === me.id)
+  const turns = mine.filter(occurrence => occurrence.scheduledDate === today
+    || isInGracePeriod(occurrence, graceMinutes, now)
+    || availabilityOf(occurrence) === 'available')
+  const turn = turns[0]
 
-  const scopeMember = scope === 'mine' ? me.id : undefined
+  const rows = scope === 'mine' ? mine : upcoming
+  const visible = showAll ? rows : rows.slice(0, PAGE_SIZE)
+
   const week = weekRange(today)
-  const thisWeek = choreCounts(data, week.start, week.end, now, scopeMember)
-  const monthStart = `${today.slice(0, 7)}-01`
-  const thisMonth = choreCounts(data, monthStart, today, now, scopeMember)
-  const rate = onTimeRate(choreCounts(data, addDateKeyDays(today, -29), today, now, scopeMember))
-  const openReviews = data.infractions.filter(infraction =>
-    isInfractionReviewOpen(infraction, now, claimForInfraction(data.choreClaims, infraction.id))).length
+  const rate = onTimeRate(choreCounts(data, addDateKeyDays(today, -29), today, now, scope === 'mine' ? me.id : undefined))
   const activeRoutines = data.tasks.filter(task => task.active).length
   // Keyed on the day, not the clock, so it is not rebuilt every second.
   const grid = useMemo(() => completionGrid(data, today, 20, 7), [data, today])
   const gridRows = scope === 'mine' ? grid.rows.filter(row => row.member.id === me.id) : grid.rows
+  const weeks = [-7, 0].map(offset => Array.from({ length: 7 }, (_, index) => addDateKeyDays(week.start, offset + index)))
   const grabs = choresUpForGrabs(data, now, me.id).length
 
   const deletingTask = data.tasks.find(task => task.id === deleting)
+
+  // On a desktop, your turn and up for grabs sit on the left; coming up and routines on the right.
+  const hasLeft = Boolean(turn) || grabs > 0
+  const place = {
+    turn: 'lg:col-span-5 lg:col-start-1 lg:row-start-1',
+    grabs: cn('lg:col-span-5 lg:col-start-1', turn ? 'lg:row-start-2' : 'lg:row-start-1'),
+    comingUp: hasLeft ? 'lg:col-span-7 lg:col-start-6 lg:row-start-1' : 'lg:col-span-7 lg:col-start-1 lg:row-start-1',
+    routines: hasLeft ? 'lg:col-span-7 lg:col-start-6 lg:row-start-2' : 'lg:col-span-5 lg:col-start-8 lg:row-start-1',
+  }
 
   return (
     <>
@@ -94,255 +110,314 @@ export function ChoresView({
         <Segmented
           label="Whose chores to show"
           value={scope}
-          onChange={value => { setScope(value); setPage(0) }}
+          onChange={value => { setScope(value); setShowAll(false) }}
           options={[{ value: 'house', label: 'Whole house' }, { value: 'mine', label: 'Just mine' }]}
         />
-        <button type="button" className="sl-btn sl-btn-primary" onClick={onNewTask}>
-          <Plus size={16} strokeWidth={2.2} /> New chore
+        <button type="button" className="sl-btn sl-btn-secondary" onClick={onNewTask}>
+          <Plus size={16} strokeWidth={2} /> New chore
         </button>
       </div>
 
-      <div className="sl-grid">
-        <Panel className="col-span-12" aria-label="Chores at a glance">
-          <Stats cols={5} colsSm={3}>
-            <Stat tone="moss" label="Done this month" value={thisMonth.done} />
-            <Stat tone="steel" label="To do this week" value={thisWeek.open + thisWeek.grace} />
-            <Stat tone={rate !== null && rate < .5 ? 'brick' : 'moss'} label="On time, 30 days" value={rate === null ? '–' : `${Math.round(rate * 100)}%`} />
-            <Stat tone="ink" label="Active routines" value={activeRoutines} />
-            <Stat tone={openReviews ? 'brass' : 'ink'} label="Open reviews" value={openReviews} />
-          </Stats>
-        </Panel>
+      <div className="sl-grid sl-enter">
+        {turn && (
+          <YourTurn
+            className={place.turn}
+            occurrence={turn}
+            more={turns.length - 1}
+            now={now}
+            onShowMore={() => {
+              comingUp.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              const heading = comingUp.current?.querySelector<HTMLElement>('h2')
+              if (heading) {
+                heading.tabIndex = -1
+                heading.focus({ preventScroll: true })
+              }
+            }}
+          />
+        )}
 
         <Panel
-          className="col-span-12"
-          title="Who did what"
-          note="Three weeks back and the week ahead, a square per day."
+          ref={comingUp}
+          id="coming-up"
+          className={cn('col-span-12 scroll-mt-20', place.comingUp)}
+          flush
+          title="Coming up"
+          note={graceMinutes > 0 ? `Missed only after ${formatGracePeriod(graceMinutes)} of grace` : 'Missed as soon as it is due'}
         >
-          <HeatGrid
-            days={grid.days}
-            rows={gridRows}
-            today={grid.today}
-            renderLabel={member => (
-              <>
-                <Face member={member} size={22} />
-                <span className="truncate">{member.id === me.id ? 'You' : member.displayName}</span>
-              </>
-            )}
-          />
-          <ul className="sl-micro mt-4 flex flex-wrap gap-x-5 gap-y-1.5">
-            <li className="flex items-center gap-2"><i className="sl-key sl-tone-moss" data-fill="solid" />Done</li>
-            <li className="flex items-center gap-2"><i className="sl-key sl-tone-moss" data-fill="hatch" />To do</li>
-            <li className="flex items-center gap-2"><i className="sl-key sl-tone-brick" data-fill="solid" />Missed</li>
-          </ul>
+          <div className="sl-rows pb-1.5">
+            {visible.map(occurrence => (
+              <ComingUpRow
+                key={occurrence.id}
+                occurrence={occurrence}
+                today={today}
+                now={now}
+                isTurn={occurrence.id === turn?.id}
+                mine={occurrence.assigneeId === me.id}
+                busy={busy === `complete:${occurrence.id}`}
+              />
+            ))}
+          </div>
+          {!rows.length && (
+            <Empty icon={<ListChecks size={22} strokeWidth={1.75} />} title={scope === 'mine' ? 'Nothing is assigned to you' : 'No chores are scheduled'}>
+              {data.tasks.length ? 'Upcoming turns appear here as they are assigned.' : 'Create a chore and the house takes turns from there.'}
+            </Empty>
+          )}
+          {rows.length > PAGE_SIZE && (
+            <div className="border-t border-(--sl-line) px-(--sl-pad) py-3">
+              <button type="button" className="sl-link" aria-expanded={showAll} onClick={() => setShowAll(shown => !shown)}>
+                {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+              </button>
+            </div>
+          )}
         </Panel>
 
         {grabs > 0 && (
-          <Panel className="sl-embed col-span-12">
+          <Panel className={cn('sl-embed col-span-12', place.grabs)}>
             <UpForGrabs now={now} />
           </Panel>
         )}
 
-        <div className="col-span-12 grid content-start gap-px lg:col-span-7 lg:grid-rows-[auto_1fr]">
         <Panel
-          flush
-          title="Coming up"
-          note={graceMinutes > 0
-            ? `Each chore has ${formatGracePeriod(graceMinutes)} of grace after its due time before it counts as missed.`
-            : 'A chore counts as missed as soon as it is due.'}
+          className="col-span-12 lg:row-start-3"
+          title="Who did what"
+          note={`This week${rate === null ? '' : ` · ${Math.round(rate * 100)}% on time over 30 days`}`}
         >
-          <div className="mt-3 overflow-x-auto">
-            <table className="sl-table">
-              <thead>
-                <tr>
-                  <th>Chore</th>
-                  <th>Who</th>
-                  <th>Due</th>
-                  <th className="max-sm:hidden">Status</th>
-                  <th><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map(occurrence => {
-                  const member = memberById(occurrence.assigneeId)
-                  const mine = occurrence.assigneeId === me.id
-                  const availability = taskCompletionAvailability(
-                    occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
-                  )
-                  const inGrace = isInGracePeriod(occurrence, graceMinutes, now)
-                  return (
-                    <tr key={occurrence.id} className="occurrence-card">
-                      <td>
-                        <span className="sl-cell-main">{occurrence.taskTitle}</span>
-                        <span className="sl-cell-sub">{occurrence.area}</span>
-                      </td>
-                      <td>
-                        {member && (
-                          <span className="flex items-center gap-2">
-                            <Face member={member} size={24} />
-                            <span className="max-sm:hidden">{mine ? 'You' : member.displayName}</span>
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        {inGrace ? (
-                          <>
-                            <span className="sl-cell-main text-(--sl-brass)">By {formatInlineDateTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span>
-                            <span className="sl-cell-sub">Was due {formatShortTime(occurrence.dueAt)}</span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="sl-cell-main font-[480]">{formatDateTime(occurrence.dueAt)}</span>
-                            <span className="sl-cell-sub max-sm:hidden">{occurrence.reminderLabel}</span>
-                          </>
-                        )}
-                      </td>
-                      <td className="max-sm:hidden">
-                        {inGrace ? <Chip tone="brass">Grace period</Chip>
-                          : mine ? <Chip tone="brass">Your turn</Chip>
-                            : <Chip tone="steel">Scheduled</Chip>}
-                      </td>
-                      <td className="w-px text-right">
-                        {mine && (
-                          <button
-                            type="button"
-                            className="sl-btn sl-btn-secondary sl-btn-sm"
-                            disabled={busy === `complete:${occurrence.id}` || availability !== 'available'}
-                            title={availability === 'early' ? `Available on ${occurrence.scheduledDate}`
-                              : availability === 'expired' ? 'This chore has expired'
-                                : inGrace ? 'Still counts if you finish before the grace period ends' : 'Mark this chore done'}
-                            onClick={() => void completeOccurrence(occurrence.id).catch(() => {})}
-                          >
-                            {availability === 'available' && <Check size={14} />}
-                            {availability === 'early' ? 'Not yet' : availability === 'expired' ? 'Expired' : 'Done'}
+          <WeekGrid
+            weeks={weeks}
+            rows={gridRows}
+            today={today}
+            renderLabel={member => (
+              <>
+                <Face member={member} size={24} />
+                <span className="sl-truncate">{member.id === me.id ? 'You' : member.displayName}</span>
+              </>
+            )}
+          />
+          <ul className="sl-legend mt-4" aria-hidden="true">
+            <li><i className="sl-key" style={{ background: 'var(--sl-moss-fill)' }} />Done</li>
+            <li><i className="sl-key" data-fill="outline" />To do</li>
+            <li><i className="sl-key" style={{ background: 'var(--sl-brick-fill)' }} />Missed</li>
+          </ul>
+        </Panel>
+
+        <Panel className="sl-embed col-span-12 lg:col-span-8 lg:row-start-4">
+          <InfractionsPanel now={now} onDispute={onDispute} />
+        </Panel>
+
+        <Panel
+          className={cn('col-span-12', place.routines)}
+          flush
+          title="Routines"
+          note="The chores this house repeats"
+          tools={activeRoutines > 0 ? <Chip>{activeRoutines} active</Chip> : undefined}
+        >
+          <div className="sl-rows pb-1.5">
+            {data.tasks.map(task => {
+              const next = memberById(task.nextMemberId)
+              return (
+                <div key={task.id} className="routine-row sl-row grid-cols-[minmax(0,1fr)_auto_auto]">
+                  <div className={cn('min-w-0', !task.active && 'opacity-60')}>
+                    <span className="sl-cell-main">
+                      {task.title}
+                      {!task.active && <Chip className="ml-2 align-middle">Paused</Chip>}
+                    </span>
+                    <span className="sl-cell-sub">
+                      {task.area} · {lowerFirst(task.recurrenceLabel)} · {dueTimeLabel(task.dueTime)}
+                    </span>
+                  </div>
+                  {next ? (
+                    <span className={cn('flex items-center gap-2', !task.active && 'opacity-60')}>
+                      <Face member={next} size={28} />
+                      <span className="sl-desktop-only sl-meta">{next.id === me.id ? 'You' : next.displayName}</span>
+                    </span>
+                  ) : <span className="sl-meta">By hand</span>}
+                  <Popover
+                    trigger={({ open, toggle }) => (
+                      <button type="button" className="sl-icon-btn" aria-expanded={open} aria-haspopup="menu" aria-label={`Actions for ${task.title}`} onClick={toggle}>
+                        <Ellipsis size={19} strokeWidth={1.75} />
+                      </button>
+                    )}
+                  >
+                    {close => (
+                      <div role="menu" aria-label={`Actions for ${task.title}`}>
+                        {task.assignmentMode === 'manual' && (
+                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onAssignTask(task.id) }}>
+                            <UserPlus size={17} strokeWidth={1.75} /> Assign
                           </button>
                         )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          {!rows.length && (
-            <Empty title={scope === 'mine' ? 'Nothing is assigned to you' : 'No chores are scheduled'}>
-              {data.tasks.length ? 'Upcoming turns appear here as they are assigned.' : 'Create a chore and the house takes turns from there.'}
-            </Empty>
-          )}
-          {pageCount > 1 && (
-            <nav className="flex items-center justify-between gap-3 border-t border-(--sl-line) px-(--sl-pad) py-2" aria-label="Coming up pages">
-              <span className="sl-micro sl-num">
-                {safePage * PAGE_SIZE + 1} to {Math.min(rows.length, (safePage + 1) * PAGE_SIZE)} of {rows.length}
-              </span>
-              <span className="flex gap-1">
-                <button type="button" className="sl-icon-btn" disabled={safePage === 0} onClick={() => setPage(safePage - 1)} aria-label="Previous chores">
-                  <ChevronLeft size={16} />
-                </button>
-                <button type="button" className="sl-icon-btn" disabled={safePage === pageCount - 1} onClick={() => setPage(safePage + 1)} aria-label="More chores">
-                  <ChevronRight size={16} />
-                </button>
-              </span>
-            </nav>
-          )}
-        </Panel>
-
-        <Panel flush title="Routines" note="The chores this house repeats, and whose turn is next.">
-          <div className="mt-3">
-            <table className="sl-table">
-              <thead>
-                <tr>
-                  <th>Routine</th>
-                  <th className="max-sm:hidden">Repeats</th>
-                  <th className="max-md:hidden">Due</th>
-                  <th>Next up</th>
-                  <th><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.tasks.map(task => {
-                  const next = memberById(task.nextMemberId)
-                  return (
-                    <tr key={task.id} className={cn('routine-row', !task.active && 'opacity-60')}>
-                      <td>
-                        <span className="sl-cell-main">{task.title}</span>
-                        <span className="sl-cell-sub">
-                          {task.area}<span className="sm:hidden">, {task.recurrenceLabel}</span>
-                        </span>
-                      </td>
-                      <td className="max-sm:hidden">
-                        <span className="flex items-center gap-2">
-                          {task.recurrenceLabel}
-                          {!task.active && <Chip>Paused</Chip>}
-                        </span>
-                      </td>
-                      <td className="sl-num max-md:hidden">{dueTimeLabel(task.dueTime)}</td>
-                      <td>
-                        {next ? (
-                          <span className="flex items-center gap-2">
-                            <Face member={next} size={24} />
-                            <span className="max-sm:hidden">{next.id === me.id ? 'You' : next.displayName}</span>
-                          </span>
-                        ) : <span className="sl-meta">Assigned by hand</span>}
-                      </td>
-                      <td className="w-px">
-                        <Popover
-                          trigger={({ open, toggle }) => (
-                            <button type="button" className="sl-icon-btn" aria-expanded={open} aria-haspopup="menu" aria-label={`Actions for ${task.title}`} onClick={toggle}>
-                              <Ellipsis size={17} />
-                            </button>
-                          )}
+                        {isOwner && (
+                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); void updateTask(task.id, { active: !task.active }).catch(() => {}) }}>
+                            {task.active ? <Pause size={17} strokeWidth={1.75} /> : <Play size={17} strokeWidth={1.75} />} {task.active ? 'Pause' : 'Resume'}
+                          </button>
+                        )}
+                        {isOwner && (
+                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onEditTask(task.id) }}>
+                            <Pencil size={17} strokeWidth={1.75} /> Edit
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="sl-pop-item"
+                          data-danger
+                          disabled={busy === `task:delete:${task.id}`}
+                          onClick={() => {
+                            close()
+                            setDeleting(task.id)
+                          }}
                         >
-                          {close => (
-                            <div role="menu" aria-label={`Actions for ${task.title}`}>
-                              {task.assignmentMode === 'manual' && (
-                                <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onAssignTask(task.id) }}>
-                                  <UserPlus size={15} /> Assign
-                                </button>
-                              )}
-                              {isOwner && (
-                                <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); void updateTask(task.id, { active: !task.active }).catch(() => {}) }}>
-                                  {task.active ? <Pause size={15} /> : <Play size={15} />} {task.active ? 'Pause' : 'Resume'}
-                                </button>
-                              )}
-                              {isOwner && (
-                                <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onEditTask(task.id) }}>
-                                  <Pencil size={15} /> Edit
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="sl-pop-item text-(--sl-brick)"
-                                disabled={busy === `task:delete:${task.id}`}
-                                onClick={() => {
-                                  close()
-                                  setDeleting(task.id)
-                                }}
-                              >
-                                <Trash2 size={15} /> Delete
-                              </button>
-                            </div>
-                          )}
-                        </Popover>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                          <Trash2 size={17} strokeWidth={1.75} /> Delete
+                        </button>
+                      </div>
+                    )}
+                  </Popover>
+                </div>
+              )
+            })}
           </div>
           {!data.tasks.length && (
-            <Empty title="No routines yet">
-              <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm mt-2" onClick={onNewTask}><Plus size={14} /> New chore</button>
+            <Empty icon={<ListChecks size={22} strokeWidth={1.75} />} title="No routines yet">
+              Use New chore above, and the house takes turns from there.
             </Empty>
           )}
-        </Panel>
-
-        </div>
-
-        <Panel className="sl-embed col-span-12 lg:col-span-5">
-          <InfractionsPanel now={now} onDispute={onDispute} />
         </Panel>
       </div>
     </>
+  )
+}
+
+/** Your next chore, as the page's one big target. */
+function YourTurn({
+  className,
+  occurrence,
+  more,
+  now,
+  onShowMore,
+}: {
+  className?: string
+  occurrence: TaskOccurrence
+  more: number
+  now: number
+  onShowMore: () => void
+}) {
+  const { data, busy, completeOccurrence } = useAppData()
+  const graceMinutes = graceMinutesOf(data.household)
+  const today = todayKey(data, now)
+  const task = data.tasks.find(item => item.id === occurrence.taskId)
+  const inGrace = isInGracePeriod(occurrence, graceMinutes, now)
+  const availability = taskCompletionAvailability(
+    occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
+  )
+  const finish = useFinish(() => completeOccurrence(occurrence.id))
+  const dueHour = new Date(occurrence.dueAt).getHours()
+  const when = occurrence.scheduledDate === today ? (dueHour >= 17 ? 'due tonight' : 'due today') : `due ${shortDate(occurrence.scheduledDate)}`
+  const meta = [
+    occurrence.area,
+    task ? lowerFirst(task.recurrenceLabel) : undefined,
+    graceMinutes > 0
+      ? `${formatGracePeriod(graceMinutes)} of grace after ${formatShortTime(occurrence.dueAt)}`
+      : `due ${formatShortTime(occurrence.dueAt)}`,
+  ].filter(Boolean).join(' · ')
+
+  return (
+    <Panel
+      className={cn('col-span-12', className)}
+      tone="ember"
+      aria-label={`Your turn: ${occurrence.taskTitle}`}
+    >
+      <p className={cn('sl-eyebrow', inGrace ? 'text-(--sl-brass)' : 'text-(--sl-ember-text)')}>
+        {inGrace ? `In grace · until ${formatShortTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}` : `Your turn · ${when}`}
+      </p>
+      <h2 className="sl-hero-title mt-2.5">{occurrence.taskTitle}</h2>
+      <p className="mt-2 text-(length:--sl-fs-meta) text-(--sl-ink-2)">{meta}</p>
+      <button
+        type="button"
+        className="sl-btn sl-btn-act sl-btn-lg mt-5"
+        disabled={availability !== 'available' || busy === `complete:${occurrence.id}` || finish.leaving}
+        data-working={finish.drawing || undefined}
+        aria-label={`Mark done: ${occurrence.taskTitle}`}
+        onClick={finish.start}
+      >
+        <DrawnCheck size={19} /> Mark done
+      </button>
+      {availability !== 'available' && (
+        <p className="mt-2.5 text-center text-(length:--sl-fs-meta) text-(--sl-ink-2)">
+          {availability === 'expired' ? 'The time to finish this has passed' : 'You can mark this done on its scheduled day'}
+        </p>
+      )}
+      {more > 0 && (
+        <p className="mt-3 text-center">
+          <button type="button" className="sl-link" onClick={onShowMore}>
+            and {more} more below
+          </button>
+        </p>
+      )}
+    </Panel>
+  )
+}
+
+function ComingUpRow({
+  occurrence,
+  today,
+  now,
+  isTurn,
+  mine,
+  busy,
+}: {
+  occurrence: TaskOccurrence
+  today: string
+  now: number
+  isTurn: boolean
+  mine: boolean
+  busy: boolean
+}) {
+  const { data, completeOccurrence } = useAppData()
+  const graceMinutes = graceMinutesOf(data.household)
+  const member = data.members.find(item => item.id === occurrence.assigneeId)
+  const availability = taskCompletionAvailability(
+    occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
+  )
+  const inGrace = isInGracePeriod(occurrence, graceMinutes, now)
+  const finish = useFinish(() => completeOccurrence(occurrence.id))
+  const day = dayTitle(occurrence.scheduledDate, today)
+  const dayLabel = day === 'Today' || day === 'Tomorrow' ? day : shortDate(occurrence.scheduledDate)
+
+  return (
+    <div className={cn('occurrence-card sl-row grid-cols-[4.25rem_minmax(0,1fr)_auto]', finish.leaving && 'opacity-40 transition-opacity')}>
+      <span className="min-w-0">
+        {inGrace ? (
+          <>
+            <span className="sl-num block text-(length:--sl-fs-meta) font-[620] text-(--sl-brass)">By {formatShortTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span>
+            <span className="sl-num sl-micro mt-0.5 block">was due {formatShortTime(occurrence.dueAt)}</span>
+          </>
+        ) : (
+          <>
+            <span className="block text-(length:--sl-fs-meta) font-[600] text-(--sl-ink)">{dayLabel}</span>
+            <span className="sl-num sl-micro mt-0.5 block">{formatShortTime(occurrence.dueAt)}</span>
+          </>
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="sl-cell-main">{occurrence.taskTitle}</span>
+        <span className="sl-cell-sub">{mine ? 'You' : member?.displayName ?? 'A roommate'} · {occurrence.area}</span>
+      </span>
+      <span className="sl-row-end">
+        {inGrace && !mine && <Chip tone="brass">Grace period</Chip>}
+        {isTurn ? <Chip tone="ember">Your turn</Chip>
+          : mine && availability === 'available' ? (
+            <button
+              type="button"
+              className="sl-btn sl-btn-act-soft sl-btn-sm"
+              disabled={busy || finish.leaving}
+              data-working={finish.drawing || undefined}
+              aria-label={`Mark done: ${occurrence.taskTitle}`}
+              onClick={finish.start}
+            >
+              <DrawnCheck size={15} /> Done
+            </button>
+          ) : mine ? <Chip>{availability === 'expired' ? 'Expired' : 'Not yet'}</Chip> : null}
+        {member && <Face member={member} size={28} />}
+      </span>
+    </div>
   )
 }

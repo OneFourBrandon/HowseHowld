@@ -28,6 +28,10 @@
  *   - A few classic utilities are !important. Only an !important rule in an
  *     earlier layer outranks those, which is what the second @layer base block
  *     is for.
+ *
+ * The look is "Lamplight": warm graphite cards with real gaps between them,
+ * one warm accent (ember) that only ever means "you, now", and status hues
+ * that always travel with a word.
  */
 @import '@fontsource-variable/instrument-sans/standard.css';
 
@@ -40,57 +44,81 @@
 
 :root[data-design="slate"] {
   color-scheme: dark;
-
   --sl-font: 'Instrument Sans Variable', 'Segoe UI Variable Text', 'Segoe UI',
     system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --sl-canvas: #101113;
-  --sl-panel: #151619;
-  --sl-well: #1a1c20;
-  --sl-raise: #23252b;
-  --sl-field: #121316;
-  --sl-line: #23252a;
-  --sl-line-strong: #33363d;
-  --sl-hover: rgba(255, 255, 255, .045);
-  --sl-hover-strong: rgba(255, 255, 255, .08);
-  --sl-hatch: rgba(255, 255, 255, .06);
+  /* Surfaces: warm graphite; each step is visibly lighter than the one under it. */
+  --sl-canvas: #121110;
+  --sl-panel: #1b1a18;
+  --sl-well: #232120;
+  --sl-raise: #2c2a27;
+  --sl-pop: #22201e;
+  --sl-field: #141312;
+  --sl-dock: color-mix(in srgb, #24221f 88%, transparent);
+  --sl-line: rgba(255, 236, 214, .075);
+  --sl-line-strong: #3a3734;
+  --sl-control: #736e66;
+  --sl-hover: rgba(255, 244, 230, .045);
+  --sl-hover-strong: rgba(255, 244, 230, .08);
 
-  --sl-ink: #edeef0;
-  --sl-ink-2: #babdc4;
-  --sl-muted: #9194a0;
-  --sl-faint: #5f626b;
-  --sl-on-ink: #101113;
-  --sl-on-tone: #101113;
+  --sl-ink: #f3efe8;
+  --sl-ink-2: #cfc9bf;
+  --sl-muted: #a8a297;
+  --sl-faint: #6f6a63;      /* decoration only, never text */
+  --sl-on-ink: #121110;
+  --sl-on-tone: #121110;
 
-  /* Four meanings, one hue each. Moss: done or in credit. Brass: waiting on
-     someone. Brick: missed or owed. Steel: scheduled. Iris marks classes. */
-  --sl-moss: #7dba8d;
-  --sl-moss-fill: rgba(125, 186, 141, .24);
-  --sl-moss-soft: rgba(125, 186, 141, .13);
-  --sl-brass: #dcae62;
-  --sl-brass-fill: rgba(220, 174, 98, .24);
-  --sl-brass-soft: rgba(220, 174, 98, .13);
-  --sl-brick: #e2776d;
-  --sl-brick-fill: rgba(226, 119, 109, .26);
-  --sl-brick-soft: rgba(226, 119, 109, .14);
-  --sl-steel: #83aadb;
-  --sl-steel-fill: rgba(131, 170, 219, .24);
-  --sl-steel-soft: rgba(131, 170, 219, .13);
-  --sl-iris: #aa9fe3;
-  --sl-iris-fill: rgba(170, 159, 227, .24);
-  --sl-iris-soft: rgba(170, 159, 227, .14);
+  /* Ember means "you, now": your turn, needs you, today, and the button that clears it. */
+  --sl-ember: #ff8a4c;
+  --sl-ember-text: #ff9a63;
+  --sl-on-ember: #1f1007;
+  --sl-ember-soft: rgba(255, 138, 76, .16);
 
-  --sl-focus: #dcae62;
-  --sl-shadow-pop: 0 18px 50px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3);
+  /* Status. Moss: done, in credit, clear. Brass: waiting on someone. Brick: missed,
+     owes, blocked. Steel: scheduled. Iris marks classes. Always beside a word. */
+  --sl-moss: #86cfa0;  --sl-moss-soft: rgba(134, 207, 160, .16);  --sl-moss-fill: rgba(134, 207, 160, .85);
+  --sl-brass: #e6be62; --sl-brass-soft: rgba(230, 190, 98, .16);  --sl-brass-fill: rgba(230, 190, 98, .85);
+  --sl-brick: #f58c98; --sl-brick-soft: rgba(245, 140, 152, .16); --sl-brick-fill: rgba(245, 140, 152, .85);
+  --sl-steel: #8fb9f0; --sl-steel-soft: rgba(143, 185, 240, .16); --sl-steel-fill: rgba(143, 185, 240, .85);
+  --sl-iris: #b9a6f2;  --sl-iris-soft: rgba(185, 166, 242, .16);  --sl-iris-fill: rgba(185, 166, 242, .85);
+  --sl-tint: 16%;
 
-  --sl-rail-w: 76px;
-  --sl-topbar-h: 56px;
-  --sl-tabbar-h: 62px;
+  --sl-focus: var(--sl-ember-text);
+  --sl-shadow-card: inset 0 1px 0 rgba(255, 244, 230, .035);
+  --sl-shadow-pop: 0 24px 60px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .3);
+  --sl-shadow-dock: 0 12px 32px rgba(0, 0, 0, .35);
+  --sl-backdrop: rgba(8, 7, 6, .6);
+
+  --sl-rail-w: 84px;
+  --sl-topbar-h: 72px;
+  --sl-dock-h: 64px;
+  --sl-content-max: 1240px;
+  --sl-gutter: 32px;
+  --sl-gap: 16px;
   --sl-pad: 20px;
 
-  --sl-fs-body: .8125rem;
-  --sl-fs-meta: .75rem;
-  --sl-fs-micro: .6875rem;
+  --sl-r-card: 20px;
+  --sl-r-inner: 16px;
+  --sl-r-input: 12px;
+  --sl-r-tile: 11px;
+  --sl-r-sheet: 28px;
+
+  --sl-fs-hero: 3.5rem;
+  --sl-fs-display: 2.875rem;
+  --sl-fs-figure: 2rem;
+  --sl-fs-lede: 1.875rem;
+  --sl-fs-h1: 1.625rem;
+  --sl-fs-title: 1.0625rem;
+  --sl-fs-row: .9375rem;
+  --sl-fs-body: .875rem;
+  --sl-fs-meta: .8125rem;
+  --sl-fs-micro: .75rem;
+  --sl-fs-eyebrow: .71875rem;
+
+  --sl-ease: cubic-bezier(.2, .8, .2, 1);
+  --sl-t-fast: 120ms;
+  --sl-t: 200ms;
+  --sl-t-slow: 280ms;
 
   /* Classic tokens, re-pointed so shared components pick up the palette. */
   --ink: var(--sl-ink);
@@ -117,13 +145,13 @@
   /* Tailwind theme values the shared components are written against. */
   --font-sans: var(--sl-font);
   --font-display: var(--sl-font);
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
   /* Instrument Sans tops out at 700, and heavy weights crowd small sizes. */
   --font-weight-medium: 500;
-  --font-weight-semibold: 560;
-  --font-weight-bold: 600;
+  --font-weight-semibold: 580;
+  --font-weight-bold: 610;
   --font-weight-extrabold: 640;
 
   font-family: var(--sl-font);
@@ -131,52 +159,56 @@
 
 :root[data-design="slate"][data-theme="light"] {
   color-scheme: light;
-
-  --sl-canvas: #f1f2f3;
-  --sl-panel: #fbfbfc;
-  --sl-well: #f2f3f5;
-  --sl-raise: #e6e8eb;
+  --sl-canvas: #f3f1ed;
+  --sl-panel: #ffffff;
+  --sl-well: #f7f5f1;
+  --sl-raise: #ece9e3;
+  --sl-pop: #ffffff;
   --sl-field: #ffffff;
-  --sl-line: #e0e2e6;
-  --sl-line-strong: #c6c9cf;
-  --sl-hover: rgba(20, 22, 26, .045);
-  --sl-hover-strong: rgba(20, 22, 26, .08);
-  --sl-hatch: rgba(20, 22, 26, .085);
+  --sl-dock: color-mix(in srgb, #ffffff 86%, transparent);
+  --sl-line: rgba(60, 45, 30, .09);
+  --sl-line-strong: #d6d1c8;
+  --sl-control: #8c867c;
+  --sl-hover: rgba(40, 30, 20, .04);
+  --sl-hover-strong: rgba(40, 30, 20, .07);
 
-  --sl-ink: #16171a;
-  --sl-ink-2: #3f424a;
-  --sl-muted: #646872;
-  --sl-faint: #9a9da6;
-  --sl-on-ink: #fbfbfc;
+  --sl-ink: #1b1916;
+  --sl-ink-2: #48433c;
+  --sl-muted: #665f56;
+  --sl-faint: #a29b91;
+  --sl-on-ink: #ffffff;
   --sl-on-tone: #ffffff;
 
-  --sl-moss: #276d40;
-  --sl-moss-fill: rgba(44, 120, 71, .2);
-  --sl-moss-soft: rgba(44, 120, 71, .1);
-  --sl-brass: #855a0b;
-  --sl-brass-fill: rgba(170, 118, 18, .22);
-  --sl-brass-soft: rgba(170, 118, 18, .11);
-  --sl-brick: #a93a33;
-  --sl-brick-fill: rgba(184, 66, 58, .2);
-  --sl-brick-soft: rgba(184, 66, 58, .1);
-  --sl-steel: #2c63a4;
-  --sl-steel-fill: rgba(44, 99, 164, .2);
-  --sl-steel-soft: rgba(44, 99, 164, .1);
-  --sl-iris: #5f4fb3;
-  --sl-iris-fill: rgba(95, 79, 179, .2);
-  --sl-iris-soft: rgba(95, 79, 179, .1);
+  --sl-ember: #e8692a;
+  --sl-ember-text: #b5440d;
+  --sl-on-ember: #1f1007;
+  --sl-ember-soft: rgba(232, 105, 42, .12);
 
-  --sl-focus: #855a0b;
-  --sl-shadow-pop: 0 18px 50px rgba(20, 22, 26, .16), 0 2px 8px rgba(20, 22, 26, .08);
+  --sl-moss: #2a7549;  --sl-moss-soft: rgba(42, 117, 73, .12);  --sl-moss-fill: rgba(42, 117, 73, .8);
+  --sl-brass: #875f00; --sl-brass-soft: rgba(135, 95, 0, .12);  --sl-brass-fill: rgba(135, 95, 0, .8);
+  --sl-brick: #b4283f; --sl-brick-soft: rgba(180, 40, 63, .12); --sl-brick-fill: rgba(180, 40, 63, .8);
+  --sl-steel: #2d63a8; --sl-steel-soft: rgba(45, 99, 168, .12); --sl-steel-fill: rgba(45, 99, 168, .8);
+  --sl-iris: #5b49b8;  --sl-iris-soft: rgba(91, 73, 184, .12);  --sl-iris-fill: rgba(91, 73, 184, .8);
+  --sl-tint: 12%;
+
+  --sl-shadow-card: 0 1px 2px rgba(27, 25, 22, .06), 0 6px 20px rgba(27, 25, 22, .045);
+  --sl-shadow-pop: 0 24px 60px rgba(27, 25, 22, .16), 0 2px 8px rgba(27, 25, 22, .08);
+  --sl-shadow-dock: 0 10px 30px rgba(27, 25, 22, .12);
+  --sl-backdrop: rgba(27, 25, 22, .34);
 }
 
-@media (max-width: 640px) {
+/* Dock navigation (phones and tablets). */
+@media (max-width: 1023px) {
   :root[data-design="slate"] {
+    --sl-topbar-h: 60px;
+    --sl-gutter: 12px;
+    --sl-gap: 12px;
     --sl-pad: 16px;
-    --sl-topbar-h: 52px;
-    --sl-fs-body: .875rem;
-    --sl-fs-meta: .78125rem;
-    --sl-fs-micro: .71875rem;
+    --sl-fs-hero: 3.25rem;
+    --sl-fs-display: 2.75rem;
+    --sl-fs-lede: 1.5rem;
+    --sl-fs-h1: 1.375rem;
+    --sl-fs-body: .9375rem;
   }
 }
 
@@ -186,6 +218,7 @@
   font-size: var(--sl-fs-body);
   line-height: 1.45;
   font-synthesis: none;
+  background: var(--sl-canvas);
 }
 
 :where(:root[data-design="slate"]) :is(h1, h2, h3) {
@@ -193,22 +226,22 @@
 }
 
 :where(:root[data-design="slate"]) h1 {
-  font-size: 1.25rem;
-  font-weight: 560;
+  font-size: var(--sl-fs-h1);
+  font-weight: 620;
   line-height: 1.15;
-  letter-spacing: -.022em;
+  letter-spacing: -.02em;
 }
 
 :where(:root[data-design="slate"]) h2 {
-  font-size: 1rem;
-  font-weight: 560;
+  font-size: var(--sl-fs-title);
+  font-weight: 610;
   line-height: 1.25;
   letter-spacing: -.012em;
 }
 
 :where(:root[data-design="slate"]) h3 {
-  font-size: .875rem;
-  font-weight: 560;
+  font-size: var(--sl-fs-row);
+  font-weight: 580;
   letter-spacing: -.005em;
 }
 
@@ -217,7 +250,7 @@
 }
 
 :root[data-design="slate"] [class*="font-[65"] {
-  font-weight: 560;
+  font-weight: 610;
 }
 
 /* index.css zeroes these margins and inherits link colour outside any layer,
@@ -247,16 +280,16 @@
 
 :where(:root[data-design="slate"]) .page-title {
   font-size: 1.625rem;
-  font-weight: 560;
+  font-weight: 620;
   line-height: 1.12;
-  letter-spacing: -.028em;
+  letter-spacing: -.02em;
 }
 
 :where(:root[data-design="slate"]) form label,
 :where(:root[data-design="slate"]) fieldset {
   color: var(--sl-ink-2);
   font-size: var(--sl-fs-meta);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 :where(:root[data-design="slate"]) legend {
@@ -265,11 +298,16 @@
 
 :where(:root[data-design="slate"]) :is(input, select, textarea) {
   margin-top: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--sl-line-strong);
-  border-radius: 7px;
-  font-size: var(--sl-fs-body);
+  padding: 10px 13px;
+  border: 1px solid var(--sl-control);
+  border-radius: var(--sl-r-input);
+  font-size: .9375rem;
   font-weight: 450;
+  transition: border-color var(--sl-t) ease, box-shadow var(--sl-t) ease;
+}
+
+:where(:root[data-design="slate"]) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]), select) {
+  min-height: 44px;
 }
 
 :root[data-design="slate"][data-theme] :is(input, select, textarea) {
@@ -280,6 +318,7 @@
 /* A visually hidden field stays a single clipped pixel. */
 :root[data-design="slate"] :is(input, select, textarea).sr-only {
   width: 1px;
+  min-height: 0;
   margin: -1px;
   padding: 0;
   border: 0;
@@ -291,12 +330,13 @@
 }
 
 :where(:root[data-design="slate"]) :is(input, select, textarea):focus {
-  border-color: var(--sl-ink-2);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-focus) 28%, transparent);
+  border-color: var(--sl-ember-text);
+  outline: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-ember) 22%, transparent);
 }
 
-:where(:root[data-design="slate"]) input[type="checkbox"] {
-  accent-color: var(--sl-ink);
+:where(:root[data-design="slate"]) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--sl-ember);
 }
 
 /* iOS zooms the page when a focused field is under 16px. */
@@ -304,10 +344,14 @@
   :where(:root[data-design="slate"]) :is(input, select, textarea) {
     font-size: 1rem;
   }
+
+  :where(:root[data-design="slate"]) :is(input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]), select) {
+    min-height: 48px;
+  }
 }
 
 :where(:root[data-design="slate"]) ::selection {
-  background: color-mix(in srgb, var(--sl-brass) 34%, transparent);
+  background: color-mix(in srgb, var(--sl-ember) 30%, transparent);
 }
 
 /* Defaults index.css has no opinion on. Layered, so any class or utility can adjust them. */
@@ -345,11 +389,17 @@
     color: var(--sl-ink) !important;
   }
 
-  /* Headings inside embedded classic panels carry their own !important sizes. */
+  /* Headings inside embedded classic panels read as slate card titles. */
   :root[data-design="slate"] .sl-embed :is(h2, h3) {
-    font-size: .875rem !important;
-    font-weight: 560 !important;
-    line-height: 1.3 !important;
+    font-size: var(--sl-fs-title) !important;
+    font-weight: 610 !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.012em !important;
+  }
+
+  :root[data-design="slate"] .sl-embed :is(article, li, div) :is(h3, h4) {
+    font-size: var(--sl-fs-row) !important;
+    font-weight: 580 !important;
     letter-spacing: -.005em !important;
   }
 
@@ -360,6 +410,7 @@
       animation-duration: .01ms !important;
       animation-delay: 0s !important;
       transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
@@ -378,6 +429,26 @@
     font-size: var(--sl-fs-body);
   }
 
+  .sl-skip {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: 999px;
+    color: var(--sl-on-ink);
+    background: var(--sl-ink);
+    font-size: var(--sl-fs-body);
+    font-weight: 620;
+    translate: 0 -200%;
+  }
+
+  .sl-skip:focus-visible {
+    translate: 0 0;
+  }
+
+  /* Desktop rail */
+
   .sl-rail {
     position: sticky;
     top: 0;
@@ -385,23 +456,22 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
     height: 100dvh;
-    padding: 11px 0 14px;
-    border-right: 1px solid var(--sl-line);
+    padding: 16px 0 18px;
     background: var(--sl-canvas);
   }
 
   .sl-mark {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    margin-bottom: 14px;
-    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 20px;
+    border-radius: 13px;
     color: var(--sl-on-ink);
     background: var(--sl-ink);
-    font-size: 1.0625rem;
+    font-size: 1.1875rem;
     font-weight: 700;
     letter-spacing: -.04em;
   }
@@ -411,15 +481,15 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 5px;
-    width: 60px;
-    min-height: 54px;
-    border-radius: 9px;
+    gap: 6px;
+    width: 64px;
+    min-height: 60px;
+    border-radius: 16px;
     color: var(--sl-muted);
-    font-size: .6875rem;
-    font-weight: 500;
+    font-size: .75rem;
+    font-weight: 600;
     line-height: 1;
-    transition: color .15s ease, background-color .15s ease;
+    transition: color var(--sl-t) ease, background-color var(--sl-t) ease;
   }
 
   .sl-rail-link:hover {
@@ -432,18 +502,8 @@
     background: var(--sl-raise);
   }
 
-  .sl-rail-link[aria-current="page"]::before {
-    content: '';
-    position: absolute;
-    top: 15px;
-    bottom: 15px;
-    left: -8px;
-    width: 2px;
-    border-radius: 0 2px 2px 0;
-    background: var(--sl-ink);
-  }
-
-  .sl-rail-icon {
+  .sl-rail-icon,
+  .sl-tab-icon {
     position: relative;
     display: grid;
   }
@@ -451,13 +511,13 @@
   .sl-count {
     display: grid;
     place-items: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    color: var(--sl-on-tone);
-    background: var(--sl-brass);
-    font-size: .625rem;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    color: var(--sl-on-ember);
+    background: var(--sl-ember);
+    font-size: .6875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
@@ -467,9 +527,18 @@
   .sl-tab-icon > .sl-count,
   .sl-icon-btn > .sl-count {
     position: absolute;
-    top: -6px;
-    right: -9px;
+    top: -7px;
+    right: -11px;
     box-shadow: 0 0 0 2px var(--sl-canvas);
+  }
+
+  .sl-icon-btn > .sl-count {
+    top: -4px;
+    right: -6px;
+  }
+
+  .sl-tab-icon > .sl-count {
+    box-shadow: 0 0 0 2px var(--sl-panel);
   }
 
   .sl-main {
@@ -479,18 +548,52 @@
     min-height: 100dvh;
   }
 
+  /* Top bar */
+
   .sl-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
+    max-width: calc(var(--sl-content-max) + 2 * var(--sl-gutter));
     height: var(--sl-topbar-h);
-    padding: 0 var(--sl-pad);
-    border-bottom: 1px solid var(--sl-line);
-    background: color-mix(in srgb, var(--sl-canvas) 84%, transparent);
-    backdrop-filter: blur(14px) saturate(1.3);
+    margin: 0 auto;
+    padding: 0 var(--sl-gutter);
+  }
+
+  .sl-topbar-title {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    color: var(--sl-ink);
+    font-size: var(--sl-fs-h1);
+    font-weight: 620;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Focus lands here after a page change so a screen reader announces it. It is not a control. */
+  .sl-topbar-title:focus {
+    outline: none;
+  }
+
+  .sl-topbar-meta {
+    overflow: hidden;
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-meta);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sl-strips {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: calc(var(--sl-content-max) + 2 * var(--sl-gutter));
+    margin: 0 auto;
+    padding: 0 var(--sl-gutter) var(--sl-gap);
   }
 
   .sl-strip {
@@ -498,29 +601,37 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 28px;
-    padding: 4px var(--sl-pad);
-    border-bottom: 1px solid var(--sl-line);
+    min-height: 36px;
+    padding: 6px 16px;
+    border-radius: 999px;
     color: var(--tone, var(--sl-muted));
-    background: var(--tone-soft, transparent);
-    font-size: var(--sl-fs-micro);
+    background: var(--tone-soft, var(--sl-hover));
+    font-size: var(--sl-fs-meta);
     font-weight: 500;
+    line-height: 1.35;
     text-align: center;
   }
 
   .sl-content {
     flex: 1;
     width: 100%;
+    max-width: calc(var(--sl-content-max) + 2 * var(--sl-gutter));
+    margin: 0 auto;
+    padding: 0 var(--sl-gutter) 48px;
   }
 
+  .sl-content:focus {
+    outline: none;
+  }
+
+  /* A row of page-level controls above the cards. */
   .sl-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px 12px;
-    min-height: 54px;
-    padding: 10px var(--sl-pad);
+    margin-bottom: var(--sl-gap);
   }
 
   .sl-toolbar-group {
@@ -530,20 +641,35 @@
     gap: 8px;
   }
 
-  /* A page is a grid of cells that share hairlines, not floating cards. */
+  /* A page is a grid of cards with real gaps between them. */
   .sl-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1px;
-    margin-top: 1px;
+    align-items: start;
+    gap: var(--sl-gap);
   }
+
+  .sl-stack {
+    display: grid;
+    align-content: start;
+    gap: var(--sl-gap);
+    min-width: 0;
+  }
+
+  /* Cards */
 
   .sl-panel {
     position: relative;
     min-width: 0;
-    padding: 16px var(--sl-pad) 20px;
+    padding: var(--sl-pad);
+    border-radius: var(--sl-r-card);
     background: var(--sl-panel);
-    box-shadow: 0 0 0 1px var(--sl-line);
+    box-shadow: var(--sl-shadow-card);
+  }
+
+  /* A state card: the tone tints the whole surface. */
+  .sl-panel.sl-tinted {
+    background: color-mix(in srgb, var(--tone-tint, var(--tone)) var(--sl-tint), var(--sl-panel));
   }
 
   .sl-panel-flush {
@@ -551,24 +677,44 @@
   }
 
   .sl-panel-flush > .sl-panel-head {
-    padding: 16px var(--sl-pad) 0;
+    padding: var(--sl-pad) var(--sl-pad) 0;
+  }
+
+  .sl-panel-flush > .sl-panel-head + * {
+    margin-top: 4px;
+  }
+
+  .sl-panel-flush > :last-child:not(.sl-panel-head) {
+    border-bottom-right-radius: var(--sl-r-card);
+    border-bottom-left-radius: var(--sl-r-card);
   }
 
   .sl-panel-head {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
     min-height: 28px;
     margin-bottom: 14px;
   }
 
+  .sl-panel-flush > .sl-panel-head {
+    margin-bottom: 10px;
+  }
+
+  /* The title takes what room is left; the tools drop below only when it would get too narrow. */
+  .sl-panel-head > :first-child {
+    flex: 1 1 0;
+    min-width: 11rem;
+  }
+
   .sl-panel-title {
     color: var(--sl-ink);
-    font-size: .875rem;
-    font-weight: 560;
+    font-size: var(--sl-fs-title);
+    font-weight: 610;
     line-height: 1.25;
-    letter-spacing: -.005em;
+    letter-spacing: -.012em;
   }
 
   .sl-panel-note {
@@ -579,64 +725,106 @@
     line-height: 1.4;
   }
 
+  .sl-tinted .sl-panel-note {
+    color: var(--sl-ink-2);
+  }
+
   .sl-panel-tools {
     display: flex;
     flex-shrink: 0;
+    margin-left: auto;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 28px;
   }
 
-  /* A band across the page grid that names the group of panels under it. */
+  /* Section labels outside the cards, for grouped pages. */
   .sl-band {
-    display: flex;
-    align-items: center;
-    min-height: 34px;
-    padding: 0 var(--sl-pad);
+    margin: 12px 4px -4px;
     color: var(--sl-muted);
-    background: var(--sl-canvas);
-    box-shadow: 0 0 0 1px var(--sl-line);
-    font-size: var(--sl-fs-meta);
-    font-weight: 520;
-    letter-spacing: 0;
+    font-size: var(--sl-fs-eyebrow);
+    font-weight: 640;
+    letter-spacing: .08em;
+    text-transform: uppercase;
   }
 
-  /* A labelled band inside a flush panel, the same weight as a table header. */
+  /* A label row inside a list, such as a date in Activity. */
   .sl-subhead {
     display: flex;
     align-items: center;
-    min-height: 32px;
-    padding: 0 var(--sl-pad);
-    border-top: 1px solid var(--sl-line);
-    border-bottom: 1px solid var(--sl-line);
+    min-height: 36px;
+    padding: 14px var(--sl-pad) 4px;
     color: var(--sl-muted);
-    background: var(--sl-well);
     font-size: var(--sl-fs-micro);
-    font-weight: 450;
+    font-weight: 600;
     letter-spacing: 0;
   }
 
   /* Type helpers */
 
-  .sl-title {
-    font-size: 1.25rem;
-    font-weight: 560;
-    line-height: 1.15;
-    letter-spacing: -.022em;
+  .sl-eyebrow {
+    color: var(--tone, var(--sl-muted));
+    font-size: var(--sl-fs-eyebrow);
+    font-weight: 640;
+    line-height: 1.3;
+    letter-spacing: .08em;
+    text-transform: uppercase;
   }
 
-  .sl-reading {
-    font-size: 1.625rem;
-    font-stretch: 94%;
-    font-variant-numeric: tabular-nums;
+  .sl-lede {
+    max-width: 30em;
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-lede);
     font-weight: 480;
-    line-height: 1.05;
-    letter-spacing: -.03em;
+    line-height: 1.3;
+    letter-spacing: -.018em;
+    text-wrap: pretty;
   }
 
-  .sl-reading-lg {
-    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
-    font-weight: 460;
-    letter-spacing: -.04em;
+  .sl-lede b {
+    color: var(--sl-ink);
+    font-weight: 600;
+  }
+
+  .sl-lede b[data-tone] {
+    color: var(--tone);
+  }
+
+  .sl-fig {
+    color: var(--sl-ink);
+    font-size: var(--sl-fs-figure);
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
+    font-weight: 440;
+    line-height: 1.05;
+    letter-spacing: -.015em;
+  }
+
+  .sl-fig-display {
+    font-size: var(--sl-fs-display);
+    font-stretch: 86%;
+    font-weight: 420;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+
+  .sl-fig-hero {
+    font-size: var(--sl-fs-hero);
+    font-stretch: 86%;
+    font-weight: 420;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+
+  .sl-hero-title {
+    color: var(--sl-ink);
+    font-size: 1.75rem;
+    font-weight: 620;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    text-wrap: balance;
   }
 
   .sl-num {
@@ -657,7 +845,7 @@
 
   .sl-strong {
     color: var(--sl-ink);
-    font-weight: 560;
+    font-weight: 600;
   }
 
   /* Tones */
@@ -667,7 +855,8 @@
   .sl-tone-brick { --tone: var(--sl-brick); --tone-fill: var(--sl-brick-fill); --tone-soft: var(--sl-brick-soft); }
   .sl-tone-steel { --tone: var(--sl-steel); --tone-fill: var(--sl-steel-fill); --tone-soft: var(--sl-steel-soft); }
   .sl-tone-iris { --tone: var(--sl-iris); --tone-fill: var(--sl-iris-fill); --tone-soft: var(--sl-iris-soft); }
-  .sl-tone-ink { --tone: var(--sl-ink-2); --tone-fill: var(--sl-hover-strong); --tone-soft: var(--sl-hover); }
+  .sl-tone-ink { --tone: var(--sl-ink-2); --tone-fill: var(--sl-hover-strong); --tone-soft: var(--sl-hover); --tone-tint: transparent; }
+  .sl-tone-ember { --tone: var(--sl-ember-text); --tone-fill: var(--sl-ember); --tone-soft: var(--sl-ember-soft); --tone-tint: var(--sl-ember); }
 
   .sl-dot {
     flex: none;
@@ -677,187 +866,49 @@
     background: var(--tone, var(--sl-faint));
   }
 
-  /* Stats: a reading under a small label, divided by hairlines. */
-
-  .sl-stats {
-    display: grid;
-    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  }
-
-  .sl-stat {
-    min-width: 0;
-    padding: 2px 16px;
-    border-left: 1px solid var(--sl-line);
-  }
-
-  .sl-stat:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .sl-stat-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow: hidden;
-    color: var(--sl-muted);
-    font-size: var(--sl-fs-micro);
-    font-weight: 450;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sl-stat-value {
-    margin-top: 7px;
-    color: var(--sl-ink);
-    font-size: 1.5rem;
-    font-stretch: 94%;
-    font-variant-numeric: tabular-nums;
-    font-weight: 480;
-    line-height: 1.05;
-    letter-spacing: -.03em;
-  }
-
-  .sl-stat-note {
-    margin-top: 5px;
-    overflow: hidden;
-    color: var(--sl-muted);
-    font-size: var(--sl-fs-micro);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 720px) {
-    .sl-stats {
-      grid-template-columns: repeat(var(--cols-sm, 2), minmax(0, 1fr));
-      row-gap: 16px;
-    }
-
-    .sl-stats[data-cols-sm="2"] > .sl-stat:nth-child(2n + 1),
-    .sl-stats[data-cols-sm="3"] > .sl-stat:nth-child(3n + 1) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .sl-stat {
-      padding: 2px 12px;
-    }
-  }
-
-  /* Chips */
+  /* Chips: a status word on its tone. Never interactive. */
 
   .sl-chip {
     display: inline-flex;
     flex: none;
     align-items: center;
     gap: 5px;
-    height: 20px;
-    padding: 0 7px;
-    border-radius: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
     color: var(--tone, var(--sl-ink-2));
     background: var(--tone-soft, var(--sl-hover-strong));
     font-size: var(--sl-fs-micro);
-    font-weight: 560;
+    font-weight: 620;
     line-height: 1;
     white-space: nowrap;
   }
 
-  /* Meters: the fill is the reading, the hatched track is what remains. */
-
-  .sl-meter {
-    position: relative;
-    height: 42px;
-    overflow: hidden;
-    border-radius: 4px;
-    background-color: var(--sl-well);
-    background-image: repeating-linear-gradient(135deg, var(--sl-hatch) 0 1px, transparent 1px 6px);
+  .sl-chip-wrap {
+    height: auto;
+    min-height: 24px;
+    padding-block: 4px;
+    line-height: 1.3;
+    white-space: normal;
   }
 
-  .sl-meter-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--value, 0%);
-    border-right: 1.5px solid var(--tone, var(--sl-ink-2));
-    border-radius: 4px 1px 1px 4px;
-    background: var(--tone-fill, var(--sl-hover-strong));
-    animation: sl-grow .6s cubic-bezier(.2, .7, .2, 1) both;
-    transform-origin: left center;
-  }
-
-  .sl-meter-fill[data-empty="true"] {
-    border-right-color: transparent;
-  }
-
-  .sl-meter-text {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    width: var(--value, 0%);
-    min-width: max-content;
-    max-width: 100%;
-    height: 100%;
-    padding: 0 12px;
-    font-size: .78125rem;
-    white-space: nowrap;
-  }
-
-  /* The hint can sit on the coloured fill, where the muted grey is too faint. */
-  .sl-meter-text .sl-micro {
-    color: var(--sl-ink-2);
-  }
-
-  .sl-meter[data-short] > .sl-meter-text {
-    justify-content: flex-start;
-    width: auto;
-    margin-left: var(--value, 0%);
-  }
-
+  /* A small horizontal bar, such as on-time over 30 days. */
   .sl-bar {
     display: block;
-    width: 64px;
-    height: 4px;
+    flex: none;
+    width: 56px;
+    height: 6px;
     overflow: hidden;
-    border-radius: 2px;
-    background: var(--sl-raise);
+    border-radius: 3px;
+    background: var(--sl-well);
   }
 
   .sl-bar > i {
     display: block;
     width: var(--value, 0%);
     height: 100%;
-    border-radius: 2px;
+    border-radius: 3px;
     background: var(--tone, var(--sl-ink-2));
-  }
-
-  /* A meter that can be picked, as a filter. */
-  .sl-meter-btn {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    text-align: left;
-  }
-
-  /* The categories not picked fade their fill. Their text stays readable. */
-  .sl-meter-btn .sl-meter-fill {
-    transition: opacity .15s ease;
-  }
-
-  .sl-meter-btn[data-dim] .sl-meter-fill {
-    opacity: .35;
-  }
-
-  .sl-meter-btn:hover .sl-meter,
-  .sl-meter-btn[aria-pressed="true"] .sl-meter {
-    box-shadow: inset 0 0 0 1px var(--sl-line-strong);
-  }
-
-  .sl-meter-btn[aria-pressed="true"] .sl-meter {
-    box-shadow: inset 0 0 0 1px var(--sl-ink-2);
   }
 
   /* A balance drawn either side of zero: owing to the left, owed to the right. */
@@ -866,9 +917,9 @@
     display: block;
     width: 132px;
     max-width: 100%;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--sl-raise);
+    height: 8px;
+    border-radius: 4px;
+    background: var(--sl-well);
   }
 
   .sl-diverge::before {
@@ -886,49 +937,68 @@
     top: 0;
     bottom: 0;
     width: var(--value, 0%);
-    border-radius: 3px;
     background: var(--tone);
   }
 
-  .sl-diverge[data-side="owed"] > i { left: 50%; border-radius: 0 3px 3px 0; }
-  .sl-diverge[data-side="owes"] > i { right: 50%; border-radius: 3px 0 0 3px; }
+  .sl-diverge[data-side="owed"] > i { left: 50%; border-radius: 0 4px 4px 0; }
+  .sl-diverge[data-side="owes"] > i { right: 50%; border-radius: 4px 0 0 4px; }
   .sl-diverge[data-side="even"] > i { display: none; }
 
-  .sl-key-line {
-    flex: none;
-    width: 14px;
-    border-top: 1.5px dashed var(--sl-faint);
-  }
-
-  @keyframes sl-grow {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-
-  @keyframes sl-rise {
-    from { opacity: 0; transform: translateY(3px) scale(.85); }
+  @keyframes sl-fade-up {
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
 
-  /* Buttons */
+  @keyframes sl-pop-in {
+    from { opacity: 0; transform: translateY(var(--from, 4px)); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes sl-sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+
+  @keyframes sl-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes sl-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+  }
+
+  @keyframes sl-draw {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Buttons. Pills, 36 px with a mouse and 44 px under a finger. */
 
   .sl-btn {
+    position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    height: 34px;
-    padding: 0 12px;
-    border: 1px solid transparent;
-    border-radius: 7px;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
-    font-size: var(--sl-fs-body);
-    font-weight: 560;
+    font-size: .90625rem;
+    font-weight: 620;
     line-height: 1;
     white-space: nowrap;
-    transition: color .15s ease, background-color .15s ease, border-color .15s ease, opacity .15s ease;
+    transition:
+      color var(--sl-t) ease,
+      background-color var(--sl-t) ease,
+      box-shadow var(--sl-t) ease,
+      opacity var(--sl-t) ease,
+      transform var(--sl-t-fast) var(--sl-ease);
   }
 
   .sl-btn:hover {
@@ -936,9 +1006,19 @@
     background: var(--sl-hover-strong);
   }
 
+  .sl-btn:active:not(:disabled),
+  .sl-icon-btn:active:not(:disabled),
+  .sl-dock-new:active {
+    transform: scale(.97);
+  }
+
   .sl-btn:disabled {
     cursor: default;
     opacity: .45;
+  }
+
+  .sl-btn > svg {
+    flex: none;
   }
 
   .sl-btn-primary {
@@ -948,12 +1028,43 @@
 
   .sl-btn-primary:hover {
     color: var(--sl-on-ink);
-    background: color-mix(in srgb, var(--sl-ink) 86%, var(--sl-canvas));
+    background: color-mix(in srgb, var(--sl-ink) 88%, var(--sl-canvas));
+  }
+
+  /* The one "do it now" button on a screen. */
+  .sl-btn-act {
+    color: var(--sl-on-ember);
+    background: var(--sl-ember);
+  }
+
+  .sl-btn-act:hover {
+    color: var(--sl-on-ember);
+    background: color-mix(in srgb, var(--sl-ember) 90%, var(--sl-ink));
+  }
+
+  /* An inline "do it now": Mark done, Confirm, vote. */
+  .sl-btn-act-soft {
+    color: var(--sl-ember-text);
+    background: var(--sl-ember-soft);
+  }
+
+  .sl-btn-act-soft:hover {
+    color: var(--sl-ember-text);
+    background: color-mix(in srgb, var(--sl-ember) 26%, transparent);
   }
 
   .sl-btn-secondary {
-    border-color: var(--sl-line-strong);
     color: var(--sl-ink);
+    box-shadow: inset 0 0 0 1px var(--sl-line-strong);
+  }
+
+  /* On a tinted card the neutral ring would vanish into the tint. */
+  .sl-tinted .sl-btn-secondary {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sl-ink) 26%, transparent);
+  }
+
+  .sl-btn-ghost {
+    color: var(--sl-ink-2);
   }
 
   .sl-btn-danger {
@@ -963,14 +1074,33 @@
 
   .sl-btn-danger:hover {
     color: var(--sl-brick);
-    background: color-mix(in srgb, var(--sl-brick) 16%, transparent);
+    background: color-mix(in srgb, var(--sl-brick) 24%, transparent);
   }
 
   .sl-btn-sm {
-    height: 28px;
-    padding: 0 9px;
-    border-radius: 6px;
+    height: 30px;
+    padding: 0 12px;
     font-size: var(--sl-fs-meta);
+  }
+
+  .sl-btn-lg {
+    width: 100%;
+    height: 52px;
+    font-size: 1rem;
+  }
+
+  .sl-btn-block {
+    width: 100%;
+  }
+
+  /* The check in Mark done draws itself in when pressed. */
+  .sl-btn .sl-check-draw path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+  }
+
+  .sl-btn[data-working] .sl-check-draw path {
+    animation: sl-draw 240ms var(--sl-ease) both;
   }
 
   .sl-icon-btn {
@@ -978,19 +1108,40 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
-    transition: color .15s ease, background-color .15s ease;
+    transition: color var(--sl-t) ease, background-color var(--sl-t) ease, transform var(--sl-t-fast) var(--sl-ease);
   }
 
   .sl-icon-btn:hover,
   .sl-icon-btn[aria-expanded="true"] {
     color: var(--sl-ink);
     background: var(--sl-hover-strong);
+  }
+
+  .sl-icon-btn-filled {
+    color: var(--sl-ink);
+    background: var(--sl-raise);
+  }
+
+  .sl-icon-btn-filled:hover,
+  .sl-icon-btn-filled[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--sl-raise) 80%, var(--sl-ink));
+  }
+
+  .sl-icon-btn-sm {
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Muted, last in the row, away from everything else. For delete and receipts. */
+  .sl-icon-btn-quiet {
+    color: var(--sl-muted);
   }
 
   .sl-icon-btn:disabled {
@@ -1003,7 +1154,7 @@
     width: 100%;
     min-width: 0;
     border: 0;
-    border-radius: 6px;
+    border-radius: 10px;
     padding: 0;
     color: inherit;
     background: none;
@@ -1019,11 +1170,11 @@
     color: var(--sl-ink-2);
     background: none;
     font-size: var(--sl-fs-meta);
-    font-weight: 560;
+    font-weight: 600;
     text-decoration: underline;
     text-decoration-color: var(--sl-line-strong);
     text-underline-offset: 3px;
-    transition: color .15s ease, text-decoration-color .15s ease;
+    transition: color var(--sl-t) ease, text-decoration-color var(--sl-t) ease;
   }
 
   .sl-link:hover {
@@ -1031,22 +1182,67 @@
     text-decoration-color: currentColor;
   }
 
+  /* A single on/off filter, such as Just mine. */
+  .sl-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--sl-ink-2);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--sl-line-strong);
+    font-size: var(--sl-fs-meta);
+    font-weight: 620;
+    white-space: nowrap;
+    transition: color var(--sl-t) ease, background-color var(--sl-t) ease, box-shadow var(--sl-t) ease;
+  }
+
+  .sl-toggle:hover {
+    color: var(--sl-ink);
+    background: var(--sl-hover);
+  }
+
+  .sl-toggle[aria-pressed="true"] {
+    color: var(--sl-on-ink);
+    background: var(--sl-ink);
+    box-shadow: none;
+  }
+
+  /* Touch: every target reaches 44 px. Small pills keep their size and grow an invisible edge. */
   @media (pointer: coarse) {
-    .sl-btn { height: 40px; padding: 0 14px; }
-    .sl-btn-sm { height: 34px; padding: 0 11px; }
-    .sl-icon-btn { width: 40px; height: 40px; }
-    button.sl-link { min-height: 36px; }
+    .sl-btn { height: 44px; padding: 0 18px; }
+    .sl-btn-sm { height: 36px; padding: 0 14px; }
+    .sl-btn-lg { height: 52px; }
+    .sl-icon-btn { width: 44px; height: 44px; }
+    .sl-icon-btn-sm { width: 36px; height: 36px; }
+    .sl-toggle { position: relative; height: 36px; }
+    button.sl-link { position: relative; min-height: 36px; }
+
+    :is(.sl-btn-sm, .sl-icon-btn-sm, .sl-toggle, button.sl-link)::after {
+      content: '';
+      position: absolute;
+      inset: -4px -2px;
+    }
   }
 
   /* Segmented control */
 
   .sl-seg {
     display: inline-flex;
+    flex: none;
     gap: 2px;
-    padding: 2px;
-    border: 1px solid var(--sl-line);
-    border-radius: 8px;
+    padding: 3px;
+    border-radius: 999px;
     background: var(--sl-well);
+    box-shadow: inset 0 0 0 1px var(--sl-line);
+  }
+
+  .sl-panel .sl-seg {
+    background: color-mix(in srgb, var(--sl-canvas) 50%, var(--sl-well));
   }
 
   .sl-seg > button {
@@ -1054,16 +1250,16 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 10px;
+    height: 34px;
+    padding: 0 14px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 999px;
     color: var(--sl-muted);
     background: transparent;
     font-size: var(--sl-fs-meta);
-    font-weight: 560;
+    font-weight: 620;
     white-space: nowrap;
-    transition: color .15s ease, background-color .15s ease;
+    transition: color var(--sl-t) ease, background-color var(--sl-t) ease, box-shadow var(--sl-t) ease;
   }
 
   .sl-seg > button:hover {
@@ -1073,37 +1269,43 @@
   .sl-seg > button:is([aria-pressed="true"], [aria-selected="true"]) {
     color: var(--sl-ink);
     background: var(--sl-raise);
-    box-shadow: 0 0 0 1px var(--sl-line-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  }
+
+  :root[data-design="slate"][data-theme="light"] .sl-seg > button:is([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--sl-panel);
+    box-shadow: 0 1px 2px rgba(27, 25, 22, .12), 0 0 0 1px var(--sl-line);
   }
 
   @media (pointer: coarse) {
-    .sl-seg > button { height: 34px; padding: 0 12px; }
+    .sl-seg > button { height: 40px; padding: 0 16px; }
   }
 
-  /* Switch */
+  /* Switch: a setting, so ink rather than ember. */
 
   .sl-switch {
     position: relative;
     flex: none;
-    width: 36px;
-    height: 20px;
+    width: 40px;
+    height: 24px;
     padding: 0;
     border: 0;
-    border-radius: 10px;
-    background: var(--sl-line-strong);
-    transition: background-color .18s ease;
+    border-radius: 12px;
+    background: var(--sl-control);
+    transition: background-color var(--sl-t) ease;
   }
 
   .sl-switch::after {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    background: var(--sl-ink-2);
-    transition: translate .18s ease, background-color .18s ease;
+    background: var(--sl-panel);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    transition: translate var(--sl-t) var(--sl-ease), background-color var(--sl-t) ease;
   }
 
   .sl-switch[aria-checked="true"] {
@@ -1122,53 +1324,88 @@
 
   @media (pointer: coarse) {
     .sl-switch { width: 46px; height: 28px; border-radius: 14px; }
-    .sl-switch::after { top: 3px; left: 3px; width: 22px; height: 22px; }
+    .sl-switch::after { width: 22px; height: 22px; }
     .sl-switch[aria-checked="true"]::after { translate: 18px 0; }
+
+    .sl-switch::before {
+      content: '';
+      position: absolute;
+      inset: -8px -2px;
+    }
   }
 
   /* Popovers and menus */
 
   .sl-pop {
     position: absolute;
-    /* Above the page, below the sticky top bar (30). Popovers inside the top bar stack within it. */
+    /* Above the page. Popovers inside the top bar or the dock stack within them. */
     z-index: 20;
-    min-width: 210px;
-    padding: 5px;
-    border: 1px solid var(--sl-line-strong);
-    border-radius: 10px;
-    background: var(--sl-well);
-    box-shadow: var(--sl-shadow-pop);
+    min-width: 240px;
+    padding: 6px;
+    border-radius: var(--sl-r-inner);
+    background: var(--sl-pop);
+    box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
+    animation: sl-pop-in 160ms var(--sl-ease) both;
+  }
+
+  .sl-pop[data-placement="top"] {
+    --from: -4px;
+  }
+
+  .sl-pop-head {
+    padding: 8px 10px 6px;
   }
 
   .sl-pop-item {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 12px;
     width: 100%;
-    min-height: 34px;
-    padding: 0 9px;
+    min-height: 44px;
+    padding: 0 10px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 12px;
     color: var(--sl-ink);
     background: transparent;
-    font-size: var(--sl-fs-body);
-    font-weight: 500;
+    font-size: var(--sl-fs-row);
+    font-weight: 560;
     text-align: left;
+    transition: background-color var(--sl-t-fast) ease;
   }
 
-  .sl-pop-item:hover {
+  .sl-pop-item:hover,
+  .sl-pop-item:focus-visible {
     background: var(--sl-hover-strong);
   }
 
+  .sl-pop-item:focus-visible {
+    outline-offset: -2px;
+  }
+
   .sl-pop-item > svg {
+    flex: none;
     color: var(--sl-muted);
   }
 
-  @media (pointer: coarse) {
-    .sl-pop-item { min-height: 42px; }
+  .sl-pop-item > .sl-tile {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
   }
 
-  /* Tables */
+  .sl-pop-item[data-danger] {
+    color: var(--sl-brick);
+  }
+
+  .sl-pop-item[data-danger] > svg {
+    color: currentColor;
+  }
+
+  @media (pointer: coarse) {
+    .sl-pop-item { min-height: 48px; }
+  }
+
+  /* Tables, for data that is read across. */
 
   .sl-table {
     width: 100%;
@@ -1177,19 +1414,19 @@
   }
 
   .sl-table th {
-    height: 32px;
+    height: 34px;
     padding: 0 12px;
+    border-bottom: 1px solid var(--sl-line);
     color: var(--sl-muted);
-    background: var(--sl-well);
     font-size: var(--sl-fs-micro);
-    font-weight: 450;
+    font-weight: 560;
     text-align: left;
     white-space: nowrap;
   }
 
   .sl-table td {
-    height: 54px;
-    padding: 8px 12px;
+    height: 64px;
+    padding: 10px 12px;
     border-top: 1px solid var(--sl-line);
     vertical-align: middle;
   }
@@ -1213,7 +1450,7 @@
 
   .sl-table tr.is-link {
     cursor: pointer;
-    transition: background-color .12s ease;
+    transition: background-color var(--sl-t-fast) ease;
   }
 
   .sl-table tr.is-link:hover {
@@ -1221,7 +1458,7 @@
   }
 
   /* On a phone the first column gives way so the rest of the row stays on screen. */
-  @media (max-width: 640px) {
+  @media (max-width: 639px) {
     .sl-table td {
       padding-right: 8px;
       padding-left: 8px;
@@ -1233,26 +1470,40 @@
     }
   }
 
+  @media (min-width: 1024px) {
+    .sl-table td { height: 56px; }
+  }
+
   .sl-cell-main {
     display: block;
-    overflow: hidden;
     color: var(--sl-ink);
-    font-weight: 540;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: var(--sl-fs-row);
+    font-weight: 580;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
   }
 
   .sl-cell-sub {
     display: block;
-    overflow: hidden;
     margin-top: 2px;
     color: var(--sl-muted);
-    font-size: var(--sl-fs-micro);
+    font-size: var(--sl-fs-meta);
+    font-weight: 450;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .sl-truncate {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* Rows: list items that are not tabular */
+  .sl-tinted .sl-cell-sub {
+    color: var(--sl-ink-2);
+  }
+
+  /* Rows: list items. Names wrap; they are never cut short. */
 
   .sl-rows > * + * {
     border-top: 1px solid var(--sl-line);
@@ -1260,14 +1511,20 @@
 
   .sl-row {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    min-height: 54px;
-    padding: 9px var(--sl-pad);
+    min-height: 64px;
+    padding: 10px var(--sl-pad);
+  }
+
+  @media (min-width: 1024px) {
+    .sl-row { min-height: 56px; }
   }
 
   a.sl-row,
-  button.sl-row {
+  button.sl-row,
+  .sl-row[role="button"] {
     width: 100%;
     border-right: 0;
     border-bottom: 0;
@@ -1275,62 +1532,108 @@
     color: inherit;
     background: transparent;
     text-align: left;
-    transition: background-color .12s ease;
+    cursor: pointer;
+    transition: background-color var(--sl-t-fast) ease;
   }
 
   a.sl-row:hover,
-  button.sl-row:hover {
+  button.sl-row:hover,
+  .sl-row[role="button"]:hover {
     background: var(--sl-hover);
   }
 
+  .sl-row:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .sl-row-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .sl-row-figure {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+  }
+
+  /* Kind tiles: the kind's icon on its soft tone. */
   .sl-tile {
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--sl-r-tile);
     color: var(--tone, var(--sl-ink-2));
     background: var(--tone-soft, var(--sl-hover-strong));
   }
 
-  /* Something still ahead keeps the hatch, wherever it is drawn. */
-  .sl-tile-ahead {
-    background-image: repeating-linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--tone, var(--sl-ink-2)) 26%, transparent) 0 1px,
-      transparent 1px 5px
-    );
+  .sl-tile-lg {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
   }
 
   .sl-key {
     flex: none;
-    width: 14px;
+    width: 10px;
     height: 10px;
-    border-radius: 2px;
-    background-color: color-mix(in srgb, var(--tone, var(--sl-ink-2)) 78%, transparent);
+    border-radius: 3px;
+    background: var(--tone-fill, var(--sl-ink-2));
   }
 
-  .sl-key[data-fill="hatch"] {
-    background-color: var(--tone-soft, var(--sl-hover));
-    background-image: repeating-linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--tone, var(--sl-ink-2)) 80%, transparent) 0 1px,
-      transparent 1px 4px
-    );
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--sl-ink-2)) 42%, transparent);
+  .sl-key[data-fill="outline"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sl-ink-2) 70%, transparent);
   }
+
+  .sl-key-line {
+    flex: none;
+    width: 16px;
+    border-top: 2px dashed var(--tone, var(--sl-faint));
+  }
+
+  .sl-key-dots {
+    flex: none;
+    width: 16px;
+    border-top: 2px dotted var(--sl-faint);
+  }
+
+  .sl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-micro);
+  }
+
+  .sl-legend > li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .sl-legend b {
+    color: var(--sl-ink);
+    font-weight: 620;
+  }
+
+  /* Faces */
 
   .sl-face {
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: var(--face, 26px);
-    height: var(--face, 26px);
+    width: var(--face, 28px);
+    height: var(--face, 28px);
     overflow: hidden;
     border-radius: 50%;
-    font-size: calc(var(--face, 26px) * .38);
-    font-weight: 650;
+    font-size: 11px;
+    font-weight: 640;
     line-height: 1;
     letter-spacing: -.01em;
     user-select: none;
@@ -1342,24 +1645,63 @@
     object-fit: cover;
   }
 
+  .sl-faces {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .sl-faces > * {
+    box-shadow: 0 0 0 2px var(--ring, var(--sl-panel));
+  }
+
+  .sl-faces > * + * {
+    margin-left: -6px;
+  }
+
+  .sl-faces-more {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 14px;
+    color: var(--sl-ink-2);
+    background: var(--sl-raise);
+    font-size: var(--sl-fs-micro);
+    font-weight: 620;
+  }
+
+  /* Empty states: a tile, a title, a hint and, where there is one, the next step. */
+
   .sl-empty {
     display: grid;
     justify-items: center;
-    gap: 6px;
-    padding: 28px var(--sl-pad);
+    gap: 4px;
+    padding: 28px var(--sl-pad) 30px;
     color: var(--sl-muted);
     font-size: var(--sl-fs-meta);
+    line-height: 1.45;
     text-align: center;
+    text-wrap: balance;
+  }
+
+  .sl-empty > .sl-tile {
+    margin-bottom: 8px;
   }
 
   .sl-empty > strong {
     color: var(--sl-ink);
-    font-size: var(--sl-fs-body);
-    font-weight: 560;
+    font-size: var(--sl-fs-row);
+    font-weight: 600;
+  }
+
+  .sl-empty-action {
+    margin-top: 10px;
   }
 
   .sl-well {
-    border-radius: 8px;
+    border-radius: var(--sl-r-inner);
     background: var(--sl-well);
   }
 
@@ -1370,21 +1712,81 @@
     background: var(--sl-line);
   }
 
-  /* Mobile tab bar */
+  /* Loading: card shapes that breathe. */
 
-  .sl-tabbar {
+  .sl-skeleton {
+    display: grid;
+    gap: var(--sl-gap);
+  }
+
+  .sl-skeleton > i {
+    display: block;
+    border-radius: var(--sl-r-card);
+    background: var(--sl-panel);
+    box-shadow: var(--sl-shadow-card);
+    animation: sl-pulse 1.2s ease-in-out infinite;
+  }
+
+  .sl-skeleton > i:nth-child(1) { height: 120px; }
+  .sl-skeleton > i:nth-child(2) { height: 220px; animation-delay: .15s; }
+  .sl-skeleton > i:nth-child(3) { height: 160px; animation-delay: .3s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sl-skeleton > i { animation: none; }
+  }
+
+  /* Cards on a newly opened page fade up, a few at a time. */
+  .sl-enter > :nth-child(-n + 6) {
+    animation: sl-fade-up var(--sl-t-slow) var(--sl-ease) both;
+  }
+
+  .sl-enter > :nth-child(2) { animation-delay: 30ms; }
+  .sl-enter > :nth-child(3) { animation-delay: 60ms; }
+  .sl-enter > :nth-child(4) { animation-delay: 90ms; }
+  .sl-enter > :nth-child(5) { animation-delay: 120ms; }
+  .sl-enter > :nth-child(6) { animation-delay: 150ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sl-enter > * { animation-name: sl-fade-in; }
+  }
+
+  /* A row that is leaving the list after it was finished. */
+  .sl-leaving {
+    opacity: 0;
+    transition: opacity var(--sl-t) ease;
+  }
+
+  /* Phone and tablet dock: a floating pill of tabs and a detached New. */
+
+  .sl-dock {
     position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
     z-index: 40;
     display: none;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .sl-dock > * {
+    pointer-events: auto;
+  }
+
+  .sl-dock-tabs {
+    display: grid;
+    flex: 1;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--sl-line);
-    background: color-mix(in srgb, var(--sl-canvas) 90%, transparent);
-    backdrop-filter: blur(16px) saturate(1.3);
+    min-width: 0;
+    height: var(--sl-dock-h);
+    padding: 4px;
+    border-radius: 32px;
+    background: var(--sl-dock);
+    box-shadow: var(--sl-shadow-dock), 0 0 0 1px var(--sl-line);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
   }
 
   .sl-tab {
@@ -1394,52 +1796,94 @@
     align-content: center;
     gap: 4px;
     min-width: 0;
-    min-height: 50px;
-    border-radius: 9px;
+    padding: 0 2px;
+    border-radius: 28px;
     color: var(--sl-muted);
-    font-size: .65625rem;
-    font-weight: 520;
+    font-size: .71875rem;
+    font-stretch: 94%;
+    font-weight: 620;
     line-height: 1;
+    letter-spacing: -.005em;
+    transition: color var(--sl-t) ease, background-color var(--sl-t) ease;
   }
 
   .sl-tab[aria-current="page"] {
     color: var(--sl-ink);
+    background: var(--sl-raise);
   }
 
-  .sl-tab[aria-current="page"]::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    left: 50%;
-    width: 22px;
-    height: 2px;
-    border-radius: 0 0 2px 2px;
-    background: var(--sl-ink);
-    translate: -50% 0;
+  :root[data-design="slate"][data-theme="light"] .sl-tab[aria-current="page"] {
+    background: var(--sl-raise);
   }
 
-  .sl-tab-icon {
-    position: relative;
+  .sl-tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  .sl-tab[aria-current="page"] .sl-tab-icon > .sl-count {
+    box-shadow: 0 0 0 2px var(--sl-raise);
+  }
+
+  .sl-dock-new {
     display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--sl-dock-h);
+    height: var(--sl-dock-h);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--sl-on-ink);
+    background: var(--sl-ink);
+    box-shadow: var(--sl-shadow-dock);
+    transition: transform var(--sl-t-fast) var(--sl-ease), background-color var(--sl-t) ease;
   }
+
+  .sl-dock-new[aria-expanded="true"] > svg {
+    rotate: 45deg;
+  }
+
+  .sl-dock-new > svg {
+    transition: rotate var(--sl-t) var(--sl-ease);
+  }
+
+  .sl-dock .sl-pop {
+    width: 340px;
+    max-width: calc(100vw - 24px);
+  }
+
+  /* Toast */
 
   .sl-toast {
     position: fixed;
-    right: 20px;
-    bottom: 20px;
+    right: 24px;
+    bottom: 24px;
     z-index: 80;
     display: flex;
     align-items: center;
-    gap: 12px;
-    max-width: min(380px, calc(100vw - 32px));
-    padding: 11px 12px 11px 14px;
-    border: 1px solid var(--sl-line-strong);
-    border-radius: 10px;
+    gap: 10px;
+    width: 380px;
+    max-width: calc(100vw - 48px);
+    min-height: 52px;
+    padding: 6px 6px 6px 18px;
+    border-radius: var(--sl-r-inner);
     color: var(--sl-ink);
-    background: var(--sl-raise);
-    box-shadow: var(--sl-shadow-pop);
+    background: var(--sl-pop);
+    box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
     font-size: var(--sl-fs-body);
-    font-weight: 500;
+    font-weight: 560;
+    line-height: 1.35;
+    animation: sl-pop-in var(--sl-t) var(--sl-ease) both;
+  }
+
+  .sl-toast > .sl-tile {
+    width: 28px;
+    height: 28px;
+    margin-left: -6px;
+    border-radius: 9px;
   }
 
   @media (max-width: 1023px) {
@@ -1447,24 +1891,149 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .sl-rail {
-      display: none;
+    .sl-rail,
+    .sl-desktop-only {
+      display: none !important;
     }
 
-    .sl-tabbar {
-      display: grid;
+    .sl-dock {
+      display: flex;
     }
 
-    .sl-main {
-      padding-bottom: calc(var(--sl-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    .sl-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      max-width: none;
+      padding: 0 calc(var(--sl-gutter) + 4px);
+      background: color-mix(in srgb, var(--sl-canvas) 86%, transparent);
+      backdrop-filter: blur(16px) saturate(1.2);
+      -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    }
+
+    .sl-content {
+      padding-bottom: calc(var(--sl-dock-h) + 36px + env(safe-area-inset-bottom, 0px));
     }
 
     .sl-toast {
-      right: 16px;
-      bottom: calc(var(--sl-tabbar-h) + 14px + env(safe-area-inset-bottom, 0px));
-      left: 16px;
+      right: 12px;
+      bottom: calc(var(--sl-dock-h) + 24px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      width: auto;
       max-width: none;
     }
+  }
+
+  @media (min-width: 1024px) {
+    .sl-phone-only {
+      display: none !important;
+    }
+  }
+
+  /* Narrow phones: tabs give up their labels before anything is squeezed. */
+  @media (max-width: 359px) {
+    .sl-dock {
+      right: 8px;
+      left: 8px;
+      gap: 6px;
+    }
+
+    .sl-dock-new {
+      width: 56px;
+      height: 56px;
+    }
+
+    .sl-dock-tabs {
+      height: 56px;
+    }
+
+    .sl-tab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+/* ── Widgets, the lede and other overview pieces ─────────────────────── */
+
+@layer components {
+  .sl-lede-wrap {
+    display: flex;
+    align-items: center;
+    padding: 4px 4px 8px;
+  }
+
+  /* A card that answers one question with one figure. */
+  .sl-widget {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    min-height: 132px;
+    padding: 16px var(--sl-pad) var(--sl-pad);
+    border-radius: var(--sl-r-card);
+    color: var(--sl-ink);
+    background: var(--sl-panel);
+    box-shadow: var(--sl-shadow-card);
+    transition: background-color var(--sl-t) ease, transform var(--sl-t-fast) var(--sl-ease);
+  }
+
+  .sl-widget.sl-tinted {
+    background: color-mix(in srgb, var(--tone-tint, var(--tone)) var(--sl-tint), var(--sl-panel));
+  }
+
+  a.sl-widget:hover {
+    background: color-mix(in srgb, var(--sl-ink) 3%, var(--sl-panel));
+  }
+
+  a.sl-widget.sl-tinted:hover {
+    background: color-mix(in srgb, var(--tone-tint, var(--tone)) calc(var(--sl-tint) + 5%), var(--sl-panel));
+  }
+
+  a.sl-widget:active {
+    transform: scale(.99);
+  }
+
+  .sl-widget-arrow {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    color: var(--sl-muted);
+  }
+
+  .sl-widget .sl-eyebrow {
+    padding-right: 24px;
+  }
+
+  .sl-widget-body {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .sl-widget-note {
+    margin-top: 6px;
+    color: var(--sl-ink-2);
+    font-size: var(--sl-fs-meta);
+    line-height: 1.4;
+  }
+
+  .sl-widgets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sl-gap);
+  }
+
+  .sl-widgets > .sl-span-2 {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1472,27 +2041,30 @@
 
 :root[data-design="slate"] .ui-btn {
   white-space: nowrap;
-  min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
   box-shadow: none;
-  font-size: var(--sl-fs-body);
-  font-weight: 560;
+  font-size: .90625rem;
+  font-weight: 620;
   letter-spacing: 0;
-  transition: color .15s ease, background-color .15s ease, border-color .15s ease, opacity .15s ease;
+  transition: color var(--sl-t) ease, background-color var(--sl-t) ease, box-shadow var(--sl-t) ease, opacity var(--sl-t) ease, transform var(--sl-t-fast) var(--sl-ease);
+}
+
+:root[data-design="slate"] .ui-btn:active:not(:disabled) {
+  transform: scale(.97);
 }
 
 :root[data-design="slate"] .ui-btn-sm {
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
+  min-height: 34px;
+  padding: 0 14px;
   font-size: var(--sl-fs-meta);
 }
 
 :root[data-design="slate"] .ui-btn-lg {
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 48px;
+  padding: 0 22px;
 }
 
 :root[data-design="slate"] .ui-btn-primary {
@@ -1501,13 +2073,13 @@
 }
 
 :root[data-design="slate"] .ui-btn-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sl-ink) 86%, var(--sl-canvas));
+  background: color-mix(in srgb, var(--sl-ink) 88%, var(--sl-canvas));
 }
 
 :root[data-design="slate"] .ui-btn-secondary {
-  border-color: var(--sl-line-strong);
   color: var(--sl-ink);
   background: transparent;
+  box-shadow: inset 0 0 0 1px var(--sl-line-strong);
 }
 
 :root[data-design="slate"] .ui-btn-secondary:hover:not(:disabled) {
@@ -1525,9 +2097,12 @@
 }
 
 :root[data-design="slate"] .ui-btn-danger {
-  border-color: transparent;
   color: var(--sl-brick);
   background: var(--sl-brick-soft);
+}
+
+:root[data-design="slate"] .ui-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sl-brick) 24%, transparent);
 }
 
 :root[data-design="slate"] .ui-btn:disabled {
@@ -1536,20 +2111,20 @@
 }
 
 @media (pointer: coarse) {
-  :root[data-design="slate"] .ui-btn { min-height: 42px; }
-  :root[data-design="slate"] .ui-btn-sm { min-height: 36px; }
+  :root[data-design="slate"] .ui-btn { min-height: 48px; }
+  :root[data-design="slate"] .ui-btn-sm { min-height: 40px; }
 }
 
 :root[data-design="slate"] .ui-badge {
   display: inline-block;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
   color: var(--sl-ink-2);
   background: var(--sl-hover-strong);
   font-size: var(--sl-fs-micro);
-  font-weight: 560;
-  line-height: 20px;
+  font-weight: 620;
+  line-height: 24px;
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
@@ -1559,20 +2134,22 @@
   text-transform: uppercase;
 }
 
-:root[data-design="slate"] .ui-badge-green { color: var(--sl-moss); }
-:root[data-design="slate"] .ui-badge-amber { color: var(--sl-brass); }
-:root[data-design="slate"] .ui-badge-red { color: var(--sl-brick); }
-:root[data-design="slate"] .ui-badge-blue { color: var(--sl-steel); }
+:root[data-design="slate"] .ui-badge-green { color: var(--sl-moss); background: var(--sl-moss-soft); }
+:root[data-design="slate"] .ui-badge-amber { color: var(--sl-brass); background: var(--sl-brass-soft); }
+:root[data-design="slate"] .ui-badge-red { color: var(--sl-brick); background: var(--sl-brick-soft); }
+:root[data-design="slate"] .ui-badge-blue { color: var(--sl-steel); background: var(--sl-steel-soft); }
 
 :root[data-design="slate"] .ui-switch {
-  width: 36px;
-  height: 20px;
-  padding: 2px;
-  background: var(--sl-line-strong);
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  background: var(--sl-control);
 }
 
 :root[data-design="slate"] .ui-switch > span {
-  background: var(--sl-ink-2);
+  width: 18px;
+  height: 18px;
+  background: var(--sl-panel);
 }
 
 :root[data-design="slate"] .ui-switch[aria-checked="true"] {
@@ -1585,8 +2162,8 @@
 }
 
 :root[data-design="slate"] .toggle-row {
-  min-height: 46px;
-  font-size: var(--sl-fs-body);
+  min-height: 56px;
+  font-size: var(--sl-fs-row);
 }
 
 :root[data-design="slate"] .avatar {
@@ -1597,19 +2174,19 @@
 :root[data-design="slate"] .avatar.w-8\.5 {
   width: 28px;
   height: 28px;
-  font-size: .65625rem;
+  font-size: 11px;
 }
 
 :root[data-design="slate"] .avatar.w-10\.5 {
-  width: 34px;
-  height: 34px;
-  font-size: .71875rem;
+  width: 36px;
+  height: 36px;
+  font-size: .8125rem;
 }
 
 :root[data-design="slate"] .section-header {
-  align-items: center;
+  align-items: flex-start;
   min-height: 0;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
   border: 0;
 }
@@ -1619,10 +2196,10 @@
 }
 
 :root[data-design="slate"] .section-header h2 {
-  font-size: .875rem;
-  font-weight: 560;
+  font-size: var(--sl-fs-title);
+  font-weight: 610;
   line-height: 1.25;
-  letter-spacing: -.005em;
+  letter-spacing: -.012em;
 }
 
 :root[data-design="slate"] .section-header .muted {
@@ -1632,24 +2209,24 @@
   line-height: 1.45;
 }
 
-/* Modals */
+/* Modals: a centred dialog on wide screens, a sheet from the bottom on phones. */
 
 :root[data-design="slate"] .modal-backdrop {
-  padding: 16px;
-  background: rgba(5, 6, 7, .6);
-  backdrop-filter: blur(6px);
-}
-
-:root[data-design="slate"][data-theme="light"] .modal-backdrop {
-  background: rgba(20, 22, 26, .32);
+  padding: 24px;
+  background: var(--sl-backdrop);
+  backdrop-filter: blur(8px);
+  animation: sl-fade-in var(--sl-t) ease both;
 }
 
 :root[data-design="slate"] .modal {
-  padding: 22px;
-  border: 1px solid var(--sl-line-strong);
-  border-radius: 12px;
-  background: var(--sl-panel);
-  box-shadow: var(--sl-shadow-pop);
+  position: relative;
+  padding: 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--sl-pop);
+  box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
+  animation: sl-pop-in var(--sl-t-slow) var(--sl-ease) both;
+  --from: 8px;
 }
 
 /* Focus is moved onto the dialog as it opens. The dialog is the context, so it gets no ring. */
@@ -1658,13 +2235,15 @@
 }
 
 :root[data-design="slate"] .modal-header {
-  margin-bottom: 18px;
+  align-items: center;
+  margin-bottom: 20px;
 }
 
 :root[data-design="slate"] .modal-header h2 {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -.015em;
+  font-size: 1.25rem;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -.018em;
 }
 
 :root[data-design="slate"] .modal-header .muted {
@@ -1673,24 +2252,31 @@
   font-size: var(--sl-fs-meta);
 }
 
+:root[data-design="slate"] .modal :is(form, .grid) > p.text-\(--coral\),
+:root[data-design="slate"] .modal [role="alert"] {
+  color: var(--sl-brick);
+  font-size: var(--sl-fs-meta);
+}
+
 :root[data-design="slate"] .icon-button {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
+  flex: none;
   border: 0;
-  border-radius: 7px;
-  color: var(--sl-muted);
-  background: transparent;
+  border-radius: 999px;
+  color: var(--sl-ink-2);
+  background: var(--sl-raise);
 }
 
 :root[data-design="slate"] .icon-button:hover {
   color: var(--sl-ink);
-  background: var(--sl-hover-strong);
+  background: color-mix(in srgb, var(--sl-raise) 80%, var(--sl-ink));
 }
 
 @media (pointer: coarse) {
   :root[data-design="slate"] .icon-button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   :root[data-design="slate"] .ui-switch {
@@ -1709,7 +2295,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   /* On a phone a dialog is a sheet that rises from the thumb's side. */
   :root[data-design="slate"] .modal-backdrop {
     place-items: end center;
@@ -1719,13 +2305,43 @@
   :root[data-design="slate"] .modal {
     width: 100%;
     max-height: 92dvh;
-    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
-    border-width: 1px 0 0;
-    border-radius: 16px 16px 0 0;
+    padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--sl-r-sheet) var(--sl-r-sheet) 0 0;
+    animation: sl-sheet-in var(--sl-t-slow) var(--sl-ease) both;
+  }
+
+  /* The grabber. Decorative: the sheet closes with its Close button or Escape. */
+  :root[data-design="slate"] .modal::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sl-line-strong);
+    translate: -50% 0;
+  }
+
+  /* The last row of actions stays in reach while the form scrolls. */
+  :root[data-design="slate"] .modal form > div.flex.justify-end:last-child {
+    position: sticky;
+    bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    margin: 4px -20px calc(-24px - env(safe-area-inset-bottom, 0px));
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--sl-line);
+    background: var(--sl-pop);
   }
 }
 
-/* Classic panels embedded in a slate cell drop their own card. */
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  :root[data-design="slate"] .modal {
+    animation-name: sl-fade-in;
+  }
+}
+
+/* Classic panels embedded in a slate card drop their own card. */
 
 :root[data-design="slate"] .sl-embed > section,
 :root[data-design="slate"] .sl-embed > div > section {
@@ -1734,6 +2350,15 @@
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
+}
+
+/* Cards inside an embedded classic panel become insets on the slate card. */
+:root[data-design="slate"] .sl-embed :is(article, li)[class*="rounded"][class*="border"] {
+  border: 0;
+  border-radius: var(--sl-r-inner);
+  background: var(--sl-well);
+  box-shadow: none;
 }
 
 /* Slate labels are sentence case, including the ones classic components shout. */
@@ -1782,7 +2407,7 @@
 :root[data-design="slate"] .gate-page .form-section > h2,
 :root[data-design="slate"] .gate-page legend {
   font-size: 1rem;
-  font-weight: 560;
+  font-weight: 610;
   letter-spacing: -.012em;
 }
 
@@ -1793,14 +2418,13 @@
 
 /* The brand tile is gold with a forest letter in classic. */
 :root[data-design="slate"] [class*="bg-[#f1d799]"] {
-  border-radius: 9px;
+  border-radius: 13px;
   color: var(--sl-on-ink);
   background: var(--sl-ink);
   font-weight: 700;
 }
 
 :root[data-design="slate"] .profile-hero {
-  border-right: 1px solid var(--sl-line);
   background: var(--sl-panel);
 }
 
@@ -1809,9 +2433,10 @@
 }
 
 :root[data-design="slate"] .gate-card {
-  border: 1px solid var(--sl-line-strong);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--sl-r-card);
   background: var(--sl-panel);
+  box-shadow: var(--sl-shadow-card);
 }
 
 :root[data-design="slate"] [class*="border-[#afc2a8]"] {
@@ -1821,14 +2446,210 @@
 
 /* Titles inside embedded classic panels sit at slate's row size. */
 :root[data-design="slate"] .sl-embed :is([class*="text-[.9rem]"], [class*="text-[.92rem]"], [class*="text-[.94rem]"]) {
-  font-size: .875rem;
+  font-size: var(--sl-fs-row);
 }
 
-/* A classic prompt shown inline in a slate panel. It takes no room when the prompt has nothing to say. */
+/* A classic prompt shown inline in a slate card. It takes no room when the prompt has nothing to say. */
 :root[data-design="slate"] .sl-embed-inline {
   padding: 0 var(--sl-pad) 14px;
 }
 
 :root[data-design="slate"] .sl-embed-inline:empty {
   display: none;
+}
+
+/* ── Page layouts ────────────────────────────────────────────────────── */
+
+@layer components {
+  .sl-overview > .sl-row-three {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 1024px) {
+    .sl-overview > .sl-lede-wrap {
+      align-self: center;
+      padding: 0 32px 0 4px;
+    }
+
+    .sl-overview .sl-row-three {
+      grid-row: 3;
+      grid-column: var(--lg-col, span 12);
+      align-self: stretch;
+    }
+  }
+
+  /* Roommates: rows on a phone, a table's columns on a desktop. */
+  .sl-mates-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px var(--sl-pad);
+  }
+
+  .sl-mates-row + .sl-mates-row {
+    border-top: 1px solid var(--sl-line);
+  }
+
+  .sl-mates-head {
+    min-height: 34px;
+    padding-block: 0;
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-micro);
+    font-weight: 560;
+  }
+
+  .sl-mates-head + .sl-mates-row {
+    border-top: 1px solid var(--sl-line);
+  }
+
+  @media (min-width: 1024px) {
+    .sl-mates[data-chores][data-money] .sl-mates-row {
+      grid-template-columns: 36px minmax(0, 1.2fr) 9rem minmax(0, 1.4fr) 8.5rem 9.5rem;
+      gap: 16px;
+      min-height: 56px;
+    }
+
+    .sl-mates[data-chores]:not([data-money]) .sl-mates-row {
+      grid-template-columns: 36px minmax(0, 1.2fr) 9rem minmax(0, 1.4fr) 9.5rem;
+      gap: 16px;
+    }
+
+    .sl-mates-head {
+      min-height: 34px;
+    }
+  }
+}
+
+@layer components {
+  /* Money: the month the cards under it are about. */
+  .sl-month-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+    padding: 12px 4px 0;
+  }
+
+  .sl-month-switch-label {
+    min-width: 10.5em;
+    color: var(--sl-ink);
+    font-size: var(--sl-fs-title);
+    font-weight: 610;
+    letter-spacing: -.012em;
+    text-align: center;
+  }
+
+  .sl-month-switch-back {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  @media (min-width: 1024px) {
+    /* The balance and the balances stack beside a long activity list without a gap. */
+    .sl-money {
+      grid-template-rows: auto 1fr;
+    }
+
+    .sl-month-switch {
+      justify-content: flex-start;
+      padding: 16px 4px 0;
+    }
+
+    .sl-month-switch-back {
+      flex-basis: auto;
+      margin-left: 8px;
+    }
+  }
+}
+
+@layer components {
+  /* Driveway: who is in your way, beside the driveway in miniature. */
+  .sl-wayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px 32px;
+  }
+
+  .sl-wayout-lot {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 18px 16px;
+    border-radius: var(--sl-r-inner);
+    background: color-mix(in srgb, var(--sl-canvas) 28%, transparent);
+  }
+
+  @media (max-width: 639px) {
+    .sl-wayout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sl-wayout-lot {
+      order: -1;
+    }
+  }
+}
+
+/* The shared driveway board, reskinned: the grid is an inset and the slots are softer. */
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"] {
+  border: 0;
+  border-radius: var(--sl-r-inner);
+  background: var(--sl-well);
+}
+
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"] .absolute.rounded-xl {
+  border-width: 1.5px;
+  border-radius: 14px;
+}
+
+:root[data-design="slate"] .sl-board :is(.rounded-lg.border) {
+  border-color: var(--sl-line-strong);
+  border-radius: 999px;
+}
+
+@layer components {
+  /* Imported calendars: rows on a phone, columns on a desktop. */
+  .sl-course {
+    display: grid;
+    grid-template-columns: 4px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px var(--sl-pad);
+  }
+
+  .sl-course + .sl-course {
+    border-top: 1px solid var(--sl-line);
+  }
+
+  .sl-course-head {
+    min-height: 34px;
+    padding-block: 0;
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-micro);
+    font-weight: 560;
+  }
+
+  @media (min-width: 1024px) {
+    .sl-course {
+      grid-template-columns: 4px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) auto;
+      gap: 16px;
+      min-height: 56px;
+    }
+  }
+}
+
+/* A compact select inside a row, such as classifying an imported class. */
+:where(:root[data-design="slate"]) select.sl-select-sm {
+  width: auto;
+  min-height: 36px;
+  height: 36px;
+  margin-top: 0;
+  padding: 0 32px 0 12px;
+  border-radius: 999px;
+  font-size: var(--sl-fs-meta);
 }
