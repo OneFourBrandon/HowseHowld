@@ -265,7 +265,8 @@ export function MoneyView({
                   <div key={`expense-${expense.id}`}>
                     {dateBand}
                     <div
-                      className={cn('sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3', expense.reversed && 'opacity-50')}
+                      // On the narrowest phones the receipt and delete buttons sit under the amount, so the title keeps its width.
+                      className={cn('sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 max-[419px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[419px]:gap-y-1', expense.reversed && 'opacity-50')}
                       role="button"
                       tabIndex={0}
                       aria-label={`View breakdown for ${expense.title}`}
@@ -289,7 +290,7 @@ export function MoneyView({
                         <span className="sl-num text-(length:--sl-fs-row) font-[600]">{formatMoney(expense.amountCents)}</span>
                         <span className="sl-cell-sub sl-num mt-0.5">yours {formatMoney(breakdown.mine?.owedCents ?? 0)}</span>
                       </div>
-                      <div className={cn('flex items-center', (expense.receiptPath || canDelete) ? 'ml-1' : 'hidden')}>
+                      <div className={cn('flex items-center max-[419px]:col-start-3 max-[419px]:-mr-2 max-[419px]:justify-self-end', (expense.receiptPath || canDelete) ? 'ml-1' : 'hidden')}>
                         {expense.receiptPath && (
                           <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" onClick={event => { event.stopPropagation(); void openReceipt(expense.receiptPath!) }} aria-label={`Open receipt for ${expense.title}`}>
                             <Camera size={17} strokeWidth={1.75} />

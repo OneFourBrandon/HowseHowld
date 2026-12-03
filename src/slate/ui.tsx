@@ -54,7 +54,7 @@ export function Panel({
     >
       {(title || tools) && (
         <div className={cn('sl-panel-head', eyebrowTitle && 'items-center')}>
-          <div className="min-w-0">
+          <div>
             {title && <h2 className={eyebrowTitle ? 'sl-eyebrow' : 'sl-panel-title'} id={headingId}>{title}</h2>}
             {note && !eyebrowTitle && <p className="sl-panel-note">{note}</p>}
           </div>

@@ -35,12 +35,13 @@ import { useHouse } from './useHouse'
 /** A setting on one line: what it is on the left, its control on the right. */
 function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4 py-3">
-      <div className="min-w-0">
+    // On a narrow phone the control drops under the text rather than squeezing it.
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 py-3">
+      <div className="min-w-48 flex-1 basis-0">
         <p className="sl-cell-main">{title}</p>
         {hint && <p className="sl-meta mt-0.5 leading-normal">{hint}</p>}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="ml-auto shrink-0">{children}</div>
     </div>
   )
 }
