@@ -140,6 +140,20 @@ describe('the slate design', () => {
     expect(within(needsYou).queryByText('Stove & counters')).not.toBeInTheDocument()
   })
 
+  it('folds several votes into one row that opens in place', async () => {
+    const user = userEvent.setup()
+    renderInHouse('/', <OverviewPage />)
+    const needsYou = screen.getByRole('region', { name: 'Needs you' })
+    const votes = within(needsYou).getByRole('button', { name: /^3 votes to cast/ })
+    expect(votes).toHaveAttribute('aria-expanded', 'false')
+    expect(within(needsYou).queryByText('Vote on Liam’s missed chore')).not.toBeVisible()
+
+    await user.click(votes)
+    expect(votes).toHaveAttribute('aria-expanded', 'true')
+    expect(within(needsYou).getByText('Vote on Liam’s missed chore')).toBeVisible()
+    expect(within(needsYou).getByText('Did Maya really do it?')).toBeVisible()
+  })
+
   it('counts what is waiting on the member in the navigation', () => {
     renderInHouse('/', <OverviewPage />)
     const rail = screen.getAllByRole('navigation', { name: 'Primary' })[0]

@@ -18,7 +18,7 @@ import { formatMoney, formatShortTime, taskCompletionAvailability } from '../lib
 import { useAppData } from '../state/AppDataContext'
 import type { Member } from '../types'
 import { AgendaRow } from './AgendaRow'
-import { AttentionRow } from './Attention'
+import { AttentionList } from './Attention'
 import { DrivewayMini, SegmentBar, WeekStrip } from './charts'
 import { DrawnCheck } from './finish'
 import { buildLede } from './lede'
@@ -117,7 +117,7 @@ export function OverviewPage() {
         {/* Prompts a device-only account to add a recovery email. Renders nothing once that is done. */}
         <div className="sl-embed sl-embed-inline"><EmailRecovery reminder /></div>
         <div className="sl-rows pb-1.5">
-          {attention.map(item => <AttentionRow key={item.id} item={item} />)}
+          <AttentionList items={attention} />
         </div>
         {!attention.length && (
           <Empty icon={<Check size={22} strokeWidth={1.75} />} tone="moss" title="You’re all clear">

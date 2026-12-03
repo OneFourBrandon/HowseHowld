@@ -1,8 +1,10 @@
+import { useId, useState } from 'react'
 import {
   BadgeCheck,
   BellRing,
   Camera,
   CarFront,
+  ChevronDown,
   ChevronRight,
   ListChecks,
   ReceiptText,
@@ -15,8 +17,9 @@ import { cn } from '../lib/cn'
 import type { AttentionItem } from '../lib/insights'
 import { useAppData } from '../state/AppDataContext'
 import { DrawnCheck } from './finish'
-import { Tile } from './ui'
+import { Faces, Tile } from './ui'
 import { useFinish } from './useFinish'
+import { listPeople } from './words'
 
 function AttentionIcon({ item }: { item: AttentionItem }) {
   const kind = item.id.split(':')[0]
@@ -71,5 +74,62 @@ export function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavi
         </Link>
       )}
     </div>
+  )
+}
+
+const VOTES = ['vote', 'claim-vote']
+const isVote = (item: AttentionItem) => VOTES.includes(item.id.split(':')[0])
+
+/**
+ * The list of things waiting on the member. Two or more votes fold into one row
+ * that opens in place, so a busy week of reviews does not bury everything else.
+ */
+export function AttentionList({ items, onNavigate }: { items: AttentionItem[]; onNavigate?: () => void }) {
+  const { data } = useAppData()
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  const votes = items.filter(isVote)
+  if (votes.length < 2) return <>{items.map(item => <AttentionRow key={item.id} item={item} onNavigate={onNavigate} />)}</>
+
+  // Whose chore each vote is about: the roommate who missed it, or the one claiming to have covered it.
+  const people = [...new Set(votes.map(item => {
+    const [kind, id] = item.id.split(':')
+    return kind === 'vote'
+      ? data.infractions.find(infraction => infraction.id === id)?.memberId
+      : data.choreClaims.find(claim => claim.id === id)?.claimerId
+  }))].map(id => data.members.find(member => member.id === id)).filter((member): member is NonNullable<typeof member> => Boolean(member))
+  const first = items.indexOf(votes[0])
+
+  return (
+    <>
+      {items.map((item, index) => {
+        if (isVote(item) && index !== first) return null
+        if (!isVote(item)) return <AttentionRow key={item.id} item={item} onNavigate={onNavigate} />
+        return (
+          <div key="votes">
+            <button
+              type="button"
+              className="sl-row w-full"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => setOpen(shown => !shown)}
+            >
+              <Tile tone="brass"><Scale size={18} strokeWidth={1.75} /></Tile>
+              <span className="min-w-0">
+                <span className="sl-cell-main">{votes.length} votes to cast</span>
+                <span className="sl-cell-sub">{people.length ? listPeople(people) : 'Missed chores and cover claims'}</span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Faces members={people} size={28} />
+                <ChevronDown size={18} strokeWidth={1.75} className={cn('text-(--sl-muted) transition-transform', open && 'rotate-180')} aria-hidden="true" />
+              </span>
+            </button>
+            <div id={listId} className="sl-rows sl-subrows" hidden={!open}>
+              {votes.map(vote => <AttentionRow key={vote.id} item={vote} onNavigate={onNavigate} />)}
+            </div>
+          </div>
+        )
+      })}
+    </>
   )
 }

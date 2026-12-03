@@ -1546,6 +1546,16 @@
     outline-offset: -2px;
   }
 
+  /* Rows folded under a summary row, such as votes. */
+  .sl-subrows {
+    border-top: 1px solid var(--sl-line);
+    background: color-mix(in srgb, var(--sl-canvas) 22%, transparent);
+  }
+
+  .sl-subrows > .sl-row {
+    padding-left: calc(var(--sl-pad) + 16px);
+  }
+
   .sl-row-end {
     display: flex;
     flex-wrap: wrap;
@@ -1655,8 +1665,9 @@
     box-shadow: 0 0 0 2px var(--ring, var(--sl-panel));
   }
 
+  /* Overlapping by 4px keeps every face's initials whole. */
   .sl-faces > * + * {
-    margin-left: -6px;
+    margin-left: -4px;
   }
 
   .sl-faces-more {

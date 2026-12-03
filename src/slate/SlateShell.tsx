@@ -23,7 +23,7 @@ import type { AttentionSection } from '../lib/insights'
 import { type Intent, intentState } from '../lib/intent'
 import { useAppData } from '../state/AppDataContext'
 import type { HouseholdFeature } from '../types'
-import { AttentionRow } from './Attention'
+import { AttentionList } from './Attention'
 import { useDialogFocus } from './hooks'
 import type { Tone } from './tone'
 import { Empty, Face, Popover, Tile } from './ui'
@@ -260,7 +260,7 @@ export function SlateShell() {
                     {actionCount > 0 && <span className="sl-chip sl-tone-ember">{actionCount} to do</span>}
                   </div>
                   <div className="sl-rows max-h-[min(60dvh,440px)] overflow-y-auto pb-1">
-                    {attention.map(item => <AttentionRow key={item.id} item={item} onNavigate={close} />)}
+                    <AttentionList items={attention} onNavigate={close} />
                     {!attention.length && (
                       <Empty icon={<Check size={20} strokeWidth={1.75} />} tone="moss" title="You’re all clear">
                         Chores, votes and payments that need you show up here.
