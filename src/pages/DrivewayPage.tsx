@@ -43,9 +43,9 @@ export function DrivewayPage() {
   const [vehicleColor, setVehicleColor] = useState('#3e6d2d')
   const [vehicleSubmitting, setVehicleSubmitting] = useState(false)
   const vehicleSubmitLock = useRef(false)
-  const openDeparture = (quick: boolean) => {
+  const openDeparture = (quick: boolean, startVehicleId?: string) => {
     setDepartureQuickMode(quick)
-    setVehicleId((current) => current || data.vehicles[0]?.id || '')
+    setVehicleId((current) => startVehicleId || current || data.vehicles[0]?.id || '')
     setRequiredAt(quick ? toLocalDateTimeValue(new Date(Date.now() + 60 * 60_000)) : '')
     setQuickDepartureMinutes(quick ? 60 : null)
     setLabel('')
@@ -74,7 +74,10 @@ export function DrivewayPage() {
     resetVehicleEditor()
     setVehicleModal(true)
   }
-  useIntent('schedule-exit', () => openDeparture(false))
+  // From the slate design's New menu the sheet starts on your own car.
+  useIntent('schedule-exit', () => openDeparture(false, slate
+    ? data.vehicles.find((vehicle) => vehicle.ownerMemberId === data.household.currentMemberId)?.id
+    : undefined))
 
   const dialogs = (
     <>
@@ -285,8 +288,8 @@ export function DrivewayPage() {
       <>
         <DrivewayView
           onManageVehicles={openVehicles}
-          onQuickRemove={() => openDeparture(true)}
-          onScheduleExit={() => openDeparture(false)}
+          onQuickRemove={(vehicleId?: string) => openDeparture(true, vehicleId)}
+          onScheduleExit={(vehicleId?: string) => openDeparture(false, vehicleId)}
         />
         {dialogs}
       </>

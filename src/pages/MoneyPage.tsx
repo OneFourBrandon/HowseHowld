@@ -130,6 +130,11 @@ export function MoneyPage() {
         selectedMonth={selectedMonth}
         onMonthChange={setSelectedMonth}
         onSettle={() => setSettleModal(true)}
+        onSettleWith={(toMemberId?: string, amountCents?: number) => {
+          if (toMemberId) setSettleTo(toMemberId)
+          setSettleAmount(amountCents ? (amountCents / 100).toFixed(2) : '')
+          setSettleModal(true)
+        }}
         onAddPurchase={() => setExpenseModal(true)}
         onAddBill={() => { setBillPayee(currentMemberId); setBillModal(true) }}
         onEditBill={(id) => {

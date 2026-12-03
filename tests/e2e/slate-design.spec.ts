@@ -130,3 +130,39 @@ test('a payment is deleted with a reason from the money page', async ({ page }) 
   await expect(page.getByText('Payment from Noah')).toHaveCount(0)
   await expect(page.getByText('Payment deleted and balances updated.')).toBeVisible()
 })
+
+/** Whether a button can be tapped where it is: inside the screen and not under anything. */
+const reachable = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true }).evaluate(async button => {
+  // Let the sheet finish rising first.
+  await Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {})))
+  const box = button.getBoundingClientRect()
+  const x = box.left + box.width / 2
+  const y = box.top + box.height / 2
+  return box.top >= 0 && box.bottom <= window.innerHeight && button.contains(document.elementFromPoint(x, y))
+})
+
+// On a short phone a long form scrolls inside its sheet, and its action row has to stay
+// in reach. Slate does this with CSS that matches the shared dialogs' class names, so this
+// fails loudly if either side changes them.
+test('a long sheet keeps its actions in reach on a short phone', async ({ page }) => {
+  await useSlate(page)
+  await page.setViewportSize({ width: 390, height: 640 })
+
+  // A standard dialog: slate pins its last row of actions to the bottom of the sheet.
+  await page.goto('/driveway')
+  await page.getByRole('button', { name: 'Schedule exit' }).first().click()
+  const exit = page.getByRole('dialog', { name: 'Schedule exit' })
+  await expect(exit).toBeVisible()
+  expect(await exit.evaluate(sheet => sheet.scrollHeight > sheet.clientHeight)).toBe(true)
+  expect(await reachable(page, 'Schedule exit')).toBe(true)
+  await exit.evaluate(sheet => sheet.scrollTo({ top: sheet.scrollHeight / 2 }))
+  expect(await reachable(page, 'Schedule exit')).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(exit).toHaveCount(0)
+
+  // The purchase dialog pins its own footer; slate leaves that alone.
+  await page.goto('/money')
+  await page.getByRole('button', { name: 'Add purchase' }).click()
+  await expect(page.getByRole('dialog', { name: 'Add a shared purchase' })).toBeVisible()
+  expect(await reachable(page, 'Post purchase')).toBe(true)
+})
