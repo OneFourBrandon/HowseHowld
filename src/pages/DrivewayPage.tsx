@@ -17,6 +17,7 @@ import { DrivewayBoard } from '../components/DrivewayBoard'
 import { blockingVehicles, slotsFor } from '../lib/driveway'
 import { formatDateTime, timeUntil, toIso } from '../lib/utils'
 import type { Vehicle } from '../types'
+import { myCar } from '../slate/car'
 
 // The slate layout is fetched only when the slate design is on.
 const DrivewayView = lazy(() =>
@@ -76,7 +77,7 @@ export function DrivewayPage() {
   }
   // From the slate design's New menu the sheet starts on your own car.
   useIntent('schedule-exit', () => openDeparture(false, slate
-    ? data.vehicles.find((vehicle) => vehicle.ownerMemberId === data.household.currentMemberId)?.id
+    ? myCar(data, data.household.currentMemberId)?.id
     : undefined))
 
   const dialogs = (

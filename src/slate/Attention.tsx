@@ -19,7 +19,7 @@ import { useAppData } from '../state/AppDataContext'
 import { DrawnCheck } from './finish'
 import { Faces, Tile } from './ui'
 import { useFinish } from './useFinish'
-import { listPeople } from './words'
+import { keepTime, listPeople } from './words'
 
 function AttentionIcon({ item }: { item: AttentionItem }) {
   const kind = item.id.split(':')[0]
@@ -56,7 +56,7 @@ function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: 
       <Tile tone={item.tone}><AttentionIcon item={item} /></Tile>
       <Link className="min-w-0 rounded-md" to={item.href} onClick={onNavigate}>
         <span className="sl-cell-main">{item.title}</span>
-        <span className="sl-cell-sub">{item.detail}</span>
+        <span className="sl-cell-sub">{keepTime(item.detail)}</span>
       </Link>
       {quick ? (
         <button

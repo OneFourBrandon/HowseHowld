@@ -4,11 +4,13 @@ import { listNames } from '../lib/chores'
 import { blockingVehicles, slotsFor } from '../lib/driveway'
 import { formatDateTime, timeUntil } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
+import { myCar } from './car'
 import { DrivewayMini } from './charts'
 import { readableOn } from './color'
 import { Chip, Empty, Face, Panel } from './ui'
 import { area, columnsLayout } from './layout'
 import { useHouse } from './useHouse'
+import { keepTime } from './words'
 
 /** The slate layout for Driveway. The board itself and the dialogs are shared with the classic page. */
 export function DrivewayView({
@@ -36,8 +38,8 @@ export function DrivewayView({
     .map(id => vehicleById(id))
     .filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))
   const noVehicles = data.vehicles.length === 0
-  // An exit from this page is for your car unless you pick another.
-  const myCar = (myParked ?? myVehicles[0])?.id
+  // An exit from this page is for your car unless you pick another (the New menu starts on the same one).
+  const myCarId = myCar(data, me.id, slots)?.id
   const state = !myVehicles.length ? 'no-car' : !myParked ? 'out' : myBlockers.length ? 'blocked' : 'clear'
   const headline = state === 'blocked'
     ? `${myBlockers.length} ${myBlockers.length === 1 ? 'car is' : 'cars are'} in your way`
@@ -86,10 +88,10 @@ export function DrivewayView({
               )}
               {!noVehicles && (
                 <>
-                  <button type="button" className={state === 'no-car' ? 'sl-btn sl-btn-secondary' : 'sl-btn sl-btn-primary'} onClick={() => onScheduleExit(myCar)}>
+                  <button type="button" className={state === 'no-car' ? 'sl-btn sl-btn-secondary' : 'sl-btn sl-btn-primary'} onClick={() => onScheduleExit(myCarId)}>
                     <Clock3 size={16} strokeWidth={1.75} /> Schedule exit
                   </button>
-                  <button type="button" className="sl-btn sl-btn-secondary" onClick={() => onQuickRemove(myCar)}>
+                  <button type="button" className="sl-btn sl-btn-secondary" onClick={() => onQuickRemove(myCarId)}>
                     <LogOut size={16} strokeWidth={1.75} /> Quick remove
                   </button>
                 </>
@@ -136,7 +138,7 @@ export function DrivewayView({
                     <Chip tone="steel">{timeUntil(departure.requiredAt)}</Chip>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-12">
-                    <span className="sl-num text-(length:--sl-fs-meta) font-[560] text-(--sl-ink-2)">{formatDateTime(departure.requiredAt)}</span>
+                    <span className="sl-num text-(length:--sl-fs-meta) font-[560] text-(--sl-ink-2)">{keepTime(formatDateTime(departure.requiredAt))}</span>
                     {!parked ? <Chip>Not parked here</Chip>
                       : !blockers.length ? <Chip tone="moss">Clear path to the street</Chip>
                         : (

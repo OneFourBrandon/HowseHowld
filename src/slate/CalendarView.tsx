@@ -11,7 +11,7 @@ import {
   dateFromKey,
   shiftMonth,
 } from '../lib/insights'
-import { formatShortTime, taskCompletionAvailability, toIso } from '../lib/utils'
+import { taskCompletionAvailability, toIso } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { Course } from '../types'
 import { AgendaRow } from './AgendaRow'
@@ -22,7 +22,7 @@ import { area, columnsLayout } from './layout'
 import { toneClass } from './tone'
 import { Empty, Face, Panel } from './ui'
 import { useHouse } from './useHouse'
-import { dayNote, dayTitle } from './words'
+import { clock, dayNote, dayTitle } from './words'
 
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const longDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -249,7 +249,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                   entry={entry}
                   // With Mark done there, the face would only say "you" again.
                   person={canComplete ? undefined : memberById(entry.memberId)}
-                  timeNote={event && !event.allDay ? `to ${formatShortTime(event.endAt)}` : undefined}
+                  timeNote={event && !event.allDay ? `to ${clock(event.endAt)}` : undefined}
                   action={canComplete ? (
                     <button
                       type="button"

@@ -1,5 +1,11 @@
 import { type RefObject, useEffect, useState } from 'react'
 
+/**
+ * Whether a key press belongs to an input method. Safari reports the Escape that
+ * cancels a composition with isComposing false, but with keyCode 229.
+ */
+export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229
+
 /** Close a popover on Escape or a press outside it, saying which it was. */
 export function useDismiss(
   ref: RefObject<HTMLElement | null>,
@@ -12,7 +18,7 @@ export function useDismiss(
       if (!ref.current?.contains(event.target as Node)) close('outside')
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close('escape')
+      if (event.key === 'Escape' && !composing(event)) close('escape')
     }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
@@ -125,7 +131,7 @@ export function useSheetEscape() {
       if (event.target === picker) picker = null
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return
       const field = event.target instanceof Element ? event.target.closest(PICKERS) : null
       if (field && pickerOpen(field)) {
         picker = null

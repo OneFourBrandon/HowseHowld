@@ -33,6 +33,7 @@ import { AskDialog } from './AskDialog'
 import { scrollMotion } from './motion'
 import { Chip, Empty, Face, Panel, Popover, Segmented, Switch, Tile } from './ui'
 import { useHouse } from './useHouse'
+import { keepTime } from './words'
 
 /** A setting on one line: what it is on the left, its control on the right. */
 function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
@@ -228,7 +229,7 @@ export function SettingsPage() {
               <HealthRow label="Installed on the Home Screen" ready={installed} />
               <HealthRow label="Notification permission" ready={health.permission === 'granted'} value={health.permission === 'granted' ? 'Allowed' : health.permission === 'denied' ? 'Blocked' : health.permission === 'unsupported' ? 'Not supported' : 'Not asked yet'} />
               <HealthRow label="Push subscription" ready={health.subscribed} value={health.subscribed ? 'Active' : 'None'} />
-              <HealthRow label="Last delivery" ready={Boolean(health.lastSuccessAt)} value={health.lastSuccessAt ? formatDateTime(health.lastSuccessAt) : 'Not tested'} />
+              <HealthRow label="Last delivery" ready={Boolean(health.lastSuccessAt)} value={health.lastSuccessAt ? keepTime(formatDateTime(health.lastSuccessAt)) : 'Not tested'} />
             </ul>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button type="button" className="sl-btn sl-btn-primary" disabled={busy === 'notifications:enable'} onClick={() => void enableNotifications().catch(() => {})}>
@@ -495,7 +496,7 @@ export function SettingsPage() {
                   <Tile><History size={18} strokeWidth={1.75} /></Tile>
                   <div className="min-w-0">
                     <span className="sl-cell-main font-[500]!">{event.summary}</span>
-                    <span className="sl-cell-sub">{formatDateTime(event.createdAt)}</span>
+                    <span className="sl-cell-sub">{keepTime(formatDateTime(event.createdAt))}</span>
                   </div>
                   {actor && <Face member={actor} size={28} />}
                 </div>

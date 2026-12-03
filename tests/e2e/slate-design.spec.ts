@@ -166,3 +166,48 @@ test('a long sheet keeps its actions in reach on a short phone', async ({ page }
   await expect(page.getByRole('dialog', { name: 'Add a shared purchase' })).toBeVisible()
   expect(await reachable(page, 'Post purchase')).toBe(true)
 })
+
+// A sheet is position: fixed, and the shared dialogs render where they are opened, inside a
+// card. Anything on that card that makes a containing block (a transform left behind by the
+// entrance animation, a filter, contain, will-change) would trap the sheet inside the card.
+const sheetCoversScreen = async (page: Page, dialog: string, action: string) => {
+  const sheet = page.getByRole('dialog', { name: dialog })
+  await expect(sheet).toBeVisible()
+  const cover = await sheet.evaluate(node => {
+    const backdrop = node.closest('.modal-backdrop') ?? node
+    const box = backdrop.getBoundingClientRect()
+    return { x: box.x, y: box.y, width: box.width, height: box.height, vw: window.innerWidth, vh: window.innerHeight }
+  })
+  expect(cover, `${dialog} covers the screen`).toEqual({ x: 0, y: 0, width: cover.vw, height: cover.vh, vw: cover.vw, vh: cover.vh })
+  expect(await reachable(page, action), `${action} can be tapped`).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+}
+
+const sheetsOpenOverThePage = async (page: Page) => {
+  await page.goto('/chores')
+  // Opened from part way down the page, where a trapped sheet would scroll away with its card.
+  const cover = page.getByRole('button', { name: /^Cover chore: / }).first()
+  await cover.scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 40))
+  await cover.click()
+  await sheetCoversScreen(page, 'Cover this chore', 'Claim chore')
+
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'Add class' }).first().click()
+  await sheetCoversScreen(page, 'Add a class', 'Save my schedule')
+}
+
+test('sheets opened from inside a card cover the whole phone screen', async ({ page }) => {
+  await useSlate(page)
+  await sheetsOpenOverThePage(page)
+})
+
+test.describe('on a desktop screen', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('sheets opened from inside a card cover the whole window', async ({ page }) => {
+    await useSlate(page)
+    await sheetsOpenOverThePage(page)
+  })
+})

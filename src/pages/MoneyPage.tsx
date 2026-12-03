@@ -120,9 +120,16 @@ export function MoneyPage() {
   const [settleAmount, setSettleAmount] = useState('')
   const currentMemberId = data.household.currentMemberId
   // The slate design swaps the layout and keeps every dialog below.
-  const Dashboard = useDesign() === 'slate' ? MoneyView : MoneyDashboard
+  const slate = useDesign() === 'slate'
+  const Dashboard = slate ? MoneyView : MoneyDashboard
+  // The slate design fills the payment sheet in, or starts it clean, each time it opens.
+  const settleWith = (toMemberId?: string, amountCents?: number) => {
+    setSettleTo(toMemberId || data.members.find((member) => member.id !== currentMemberId)?.id || '')
+    setSettleAmount(amountCents ? (amountCents / 100).toFixed(2) : '')
+    setSettleModal(true)
+  }
   useIntent('new-purchase', () => setExpenseModal(true))
-  useIntent('settle-up', () => setSettleModal(true))
+  useIntent('settle-up', () => (slate ? settleWith() : setSettleModal(true)))
 
   return (
     <div className="page-stack">
@@ -130,11 +137,7 @@ export function MoneyPage() {
         selectedMonth={selectedMonth}
         onMonthChange={setSelectedMonth}
         onSettle={() => setSettleModal(true)}
-        onSettleWith={(toMemberId?: string, amountCents?: number) => {
-          if (toMemberId) setSettleTo(toMemberId)
-          setSettleAmount(amountCents ? (amountCents / 100).toFixed(2) : '')
-          setSettleModal(true)
-        }}
+        onSettleWith={settleWith}
         onAddPurchase={() => setExpenseModal(true)}
         onAddBill={() => { setBillPayee(currentMemberId); setBillModal(true) }}
         onEditBill={(id) => {

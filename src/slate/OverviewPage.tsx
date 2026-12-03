@@ -14,7 +14,7 @@ import {
   weekRange,
 } from '../lib/insights'
 import { intentState } from '../lib/intent'
-import { formatMoney, formatShortTime, taskCompletionAvailability } from '../lib/utils'
+import { formatMoney, taskCompletionAvailability } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { Member } from '../types'
 import { AgendaRow } from './AgendaRow'
@@ -27,7 +27,7 @@ import { balanceTone, standing } from './tone'
 import { Bar, Chip, Empty, Face, Faces, Panel, ToggleChip, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { counterpartLine, dayNote, dayTitle, firstName, shortDate } from './words'
+import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate } from './words'
 
 const shortMonthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (value: number | null) => (value === null ? 'No record' : `${Math.round(value * 100)}%`)
@@ -151,7 +151,8 @@ export function OverviewPage() {
               value={formatMoney(Math.abs(myBalance))}
               label={mySide === 'settled' ? 'Your money: you are settled up'
                 : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
-              note={(
+              // When you owe or are owed but nobody is on the other side (they left), say nothing rather than "Nobody owes anybody".
+              note={(mySide === 'settled' || others.length > 0) && (
                 <span className="mt-1.5 flex items-center gap-2.5">
                   <Faces members={others.map(other => other.member)} size={28} />
                   <span>{counterpartLine(myBalance, others)}</span>
@@ -325,7 +326,7 @@ export function OverviewPage() {
                       {stat.next ? (
                         <>
                           <span className="sl-cell-main sl-truncate text-(length:--sl-fs-body) font-[480]!">{stat.next.taskTitle}</span>
-                          <span className="sl-cell-sub">{dayTitle(stat.next.scheduledDate, today)}, {formatShortTime(stat.next.dueAt)}</span>
+                          <span className="sl-cell-sub">{dayTitle(stat.next.scheduledDate, today)}, {clock(stat.next.dueAt)}</span>
                         </>
                       ) : <span className="sl-meta">Nothing assigned</span>}
                     </span>

@@ -7,6 +7,7 @@ import { formatMoney } from '../lib/utils'
 import type { Member } from '../types'
 import { kindTone } from './kinds'
 import { Chip, Face, Tile } from './ui'
+import { keepTime } from './words'
 
 function KindIcon({ kind, size = 18 }: { kind: AgendaKind; size?: number }) {
   if (kind === 'chore') return <ListChecks size={size} strokeWidth={1.75} />
@@ -65,7 +66,7 @@ export function AgendaRow({
                   : entry.state === 'grace' ? 'font-[600] text-(--sl-brass)' : 'text-(--sl-muted)',
             )}
           >
-            {entry.timeLabel}
+            {keepTime(entry.timeLabel)}
           </span>
           {timeNote && <span className="sl-num sl-micro mt-0.5 block">{timeNote}</span>}
         </span>
@@ -76,7 +77,7 @@ export function AgendaRow({
       <div className="min-w-0">
         <Link className="block rounded-md" to={entry.href}>
           <span className={cn('sl-cell-main', entry.state === 'done' && entry.kind === 'chore' && 'text-(--sl-ink-2)')}>{entry.title}</span>
-          <span className="sl-cell-sub">{entry.detail}</span>
+          <span className="sl-cell-sub">{keepTime(entry.detail)}</span>
         </Link>
         {children}
       </div>

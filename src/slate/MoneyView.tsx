@@ -34,10 +34,11 @@ import { AskDialog } from './AskDialog'
 import { AreaChart } from './charts'
 import { DrawnCheck } from './finish'
 import { area, columnsLayout, fit } from './layout'
+import { settleSuggestion } from './settle'
 import { type Tone, balanceTone, standing, toneClass } from './tone'
 import { Chip, Empty, Face, Faces, Panel, Segmented, Tile } from './ui'
 import { useHouse } from './useHouse'
-import { counterpartLine } from './words'
+import { counterpartLine, listPeople } from './words'
 
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthName = new Intl.DateTimeFormat('en-CA', { month: 'long', timeZone: 'UTC' })
@@ -137,9 +138,14 @@ export function MoneyView({
     .map(([memberId, row]) => ({ member: memberById(memberId), netCents: row.netCents }))
     .filter((other): other is { member: Member; netCents: number } => Boolean(other.member))
     .sort((left, right) => Math.abs(right.netCents) - Math.abs(left.netCents))
-  // When you owe, the payment that does the most good: to whoever is owed most, as much as evens one of you up.
-  const payTo = side === 'owes' ? others[0] : undefined
-  const payCents = payTo ? Math.min(-netCents, payTo.netCents) : undefined
+  // When you owe, the payment that does the most good, after the payments you sent that are still waiting.
+  const suggestion = settleSuggestion(
+    me.id,
+    netCents,
+    others.map(other => ({ memberId: other.member.id, netCents: other.netCents })),
+    data.settlements,
+  )
+  const pendingNames = listPeople(suggestion.pendingTo.map(id => memberById(id)).filter((member): member is Member => Boolean(member)))
   const settle = (toMemberId?: string, amountCents?: number) => (onSettleWith ? onSettleWith(toMemberId, amountCents) : onSettle())
 
   const spending = useMemo(() => categoryTotals(data, selectedMonth), [data, selectedMonth])
@@ -246,11 +252,16 @@ export function MoneyView({
               <span>{counterpartLine(netCents, others)}</span>
             </p>
           )}
+          {suggestion.pendingCents > 0 && (
+            <p className="mt-2 text-(length:--sl-fs-meta) text-(--sl-ink-2)">
+              <b className="sl-num text-(--sl-ink)">{formatMoney(suggestion.pendingCents)}</b> you sent{pendingNames ? ` to ${pendingNames}` : ''} is waiting to be confirmed.
+            </p>
+          )}
           {/* The payer records a payment and the person paid confirms it, so what leads
               depends on which way the balance runs. */}
           {side === 'owes' ? (
             <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
-              <button type="button" className="sl-btn sl-btn-primary" onClick={() => settle(payTo?.member.id, payCents)}>
+              <button type="button" className="sl-btn sl-btn-primary" onClick={() => settle(suggestion.toMemberId, suggestion.amountCents)}>
                 <ArrowRightLeft size={16} strokeWidth={1.75} /> Settle up
               </button>
               <button type="button" className="sl-btn sl-btn-secondary" onClick={onAddPurchase}>

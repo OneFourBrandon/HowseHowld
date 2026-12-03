@@ -96,6 +96,21 @@ function SheetPage({ onClose, menu = false, ask = false }: { onClose?: () => voi
 }
 
 describe('useSheetEscape', () => {
+  it('leaves the Escape that cancels an input method composition alone, as Safari reports it', async () => {
+    const user = userEvent.setup()
+    render(<SheetPage />)
+    await user.click(screen.getByRole('button', { name: 'Schedule exit' }))
+    const field = screen.getByRole('textbox', { name: 'Reason' })
+    await user.click(field)
+
+    fireEvent.keyDown(field, { key: 'Escape', keyCode: 229, isComposing: false })
+    fireEvent.keyDown(field, { key: 'Escape', isComposing: true })
+    expect(screen.getByRole('dialog', { name: 'Schedule exit' })).toBeInTheDocument()
+
+    fireEvent.keyDown(field, { key: 'Escape', keyCode: 27 })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('closes a shared form sheet with Escape, through its own Close, and hands focus back', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

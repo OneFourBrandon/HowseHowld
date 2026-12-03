@@ -1210,7 +1210,8 @@
     font-size: var(--sl-fs-meta);
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-color: var(--sl-line-strong);
+    /* From the text colour, so the underline shows on any card, tinted ones included. */
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
     text-underline-offset: 3px;
     transition: color var(--sl-t) ease, text-decoration-color var(--sl-t) ease;
   }
@@ -1383,7 +1384,7 @@
     border-radius: var(--sl-r-inner);
     background: var(--sl-pop);
     box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
-    animation: sl-pop-in 160ms var(--sl-ease) both;
+    animation: sl-pop-in 160ms var(--sl-ease) backwards;
   }
 
   .sl-pop[data-placement="top"] {
@@ -1788,9 +1789,12 @@
     .sl-skeleton > i { animation: none; }
   }
 
-  /* Cards on a newly opened page fade up, a few at a time. */
+  /* Cards on a newly opened page fade up, a few at a time. The fill is backwards, never
+     both: a card left holding a transform becomes the containing block of any fixed sheet
+     opened inside it, and the sheet is then trapped in the card. The same goes for every
+     animated or tinted container in Slate: no lasting transform, filter or contain. */
   .sl-enter > :nth-child(-n + 6) {
-    animation: sl-fade-up var(--sl-t-slow) var(--sl-ease) both;
+    animation: sl-fade-up var(--sl-t-slow) var(--sl-ease) backwards;
   }
 
   .sl-enter > :nth-child(2) { animation-delay: 30ms; }
@@ -1926,7 +1930,7 @@
     font-size: var(--sl-fs-body);
     font-weight: 560;
     line-height: 1.35;
-    animation: sl-pop-in var(--sl-t) var(--sl-ease) both;
+    animation: sl-pop-in var(--sl-t) var(--sl-ease) backwards;
   }
 
   .sl-toast > .sl-tile {
@@ -2332,7 +2336,7 @@
   padding: 24px;
   background: var(--sl-backdrop);
   backdrop-filter: blur(8px);
-  animation: sl-fade-in var(--sl-t) ease both;
+  animation: sl-fade-in var(--sl-t) ease backwards;
 }
 
 :root[data-design="slate"] .modal {
@@ -2342,7 +2346,7 @@
   border-radius: 24px;
   background: var(--sl-pop);
   box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
-  animation: sl-pop-in var(--sl-t-slow) var(--sl-ease) both;
+  animation: sl-pop-in var(--sl-t-slow) var(--sl-ease) backwards;
   --from: 8px;
 }
 
@@ -2425,7 +2429,7 @@
     max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px));
     padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px));
     border-radius: var(--sl-r-sheet) var(--sl-r-sheet) 0 0;
-    animation: sl-sheet-in var(--sl-t-slow) var(--sl-ease) both;
+    animation: sl-sheet-in var(--sl-t-slow) var(--sl-ease) backwards;
   }
 
   /* The grabber. Decorative: the sheet closes with its Close button or Escape. */
@@ -2517,6 +2521,36 @@
   text-wrap: balance;
 }
 
+/* The same for the deadline under a chore that is up for grabs ("Claim by today at 11:59 PM"). */
+:root[data-design="slate"] .sl-embed .grab-card > div:nth-child(2) > span {
+  text-wrap: balance;
+}
+
+/* Up for grabs: when the card is narrow, wherever it sits, the reward and Cover chore
+   go under the text instead of squeezing it. The container is the list of cards, not
+   the section, so the claim sheets rendered after the list are not contained by it. */
+:root[data-design="slate"] .sl-embed section[aria-label="Up for grabs"] > .grid {
+  container: grabs / inline-size;
+}
+
+@container grabs (max-width: 32rem) {
+  :root[data-design="slate"] .sl-embed .grab-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  :root[data-design="slate"] .sl-embed .grab-card > div:last-child {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--sl-line);
+  }
+
+  :root[data-design="slate"] .sl-embed .grab-card > div:last-child > span:first-child {
+    justify-items: start;
+  }
+}
+
 /* The shared timetable: a day with no classes takes a narrow column instead of a
    full one, and the columns are as tall as their classes rather than a fixed height. */
 :root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 {
@@ -2560,25 +2594,35 @@
   width: min(100%, 16rem);
 }
 
-/* Infractions run the full width on a desktop, so the open reviews flow in two
-   columns rather than one long narrow list. */
+/* Infractions run the full width on a desktop, so the open reviews sit in two
+   columns rather than one long narrow list. A claim vote, with its before and after
+   photos, is about twice as tall as a review, so it takes two rows and the reviews
+   after it fill in beside it (dense). Only later cards move up, so the cards still
+   read, and tab, in their own order: down the left, then the claim on the right. */
 @media (min-width: 1024px) {
   :root[data-design="slate"] .sl-infractions [role="tablist"] {
     max-width: 420px;
   }
 
   :root[data-design="slate"] .sl-infractions #infractions-panel-open {
-    columns: 2;
-    column-gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 12px;
   }
 
   :root[data-design="slate"] .sl-infractions #infractions-panel-open > :not(article) {
-    column-span: all;
+    grid-column: 1 / -1;
+    margin-bottom: 0;
   }
 
   :root[data-design="slate"] .sl-infractions #infractions-panel-open > article {
-    break-inside: avoid;
-    margin-bottom: 12px;
+    margin-bottom: 0;
+  }
+
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open > article:has(> .rounded-lg) {
+    grid-row: span 2;
   }
 }
 

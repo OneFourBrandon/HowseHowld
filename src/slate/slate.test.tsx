@@ -176,6 +176,14 @@ describe('the slate design', () => {
     expect(screen.getByRole('combobox', { name: 'Repeats' })).toBeInTheDocument()
   })
 
+  it('says the face on a routine is who it goes to next', async () => {
+    renderInHouse('/chores', <ChoresPage />)
+    const routines = await screen.findByRole('region', { name: 'Routines' })
+    const stove = within(routines).getByText('Stove & counters').closest('.routine-row') as HTMLElement
+    expect(within(stove).getByText('Next')).toBeInTheDocument()
+    expect(within(stove).getByRole('img', { name: 'Liam' })).toBeInTheDocument()
+  })
+
   it('runs a routine’s menu from the keyboard and asks before deleting', async () => {
     const user = userEvent.setup()
     renderInHouse('/chores', <ChoresPage />)
@@ -368,6 +376,49 @@ describe('the slate design', () => {
       const dialog = screen.getByRole('dialog', { name: 'Record a direct payment' })
       expect(within(dialog).getByRole('combobox', { name: 'Paid to' })).toHaveDisplayValue('Brandon')
       expect(within(dialog).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(828.34)
+    })
+
+    it('does not suggest a payment again while the last one waits to be confirmed', async () => {
+      const user = userEvent.setup()
+      renderInHouse('/money', <MoneyPage />)
+      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
+      await user.click(within(screen.getByRole('dialog', { name: 'Record a direct payment' })).getByRole('button', { name: 'Send for confirmation' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+      // Balances move only once Brandon confirms, so the card says what is waiting instead.
+      expect(within(balance).getByText('You owe the house')).toBeInTheDocument()
+      expect(within(balance).getByText(/you sent to Brandon is waiting to be confirmed/)).toHaveTextContent('$828.34 you sent to Brandon is waiting to be confirmed.')
+      await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
+      const again = screen.getByRole('dialog', { name: 'Record a direct payment' })
+      expect(within(again).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(null)
+    })
+
+    it('opens the payment sheet clean from New after a filled-in one was cancelled', async () => {
+      const user = userEvent.setup()
+      renderInHouse('/money', <MoneyPage />)
+      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
+      const filled = screen.getByRole('dialog', { name: 'Record a direct payment' })
+      expect(within(filled).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(828.34)
+      await user.click(within(filled).getByRole('button', { name: 'Cancel' }))
+
+      await user.click(screen.getAllByRole('button', { name: 'New' })[0])
+      await user.click(screen.getByRole('menuitem', { name: /Payment to a roommate/ }))
+      const fresh = await screen.findByRole('dialog', { name: 'Record a direct payment' })
+      expect(within(fresh).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(null)
+    })
+
+    it('leaves out who is owed on the overview when nobody in the house is', () => {
+      const brandon = demoSnapshot.members.findIndex(member => member.id === 'member-brandon')
+      const [left] = demoSnapshot.members.splice(brandon, 1)
+      try {
+        renderInHouse('/', <OverviewPage />)
+        const card = screen.getByRole('link', { name: /Your money: you owe the house/ })
+        expect(card).not.toHaveTextContent('Nobody owes anybody')
+      } finally {
+        demoSnapshot.members.splice(brandon, 0, left)
+      }
     })
   })
 

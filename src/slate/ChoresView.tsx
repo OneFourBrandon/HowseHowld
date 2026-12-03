@@ -12,7 +12,7 @@ import {
 } from '../lib/chores'
 import { cn } from '../lib/cn'
 import { choreCounts, completionGrid, onTimeRate, todayKey, weekRange } from '../lib/insights'
-import { formatShortTime, taskCompletionAvailability } from '../lib/utils'
+import { taskCompletionAvailability } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { TaskOccurrence } from '../types'
 import { AskDialog } from './AskDialog'
@@ -23,13 +23,13 @@ import { scrollMotion } from './motion'
 import { Chip, Empty, Face, Panel, Popover, Segmented } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { dayTitle, shortDate } from './words'
+import { clock, dayTitle, shortDate } from './words'
 
 const PAGE_SIZE = 6
 
 function dueTimeLabel(time: string) {
   const [hour = 0, minute = 0] = time.split(':').map(Number)
-  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`
 }
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
@@ -237,9 +237,11 @@ export function ChoresView({
                     </span>
                   </div>
                   {next ? (
+                    // Who the rotation goes to next, which is not always who has the chore now.
                     <span className={cn('flex items-center gap-2', !task.active && 'opacity-60')}>
-                      <Face member={next} size={28} />
-                      <span className="sl-desktop-only sl-meta">{next.id === me.id ? 'You' : next.displayName}</span>
+                      <span className="sl-meta">Next</span>
+                      <Face member={next.id === me.id ? { ...next, displayName: 'You' } : next} size={28} />
+                      <span className="sl-desktop-only sl-meta" aria-hidden="true">{next.id === me.id ? 'You' : next.displayName}</span>
                     </span>
                   ) : <span className="sl-meta">By hand</span>}
                   <Popover
@@ -326,8 +328,8 @@ function YourTurn({
     occurrence.area,
     task ? lowerFirst(task.recurrenceLabel) : undefined,
     graceMinutes > 0
-      ? `${formatGracePeriod(graceMinutes)} of grace after ${formatShortTime(occurrence.dueAt)}`
-      : `due ${formatShortTime(occurrence.dueAt)}`,
+      ? `${formatGracePeriod(graceMinutes)} of grace after ${clock(occurrence.dueAt)}`
+      : `due ${clock(occurrence.dueAt)}`,
   ].filter(Boolean).join(' · ')
 
   return (
@@ -337,7 +339,7 @@ function YourTurn({
       aria-label={`Your turn: ${occurrence.taskTitle}`}
     >
       <p className={cn('sl-eyebrow', inGrace ? 'text-(--sl-brass)' : 'text-(--sl-ember-text)')}>
-        {inGrace ? `In grace · until ${formatShortTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}` : `Your turn · ${when}`}
+        {inGrace ? `In grace · until ${clock(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}` : `Your turn · ${when}`}
       </p>
       <h2 className="sl-hero-title mt-2.5">{occurrence.taskTitle}</h2>
       <p className="mt-2 text-(length:--sl-fs-meta) text-(--sl-ink-2)">{meta}</p>
@@ -398,13 +400,13 @@ function ComingUpRow({
       <span className="min-w-0">
         {inGrace ? (
           <>
-            <span className="sl-num block text-(length:--sl-fs-meta) font-[620] text-(--sl-brass)">By {formatShortTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span>
-            <span className="sl-num sl-micro mt-0.5 block">was due {formatShortTime(occurrence.dueAt)}</span>
+            <span className="sl-num block text-(length:--sl-fs-meta) font-[620] text-(--sl-brass)">By {clock(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span>
+            <span className="sl-num sl-micro mt-0.5 block">was due {clock(occurrence.dueAt)}</span>
           </>
         ) : (
           <>
             <span className="block text-(length:--sl-fs-meta) font-[600] text-(--sl-ink)">{dayLabel}</span>
-            <span className="sl-num sl-micro mt-0.5 block">{formatShortTime(occurrence.dueAt)}</span>
+            <span className="sl-num sl-micro mt-0.5 block">{clock(occurrence.dueAt)}</span>
           </>
         )}
       </span>

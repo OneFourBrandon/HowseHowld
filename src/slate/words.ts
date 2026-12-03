@@ -1,11 +1,17 @@
 import { dateFromKey, daysBetween } from '../lib/insights'
-import { formatMoney } from '../lib/utils'
+import { formatMoney, formatShortTime } from '../lib/utils'
 import type { Member } from '../types'
 
 const longDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 const monthDay = new Intl.DateTimeFormat('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 const weekday = new Intl.DateTimeFormat('en-CA', { weekday: 'long', timeZone: 'UTC' })
 const shortWeekday = new Intl.DateTimeFormat('en-CA', { weekday: 'short', timeZone: 'UTC' })
+
+/** Keeps every time in a text on one line: "11:59 PM" never breaks before its PM. */
+export const keepTime = (text: string) => text.replace(/(\d) ([AP]M)\b/g, '$1 $2')
+
+/** "11:59 PM", held together. */
+export const clock = (value: string) => keepTime(formatShortTime(value))
 
 /** Today, Tomorrow, Yesterday, or the weekday. */
 export function dayTitle(dateKey: string, today: string) {

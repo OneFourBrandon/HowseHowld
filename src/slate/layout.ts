@@ -6,10 +6,14 @@ type Row = Array<string | [name: string, columns: number]>
 function cells(row: Row, width: number) {
   const fixed = row.reduce((sum, cell) => sum + (typeof cell === 'string' ? 0 : cell[1]), 0)
   const even = row.filter(cell => typeof cell === 'string').length
-  const share = even ? (width - fixed) / even : 0
-  return row.flatMap(cell => (typeof cell === 'string'
-    ? Array<string>(share).fill(cell)
-    : Array<string>(cell[1]).fill(cell[0])))
+  const left = Math.max(0, width - fixed)
+  // Whole columns only: when the cards do not divide the width evenly, the first ones take one more.
+  let index = 0
+  return row.flatMap(cell => {
+    if (typeof cell !== 'string') return Array<string>(Math.max(0, Math.floor(cell[1]))).fill(cell[0])
+    const share = Math.floor(left / even) + (index++ < left % even ? 1 : 0)
+    return Array<string>(share).fill(cell)
+  })
 }
 
 /**
