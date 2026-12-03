@@ -8,5 +8,13 @@ export type Tone = 'moss' | 'brass' | 'brick' | 'steel' | 'iris' | 'ink' | 'embe
 
 export const toneClass = (tone?: Tone) => (tone ? `sl-tone-${tone}` : undefined)
 
+/**
+ * Where a balance stands. Every card and sentence about money asks this, so they
+ * agree: a balance is settled only at exactly zero, and any cent either way counts.
+ */
+export const standing = (cents: number): 'owed' | 'owes' | 'settled' =>
+  (cents > 0 ? 'owed' : cents < 0 ? 'owes' : 'settled')
+
 /** The tone for a balance: moss when the house owes you, brick when you owe it. */
-export const balanceTone = (cents: number): Tone | undefined => (cents > 0 ? 'moss' : cents < 0 ? 'brick' : undefined)
+export const balanceTone = (cents: number): Tone | undefined =>
+  ({ owed: 'moss', owes: 'brick', settled: undefined } as const)[standing(cents)]

@@ -1,13 +1,18 @@
 import type { AttentionItem } from '../lib/insights'
+import { formatMoney } from '../lib/utils'
+import { standing } from './tone'
 
 /**
  * The sentence at the top of Overview: the house in one breath. It is built as
  * pieces so the figures can be set in ink (and money in its tone) while the
  * connecting words stay muted.
  */
-export type LedePiece = string | { strong: string; tone?: 'moss' | 'brick' }
+type LedePiece = string | { strong: string; tone?: 'moss' | 'brick' }
 
 const wholeDollars = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 })
+
+/** Whole dollars read better in a sentence, but under $10 the cents are most of it. */
+const sentenceMoney = (cents: number) => (Math.abs(cents) >= 1000 ? wholeDollars.format(Math.abs(cents) / 100) : formatMoney(Math.abs(cents)))
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
@@ -27,7 +32,7 @@ interface Clause {
 }
 
 /** What waits on the member, grouped by the kind of thing it is. */
-export function actionClauses(attention: Pick<AttentionItem, 'id' | 'level'>[], hour: number): Clause[] {
+function actionClauses(attention: Pick<AttentionItem, 'id' | 'level'>[], hour: number): Clause[] {
   const count = (...prefixes: string[]) => attention
     .filter(item => item.level === 'action' && prefixes.includes(item.id.split(':')[0])).length
   const clauses: Clause[] = []
@@ -98,9 +103,10 @@ export function buildLede({
 
   let money: LedePiece[] | undefined
   if (balanceCents !== null) {
-    const amount = wholeDollars.format(Math.abs(balanceCents) / 100)
-    if (balanceCents >= 50) money = ['the house owes you ', { strong: amount, tone: 'moss' }]
-    else if (balanceCents <= -50) money = ['you owe the house ', { strong: amount, tone: 'brick' }]
+    const amount = sentenceMoney(balanceCents)
+    const side = standing(balanceCents)
+    if (side === 'owed') money = ['the house owes you ', { strong: amount, tone: 'moss' }]
+    else if (side === 'owes') money = ['you owe the house ', { strong: amount, tone: 'brick' }]
     else if (!parts.length) money = ['you’re settled up']
   }
 

@@ -1,12 +1,14 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Suspense } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { getAppearance, resetAppearanceCache, useDesign } from '../lib/appearance'
 import { SlateSettingsPage } from '../lib/switchDesign'
+import { demoSnapshot } from '../data/demo'
 import { ChoresPage } from '../pages/ChoresPage'
+import { DrivewayPage } from '../pages/DrivewayPage'
 import { MoneyPage } from '../pages/MoneyPage'
 import { AppDataProvider } from '../state/AppDataContext'
 import { OverviewPage } from './OverviewPage'
@@ -260,7 +262,7 @@ describe('the slate design', () => {
     )
   })
 
-  it('picks a day from the week strip by touch, arrows and keys, and finds its way back to today', async () => {
+  it('picks a day from the week strip by tap, arrows and keys, and finds its way back to today', async () => {
     const user = userEvent.setup()
     renderInHouse('/', <OverviewPage />)
 
@@ -330,12 +332,136 @@ describe('the slate design', () => {
     expect(await screen.findByRole('dialog', { name: 'Create a chore' })).toBeInTheDocument()
   })
 
-  it('keeps the money actions on the balance card, once each', async () => {
+  it('leads with a purchase, not a payment, when the house owes the member', async () => {
+    const user = userEvent.setup()
     renderInHouse('/money', <MoneyPage />)
     const balance = await screen.findByRole('region', { name: 'Your balance' })
     expect(within(balance).getByText('The house owes you')).toBeInTheDocument()
-    expect(within(balance).getByRole('button', { name: 'Settle up' })).toBeInTheDocument()
+    expect(within(balance).getByText('Maya, Liam and Noah owe $828.34 each')).toBeInTheDocument()
+    // The person paid confirms a payment; they do not record one.
+    expect(within(balance).queryByRole('button', { name: 'Settle up' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Add purchase' })).toHaveLength(1)
     expect(screen.queryByText(/% since/)).not.toBeInTheDocument()
+
+    // Recording a payment of your own is still there, and opens empty.
+    await user.click(within(balance).getByRole('button', { name: 'Record a payment you made' }))
+    const dialog = screen.getByRole('dialog', { name: 'Record a direct payment' })
+    expect(within(dialog).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(null)
+  })
+
+  describe('as a roommate who owes the house', () => {
+    beforeEach(() => {
+      demoSnapshot.household.currentMemberId = 'member-maya'
+    })
+    afterEach(() => {
+      demoSnapshot.household.currentMemberId = 'member-brandon'
+    })
+
+    it('settles up with whoever is owed most, for what evens it out', async () => {
+      const user = userEvent.setup()
+      renderInHouse('/money', <MoneyPage />)
+      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      expect(within(balance).getByText('You owe the house')).toBeInTheDocument()
+      expect(within(balance).getByText('Brandon is owed $2,485.02')).toBeInTheDocument()
+
+      await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
+      const dialog = screen.getByRole('dialog', { name: 'Record a direct payment' })
+      expect(within(dialog).getByRole('combobox', { name: 'Paid to' })).toHaveDisplayValue('Brandon')
+      expect(within(dialog).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(828.34)
+    })
+  })
+
+  it('closes a shared form sheet with Escape and starts a driveway exit on the member’s own car', async () => {
+    const user = userEvent.setup()
+    renderInHouse('/driveway', <DrivewayPage />)
+    const schedule = await screen.findByRole('button', { name: 'Schedule exit' })
+
+    await user.click(schedule)
+    const dialog = screen.getByRole('dialog', { name: 'Schedule exit' })
+    // Blue Civic is first in the list, but the sheet opened from your way out is about your car.
+    expect(within(dialog).getByRole('combobox', { name: 'Vehicle' })).toHaveDisplayValue('Red Mazda')
+
+    await user.click(within(dialog).getByRole('textbox', { name: 'Reason note (optional)' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(schedule).toHaveFocus())
+
+    await user.click(screen.getByRole('button', { name: 'Quick remove' }))
+    expect(within(screen.getByRole('dialog', { name: 'Quick remove vehicle' })).getByRole('combobox', { name: 'Vehicle' }))
+      .toHaveDisplayValue('Red Mazda')
+  })
+
+  it('finishes a chore once when both of its Mark done buttons are pressed while the check draws', async () => {
+    // With motion allowed, the request waits for the check to draw.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    try {
+      renderInHouse('/', <OverviewPage />)
+      const needsYou = screen.getByRole('region', { name: 'Needs you' })
+      const today = screen.getByRole('region', { name: 'Today' })
+      const first = within(needsYou).getByRole('button', { name: 'Mark done: Stove & counters' })
+      const second = within(today).getByRole('button', { name: 'Mark done: Stove & counters' })
+
+      fireEvent.click(first)
+      expect(second).toBeDisabled()
+      fireEvent.click(second)
+      expect(await screen.findByRole('status')).toHaveTextContent('Task checked off')
+      // A second completion would have reported that the chore was already done.
+      await new Promise(resolve => setTimeout(resolve, 300))
+      expect(screen.getByRole('status')).toHaveTextContent('Task checked off')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('moves a week with a sideways swipe, and the next tap on a day still picks it', async () => {
+    renderInHouse('/', <OverviewPage />)
+    const strip = screen.getByRole('group', { name: 'Pick a day' })
+    const firstDay = () => within(screen.getByRole('group', { name: 'Pick a day' })).getAllByRole('button')[0].getAttribute('aria-label')
+    const before = firstDay()
+
+    fireEvent.pointerDown(strip, { pointerType: 'touch', clientX: 300, clientY: 100 })
+    fireEvent.pointerUp(strip, { pointerType: 'touch', clientX: 120, clientY: 108 })
+    expect(firstDay()).not.toBe(before)
+    expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
+
+    // Touch browsers often send no click after a swipe. The next press, by mouse, counts.
+    const days = within(screen.getByRole('group', { name: 'Pick a day' })).getAllByRole('button')
+    fireEvent.pointerDown(days[2], { pointerType: 'mouse' })
+    fireEvent.click(days[2])
+    expect(days[2]).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  describe('with features switched off', () => {
+    const features = [...demoSnapshot.household.enabledFeatures]
+    afterEach(() => {
+      demoSnapshot.household.enabledFeatures = [...features]
+    })
+
+    it('leaves out money when the house does not use it', () => {
+      demoSnapshot.household.enabledFeatures = features.filter(feature => feature !== 'money')
+      renderInHouse('/', <OverviewPage />)
+      expect(screen.queryByRole('link', { name: /^Your money/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /^Next bill/ })).not.toBeInTheDocument()
+      expect(document.querySelector('.sl-lede')?.textContent).not.toMatch(/owes|owe the house|settled/)
+      expect(screen.getByRole('region', { name: 'Roommates' })).toBeInTheDocument()
+    })
+
+    it('leaves out chores and the driveway when the house does not use them', () => {
+      demoSnapshot.household.enabledFeatures = features.filter(feature => feature !== 'chores' && feature !== 'driveway')
+      renderInHouse('/', <OverviewPage />)
+      expect(screen.queryByRole('region', { name: 'Chores this week' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /^Your way out/ })).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /^Your money/ })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'Needs you' })).toBeInTheDocument()
+    })
+
+    it('keeps Needs you and the day when only the calendar is on', () => {
+      demoSnapshot.household.enabledFeatures = ['calendar']
+      renderInHouse('/', <OverviewPage />)
+      expect(screen.getByRole('region', { name: 'Needs you' })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'Today' })).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Roommates' })).not.toBeInTheDocument()
+      expect(document.querySelector('.sl-lede')?.textContent).toMatch(/^Good (morning|afternoon|evening), Brandon\./)
+    })
   })
 })

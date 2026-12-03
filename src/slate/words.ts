@@ -27,6 +27,9 @@ export function dayNote(dateKey: string, today: string) {
 export const shortDate = (dateKey: string) =>
   `${shortWeekday.format(dateFromKey(dateKey))} ${dateFromKey(dateKey).getUTCDate()}`
 
+/** The name to greet someone by: the first word of their display name. */
+export const firstName = (displayName: string) => displayName.trim().split(/\s+/)[0] || displayName
+
 /** "Maya, Liam and Noah". */
 export function listPeople(members: Pick<Member, 'displayName'>[]) {
   const list = members.map(member => member.displayName)

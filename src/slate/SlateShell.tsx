@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   ArrowRightLeft,
   Bell,
@@ -24,7 +24,8 @@ import { type Intent, intentState } from '../lib/intent'
 import { useAppData } from '../state/AppDataContext'
 import type { HouseholdFeature } from '../types'
 import { AttentionList } from './Attention'
-import { useDialogFocus } from './hooks'
+import { useDialogFocus, useSheetEscape } from './hooks'
+import { scrollMotion } from './motion'
 import type { Tone } from './tone'
 import { Empty, Face, Popover, Tile } from './ui'
 import { HouseContext, useHouseValue } from './useHouse'
@@ -122,6 +123,7 @@ export function SlateShell() {
   const { theme } = useAppearance()
   const house = useHouseValue()
   useDialogFocus()
+  useSheetEscape()
   const { me, today, attention, counts, actionCount } = house
   const enabled = (feature?: HouseholdFeature | HouseholdFeature[]) =>
     !feature || [feature].flat().some(item => data.household.enabledFeatures.includes(item))
@@ -151,6 +153,51 @@ export function SlateShell() {
     const timeout = window.setTimeout(clearToast, 4_500)
     return () => window.clearTimeout(timeout)
   }, [clearToast, toast])
+
+  // A toast belongs to the screen it was raised on. Moving to another page, or opening
+  // a sheet or a menu, puts it away; one raised while a sheet is open stays (see .sl-toast).
+  const shownPath = useRef(pathname)
+  useEffect(() => {
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
+    clearToast()
+  }, [clearToast, pathname])
+  useEffect(() => {
+    const overlays = () => document.querySelectorAll('.sl-pop, [role="dialog"][aria-modal="true"]').length
+    let open = overlays()
+    const observer = new MutationObserver(() => {
+      const now = overlays()
+      if (now > open) clearToast()
+      open = now
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [clearToast])
+
+  // The dock's labels show when they fit and give way to icons when they do not,
+  // whatever the reason: a narrow phone, a large text setting or zoom. The names stay
+  // for screen readers either way.
+  const dockTabs = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const tabsEl = dockTabs.current
+    if (!tabsEl) return
+    const measure = () => {
+      const crowded = [...tabsEl.querySelectorAll<HTMLElement>('.sl-tab')].some(tab => {
+        const label = tab.querySelector<HTMLElement>('.sl-tab-label')
+        return label ? label.scrollWidth > tab.clientWidth - 4 : false
+      })
+      tabsEl.toggleAttribute('data-compact', crowded)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
+    observer?.observe(tabsEl)
+    window.addEventListener('resize', measure)
+    void document.fonts?.ready.then(measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [nav.length])
 
   const tabs = (className: string, iconSize: number) => nav.map(({ to, label, icon: Icon, section }) => {
     const waiting = section ? counts[section] : 0
@@ -224,7 +271,7 @@ export function SlateShell() {
               aria-label={bellLabel}
               onClick={() => {
                 const target = document.getElementById('needs-you')
-                target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                target?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
                 const heading = target?.querySelector<HTMLElement>('h2')
                 if (heading) {
                   heading.tabIndex = -1
@@ -312,7 +359,7 @@ export function SlateShell() {
       </div>
 
       <div className="sl-dock">
-        <nav className="sl-dock-tabs" aria-label="Primary">
+        <nav className="sl-dock-tabs" aria-label="Primary" ref={dockTabs}>
           {tabs('sl-tab', 22)}
         </nav>
         {adds.length > 0 && <NewMenu adds={adds} placement="top" />}

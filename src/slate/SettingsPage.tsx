@@ -6,6 +6,7 @@ import {
   CircleAlert,
   Copy,
   Download,
+  Ellipsis,
   History,
   ImagePlus,
   KeyRound,
@@ -15,13 +16,13 @@ import {
   Send,
   Sun,
   Trash2,
+  UserMinus,
 } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { EmailRecovery } from '../components/EmailRecovery'
 import { FeatureChecklist } from '../components/FeatureChecklist'
 import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { PenaltySettings } from '../components/PenaltySettings'
-import { Avatar } from '../components/ui'
 import { signOut } from '../lib/api'
 import { setTheme, useAppearance } from '../lib/appearance'
 import { hasSupabaseConfig } from '../lib/supabase'
@@ -29,7 +30,8 @@ import { switchDesign } from '../lib/switchDesign'
 import { formatDateTime } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { AskDialog } from './AskDialog'
-import { Chip, Empty, Face, Panel, Segmented, Switch, Tile } from './ui'
+import { scrollMotion } from './motion'
+import { Chip, Empty, Face, Panel, Popover, Segmented, Switch, Tile } from './ui'
 import { useHouse } from './useHouse'
 
 /** A setting on one line: what it is on the left, its control on the right. */
@@ -170,7 +172,7 @@ export function SettingsPage() {
               onClick={event => {
                 event.preventDefault()
                 const target = document.getElementById(section.id)
-                target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                target?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
                 target?.focus({ preventScroll: true })
               }}
             >
@@ -272,13 +274,7 @@ export function SettingsPage() {
               }
             }}
           >
-            <Avatar
-              className="size-20! text-[1.25rem]!"
-              initials={me.initials}
-              color={me.color}
-              imageUrl={removeAvatar ? undefined : preview ?? me.avatarUrl}
-              size="xl"
-            />
+            <Face member={{ ...me, avatarUrl: removeAvatar ? undefined : preview ?? me.avatarUrl }} size={80} />
             <div className="grid min-w-0 gap-3">
               <label>
                 Username
@@ -355,34 +351,65 @@ export function SettingsPage() {
               const manageable = isOwner && member.role !== 'owner'
               return (
                 <div key={member.id} className="px-(--sl-pad) py-3">
-                  <div className="flex min-h-10 flex-wrap items-center gap-3">
+                  <div className="flex min-h-10 items-center gap-3">
                     <Face member={member} size={36} />
                     <div className="min-w-0 flex-1">
                       <span className="sl-cell-main">{member.displayName}{member.id === me.id && <span className="font-[450] text-(--sl-muted)"> (you)</span>}</span>
                       <span className="sl-cell-sub">{member.email || 'Signed in with the house code'}</span>
                     </div>
                     <Chip tone={member.role === 'owner' ? 'brass' : undefined}>{member.role === 'owner' ? 'Admin' : 'Member'}</Chip>
+                    {/* Keeps the role chips in a column when only some rows have a menu. */}
+                    {isOwner && !manageable && <span className="sl-icon-btn invisible" aria-hidden="true" />}
                     {manageable && (
-                      <div className="flex gap-2 max-sm:basis-full max-sm:pl-12">
-                        <button
-                          type="button"
-                          className="sl-btn sl-btn-secondary sl-btn-sm"
-                          disabled={busy === `member:recovery:${member.id}`}
-                          onClick={async () => {
-                            try {
-                              const next = await issueMemberRecoveryCode(member.id)
-                              setRecoveryCodes(current => ({ ...current, [member.id]: next }))
-                            } catch {
-                              // The shared handler reports the failure.
-                            }
-                          }}
-                        >
-                          <KeyRound size={14} /> {busy === `member:recovery:${member.id}` ? 'Generating…' : 'Recovery code'}
-                        </button>
-                        <button type="button" className="sl-btn sl-btn-danger sl-btn-sm" disabled={busy === `member:remove:${member.id}`} onClick={() => setRemoving(member.id)}>
-                          Remove
-                        </button>
-                      </div>
+                      <Popover
+                        trigger={({ open, toggle }) => (
+                          <button
+                            type="button"
+                            className="sl-icon-btn"
+                            aria-expanded={open}
+                            aria-haspopup="menu"
+                            aria-label={`Actions for ${member.displayName}`}
+                            onClick={toggle}
+                          >
+                            <Ellipsis size={19} strokeWidth={1.75} />
+                          </button>
+                        )}
+                      >
+                        {close => (
+                          <div role="menu" aria-label={`Actions for ${member.displayName}`}>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="sl-pop-item"
+                              disabled={busy === `member:recovery:${member.id}`}
+                              onClick={async () => {
+                                close()
+                                try {
+                                  const next = await issueMemberRecoveryCode(member.id)
+                                  setRecoveryCodes(current => ({ ...current, [member.id]: next }))
+                                } catch {
+                                  // The shared handler reports the failure.
+                                }
+                              }}
+                            >
+                              <KeyRound size={17} strokeWidth={1.75} /> Make a recovery code
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="sl-pop-item"
+                              data-danger
+                              disabled={busy === `member:remove:${member.id}`}
+                              onClick={() => {
+                                close()
+                                setRemoving(member.id)
+                              }}
+                            >
+                              <UserMinus size={17} strokeWidth={1.75} /> Remove from the house
+                            </button>
+                          </div>
+                        )}
+                      </Popover>
                     )}
                   </div>
                   {code && <CodeBox code={code} note={`Give this to ${member.displayName}. It works once and expires in 30 days.`} />}
@@ -450,7 +477,7 @@ export function SettingsPage() {
 
         {features.includes('chores') && isOwner && (
           <>
-            <Panel className="sl-embed"><GracePeriodSettings /></Panel>
+            <Panel className="sl-embed sl-grace"><GracePeriodSettings /></Panel>
             <Panel className="sl-embed"><PenaltySettings /></Panel>
           </>
         )}

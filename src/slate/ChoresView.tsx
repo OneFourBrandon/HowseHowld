@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { Ellipsis, ListChecks, Pause, Pencil, Play, Plus, Trash2, UserPlus } from 'lucide-react'
 import { InfractionsPanel } from '../components/InfractionsPanel'
 import { UpForGrabs } from '../components/UpForGrabs'
@@ -18,6 +18,8 @@ import type { TaskOccurrence } from '../types'
 import { AskDialog } from './AskDialog'
 import { WeekGrid } from './charts'
 import { DrawnCheck } from './finish'
+import { area, columnsLayout } from './layout'
+import { scrollMotion } from './motion'
 import { Chip, Empty, Face, Panel, Popover, Segmented } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
@@ -63,12 +65,14 @@ export function ChoresView({
     occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
   )
 
-  // Your turn: the soonest of yours that is due today, in its grace period, or open now.
+  // Your turn: the soonest of yours that is due today, in its grace period, or open now,
+  // and that can still be done. One whose time has passed stays in the list, not the card.
   const mine = upcoming.filter(occurrence => occurrence.assigneeId === me.id)
-  const turns = mine.filter(occurrence => occurrence.scheduledDate === today
+  const turns = mine.filter(occurrence => availabilityOf(occurrence) !== 'expired' && (
+    occurrence.scheduledDate === today
     || isInGracePeriod(occurrence, graceMinutes, now)
-    || availabilityOf(occurrence) === 'available')
-  const turn = turns[0]
+    || availabilityOf(occurrence) === 'available'))
+  const turn = turns.find(occurrence => availabilityOf(occurrence) === 'available') ?? turns[0]
 
   const rows = scope === 'mine' ? mine : upcoming
   const visible = showAll ? rows : rows.slice(0, PAGE_SIZE)
@@ -84,14 +88,17 @@ export function ChoresView({
 
   const deletingTask = data.tasks.find(task => task.id === deleting)
 
-  // On a desktop, your turn and up for grabs sit on the left; coming up and routines on the right.
-  const hasLeft = Boolean(turn) || grabs > 0
-  const place = {
-    turn: 'lg:col-span-5 lg:col-start-1 lg:row-start-1',
-    grabs: cn('lg:col-span-5 lg:col-start-1', turn ? 'lg:row-start-2' : 'lg:row-start-1'),
-    comingUp: hasLeft ? 'lg:col-span-7 lg:col-start-6 lg:row-start-1' : 'lg:col-span-7 lg:col-start-1 lg:row-start-1',
-    routines: hasLeft ? 'lg:col-span-7 lg:col-start-6 lg:row-start-2' : 'lg:col-span-5 lg:col-start-8 lg:row-start-1',
-  }
+  // On a desktop, your turn and up for grabs lead on the left beside what is coming up.
+  // Routines fill whichever side is shorter, then the history runs the full width.
+  const lead = [...(turn ? [['turn']] : []), ...(grabs > 0 ? [['grabs']] : [])]
+  const layout = lead.length
+    ? columnsLayout({
+      left: lead.length > 1 ? lead : [...lead, ['routines']],
+      right: lead.length > 1 ? [['coming'], ['routines']] : [['coming']],
+      bottom: [['history'], ['infractions']],
+      split: 5,
+    })
+    : columnsLayout({ left: [['coming']], right: [['routines']], bottom: [['history'], ['infractions']], split: 7 })
 
   return (
     <>
@@ -118,15 +125,17 @@ export function ChoresView({
         </button>
       </div>
 
-      <div className="sl-grid sl-enter">
+      <div className="sl-grid sl-areas sl-enter" style={layout}>
         {turn && (
           <YourTurn
-            className={place.turn}
+            // A different chore is a new card: the check animation and its state start over.
+            key={turn.id}
+            style={area('turn')}
             occurrence={turn}
             more={turns.length - 1}
             now={now}
             onShowMore={() => {
-              comingUp.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              comingUp.current?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
               const heading = comingUp.current?.querySelector<HTMLElement>('h2')
               if (heading) {
                 heading.tabIndex = -1
@@ -139,7 +148,8 @@ export function ChoresView({
         <Panel
           ref={comingUp}
           id="coming-up"
-          className={cn('col-span-12 scroll-mt-20', place.comingUp)}
+          className="scroll-mt-20"
+          style={area('coming')}
           flush
           title="Coming up"
           note={graceMinutes > 0 ? `Missed only after ${formatGracePeriod(graceMinutes)} of grace` : 'Missed as soon as it is due'}
@@ -172,15 +182,16 @@ export function ChoresView({
         </Panel>
 
         {grabs > 0 && (
-          <Panel className={cn('sl-embed col-span-12', place.grabs)}>
+          <Panel className="sl-embed" style={area('grabs')}>
             <UpForGrabs now={now} />
           </Panel>
         )}
 
         <Panel
-          className="col-span-12 lg:row-start-3"
+          style={area('history')}
           title="Who did what"
-          note={`This week${rate === null ? '' : ` · ${Math.round(rate * 100)}% on time over 30 days`}`}
+          note={<><span className="lg:hidden">This week, day by day</span><span className="max-lg:hidden">The last two weeks, day by day</span></>}
+          tools={rate === null ? undefined : <span className="sl-meta">{Math.round(rate * 100)}% on time over 30 days</span>}
         >
           <WeekGrid
             weeks={weeks}
@@ -200,12 +211,12 @@ export function ChoresView({
           </ul>
         </Panel>
 
-        <Panel className="sl-embed col-span-12 lg:col-span-8 lg:row-start-4">
+        <Panel className="sl-embed sl-infractions" style={area('infractions')}>
           <InfractionsPanel now={now} onDispute={onDispute} />
         </Panel>
 
         <Panel
-          className={cn('col-span-12', place.routines)}
+          style={area('routines')}
           flush
           title="Routines"
           note="The chores this house repeats"
@@ -288,13 +299,13 @@ export function ChoresView({
 
 /** Your next chore, as the page's one big target. */
 function YourTurn({
-  className,
+  style,
   occurrence,
   more,
   now,
   onShowMore,
 }: {
-  className?: string
+  style?: CSSProperties
   occurrence: TaskOccurrence
   more: number
   now: number
@@ -308,7 +319,7 @@ function YourTurn({
   const availability = taskCompletionAvailability(
     occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
   )
-  const finish = useFinish(() => completeOccurrence(occurrence.id))
+  const finish = useFinish(`complete:${occurrence.id}`, () => completeOccurrence(occurrence.id))
   const dueHour = new Date(occurrence.dueAt).getHours()
   const when = occurrence.scheduledDate === today ? (dueHour >= 17 ? 'due tonight' : 'due today') : `due ${shortDate(occurrence.scheduledDate)}`
   const meta = [
@@ -321,7 +332,7 @@ function YourTurn({
 
   return (
     <Panel
-      className={cn('col-span-12', className)}
+      style={style}
       tone="ember"
       aria-label={`Your turn: ${occurrence.taskTitle}`}
     >
@@ -333,7 +344,7 @@ function YourTurn({
       <button
         type="button"
         className="sl-btn sl-btn-act sl-btn-lg mt-5"
-        disabled={availability !== 'available' || busy === `complete:${occurrence.id}` || finish.leaving}
+        disabled={availability !== 'available' || busy === `complete:${occurrence.id}` || finish.busy}
         data-working={finish.drawing || undefined}
         aria-label={`Mark done: ${occurrence.taskTitle}`}
         onClick={finish.start}
@@ -378,7 +389,7 @@ function ComingUpRow({
     occurrence.scheduledDate, occurrence.dueAt, data.household.timezone, new Date(now), graceMinutes,
   )
   const inGrace = isInGracePeriod(occurrence, graceMinutes, now)
-  const finish = useFinish(() => completeOccurrence(occurrence.id))
+  const finish = useFinish(`complete:${occurrence.id}`, () => completeOccurrence(occurrence.id))
   const day = dayTitle(occurrence.scheduledDate, today)
   const dayLabel = day === 'Today' || day === 'Tomorrow' ? day : shortDate(occurrence.scheduledDate)
 
@@ -408,12 +419,12 @@ function ComingUpRow({
             <button
               type="button"
               className="sl-btn sl-btn-act-soft sl-btn-sm"
-              disabled={busy || finish.leaving}
+              disabled={busy || finish.busy}
               data-working={finish.drawing || undefined}
               aria-label={`Mark done: ${occurrence.taskTitle}`}
               onClick={finish.start}
             >
-              <DrawnCheck size={15} /> Done
+              <DrawnCheck size={15} /> Mark done
             </button>
           ) : mine ? <Chip>{availability === 'expired' ? 'Expired' : 'Not yet'}</Chip> : null}
         {member && <Face member={member} size={28} />}

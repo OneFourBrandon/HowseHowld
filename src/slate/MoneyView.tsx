@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, useEffect, useId, useMemo, useState } from 'react'
 import {
   ArrowRightLeft,
   Building2,
@@ -33,7 +33,8 @@ import type { Expense, HouseholdBillCategory, Member, Settlement } from '../type
 import { AskDialog } from './AskDialog'
 import { AreaChart } from './charts'
 import { DrawnCheck } from './finish'
-import { type Tone, balanceTone, toneClass } from './tone'
+import { area, columnsLayout, fit } from './layout'
+import { type Tone, balanceTone, standing, toneClass } from './tone'
 import { Chip, Empty, Face, Faces, Panel, Segmented, Tile } from './ui'
 import { useHouse } from './useHouse'
 import { counterpartLine } from './words'
@@ -76,6 +77,7 @@ export function MoneyView({
   selectedMonth,
   onMonthChange,
   onSettle,
+  onSettleWith,
   onAddPurchase,
   onAddBill,
   onEditBill,
@@ -83,6 +85,8 @@ export function MoneyView({
   selectedMonth: string
   onMonthChange: (month: string) => void
   onSettle: () => void
+  /** Opens the payment dialog filled in: who to pay and, when known, how much. */
+  onSettleWith?: (toMemberId?: string, amountCents?: number) => void
   onAddPurchase: () => void
   onAddBill: () => void
   onEditBill: (id: string) => void
@@ -106,6 +110,7 @@ export function MoneyView({
   const [expandedBillId, setExpandedBillId] = useState<string | null>(null)
   const [category, setCategory] = useState<SpendingCategory | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const monthHeadingId = useId()
 
   // Arriving from the overview's next-bill card lands on the bills.
   useEffect(() => {
@@ -124,10 +129,18 @@ export function MoneyView({
   const paidCents = mine?.paidCents ?? 0
   const usedCents = mine?.usedCents ?? 0
   const netCents = mine?.netCents ?? 0
+  const side = standing(netCents)
+  // The roommates on the other side of your balance, largest first. Nobody, when you are settled.
   const others = [...money]
-    .filter(([memberId, row]) => memberId !== me.id && (netCents > 0 ? row.netCents < 0 : row.netCents > 0))
+    .filter(([memberId, row]) => memberId !== me.id && side !== 'settled'
+      && standing(row.netCents) === (side === 'owed' ? 'owes' : 'owed'))
     .map(([memberId, row]) => ({ member: memberById(memberId), netCents: row.netCents }))
     .filter((other): other is { member: Member; netCents: number } => Boolean(other.member))
+    .sort((left, right) => Math.abs(right.netCents) - Math.abs(left.netCents))
+  // When you owe, the payment that does the most good: to whoever is owed most, as much as evens one of you up.
+  const payTo = side === 'owes' ? others[0] : undefined
+  const payCents = payTo ? Math.min(-netCents, payTo.netCents) : undefined
+  const settle = (toMemberId?: string, amountCents?: number) => (onSettleWith ? onSettleWith(toMemberId, amountCents) : onSettle())
 
   const spending = useMemo(() => categoryTotals(data, selectedMonth), [data, selectedMonth])
   const curve = useMemo(() => spendCurve(data, selectedMonth, now), [data, now, selectedMonth])
@@ -157,6 +170,11 @@ export function MoneyView({
   const selectedPeriods = data.billPeriods.filter(period => period.periodMonth.slice(0, 7) === selectedMonth)
   const totalFundOwed = data.balances.reduce((sum, balance) => sum + balance.fundOwedCents, 0)
   const myFundOwed = mine?.fundOwedCents ?? 0
+
+  // On a desktop your balance and everyone's sit beside the activity and the penalty account;
+  // the month's spending, bills and categories sit together underneath.
+  const pageLayout = columnsLayout({ left: [['balance'], ['balances']], right: [['activity'], ['penalty']], bottom: [['month']], split: 5 })
+  const monthLayout = columnsLayout({ top: [['head']], left: [['spend'], ['bills']], right: [['where']], split: 7 })
 
   return (
     <>
@@ -203,18 +221,20 @@ export function MoneyView({
         />
       )}
 
-      <div className="sl-grid sl-money sl-enter">
+      <div className="sl-grid sl-areas sl-money sl-enter" style={pageLayout}>
         <Panel
-          className="col-span-12 lg:col-span-5 lg:col-start-1 lg:row-start-1"
+          style={area('balance')}
           tone={balanceTone(netCents)}
           eyebrowTitle
           title="Your balance"
           note="Across every month"
         >
-          <p className={cn('text-[1.0625rem] font-[610] tracking-[-.01em]', netCents ? toneClass(balanceTone(netCents)) : undefined, netCents ? 'text-(--tone)' : 'text-(--sl-ink-2)')}>
-            {netCents > 0 ? 'The house owes you' : netCents < 0 ? 'You owe the house' : 'You’re settled up'}
+          <p className={cn('text-[1.0625rem] font-[610] tracking-[-.01em]', side === 'settled' ? 'text-(--sl-ink-2)' : cn(toneClass(balanceTone(netCents)), 'text-(--tone)'))}>
+            {side === 'owed' ? 'The house owes you' : side === 'owes' ? 'You owe the house' : 'You’re settled up'}
           </p>
-          <p className="sl-fig sl-fig-hero mt-2">{formatMoney(Math.abs(netCents))}</p>
+          <div className="sl-fit-box mt-2">
+            <p className="sl-fig sl-fig-hero sl-fit" style={fit(formatMoney(Math.abs(netCents)))}>{formatMoney(Math.abs(netCents))}</p>
+          </div>
           <p className="mt-3 text-(length:--sl-fs-meta) text-(--sl-ink-2)">
             You paid <b className="sl-num text-(--sl-ink)">{formatMoney(paidCents)}</b>
             <span className="mx-1.5" aria-hidden="true">·</span>
@@ -226,18 +246,38 @@ export function MoneyView({
               <span>{counterpartLine(netCents, others)}</span>
             </p>
           )}
-          <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
-            <button type="button" className="sl-btn sl-btn-primary" onClick={onSettle}>
-              <ArrowRightLeft size={16} strokeWidth={1.75} /> Settle up
-            </button>
-            <button type="button" className="sl-btn sl-btn-secondary" onClick={onAddPurchase}>
-              <Plus size={16} strokeWidth={2} /> Add purchase
-            </button>
-          </div>
+          {/* The payer records a payment and the person paid confirms it, so what leads
+              depends on which way the balance runs. */}
+          {side === 'owes' ? (
+            <div className="mt-5 flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
+              <button type="button" className="sl-btn sl-btn-primary" onClick={() => settle(payTo?.member.id, payCents)}>
+                <ArrowRightLeft size={16} strokeWidth={1.75} /> Settle up
+              </button>
+              <button type="button" className="sl-btn sl-btn-secondary" onClick={onAddPurchase}>
+                <Plus size={16} strokeWidth={2} /> Add purchase
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:[&>.sl-btn]:flex-1">
+                <button type="button" className="sl-btn sl-btn-primary" onClick={onAddPurchase}>
+                  <Plus size={16} strokeWidth={2} /> Add purchase
+                </button>
+                <button type="button" className="sl-link" onClick={() => settle()}>
+                  Record a payment you made
+                </button>
+              </div>
+              {side === 'owed' && (
+                <p className="mt-3 text-(length:--sl-fs-meta) text-(--sl-ink-2)">
+                  When a roommate pays you back, they record it and you confirm it here.
+                </p>
+              )}
+            </>
+          )}
         </Panel>
 
         <Panel
-          className="col-span-12 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1"
+          style={area('activity')}
           flush
           title="Activity"
           tools={(
@@ -375,25 +415,33 @@ export function MoneyView({
           )}
         </Panel>
 
-        <div className="sl-month-switch col-span-12 lg:row-start-3">
-          <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, -1))} aria-label="Previous month">
-            <ChevronLeft size={19} strokeWidth={1.75} />
-          </button>
-          <p className="sl-month-switch-label" aria-live="polite">{monthTitle.format(monthDate(selectedMonth))}</p>
-          <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, 1))} aria-label="Next month">
-            <ChevronRight size={19} strokeWidth={1.75} />
-          </button>
-          {selectedMonth !== deviceMonth && (
-            <button type="button" className="sl-link sl-month-switch-back" onClick={() => onMonthChange(deviceMonth)}>Back to this month</button>
-          )}
-        </div>
+        {/* Everything for one month, under the switch that picks it. */}
+        <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month'), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
+          <div className="sl-month-switch" style={area('head')}>
+            <div className="min-w-0">
+              <p className="sl-eyebrow">Spending and bills for</p>
+              <p className="sl-month-switch-label" id={monthHeadingId} aria-live="polite">{monthTitle.format(monthDate(selectedMonth))}</p>
+            </div>
+            <div className="sl-month-switch-tools">
+              {selectedMonth !== deviceMonth && (
+                <button type="button" className="sl-link" onClick={() => onMonthChange(deviceMonth)}>This month</button>
+              )}
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, -1))} aria-label="Previous month">
+                <ChevronLeft size={19} strokeWidth={1.75} />
+              </button>
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, 1))} aria-label="Next month">
+                <ChevronRight size={19} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
 
         <Panel
-          className="col-span-12 scroll-mt-20 lg:col-span-5 lg:col-start-8 lg:row-start-4"
+          className="scroll-mt-20"
+          style={area('bills')}
           flush
           id="bills"
           title="Rent and utilities"
-          note={`${monthTitle.format(monthDate(selectedMonth))} · settled with direct payments`}
+          note="Settled with direct payments"
           tools={data.bills.length ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onAddBill}><Plus size={15} strokeWidth={2} /> Add bill</button> : undefined}
         >
           <div className="sl-rows pb-1.5">
@@ -410,7 +458,8 @@ export function MoneyView({
               return (
                 <div key={bill.id}>
                   <div
-                    className="sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3"
+                    // On the narrowest phones the edit and open controls sit under the amount, so the name keeps its width.
+                    className="sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 max-[419px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[419px]:gap-y-1"
                     role="button"
                     tabIndex={0}
                     aria-label={`View payment breakdown for ${bill.name}`}
@@ -441,7 +490,7 @@ export function MoneyView({
                         <span className="sl-cell-sub sl-num mt-0.5">{payeeId === me.id ? 'You collect it' : `Yours ${formatMoney(myShare)}`}</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 max-[419px]:col-start-3 max-[419px]:-mr-1 max-[419px]:justify-self-end">
                       {isOwner && (
                         <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" aria-label={`Edit ${bill.name}`} onClick={() => onEditBill(bill.id)}>
                           <Pencil size={16} strokeWidth={1.75} />
@@ -490,7 +539,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          className="col-span-12 lg:col-span-7 lg:col-start-1 lg:row-start-4"
+          style={area('spend')}
           title={`Spending in ${monthName.format(monthDate(selectedMonth))}`}
           note="Shared purchases and bills, as a running total"
         >
@@ -525,7 +574,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          className="col-span-12 lg:col-span-7 lg:col-start-1 lg:row-start-5"
+          style={area('where')}
           title="Where it went"
           note={category ? 'Showing one category. Tap it again to clear.' : 'Tap a category to see what is in it'}
         >
@@ -567,9 +616,10 @@ export function MoneyView({
           {listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
           <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
         </Panel>
+        </div>
 
         <Panel
-          className="col-span-12 lg:col-span-5 lg:col-start-1 lg:row-start-2"
+          style={area('balances')}
           flush
           title="Balances"
           note="Tap a roommate to see how it adds up"
@@ -633,7 +683,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          className="col-span-12 lg:col-span-5 lg:col-start-8 lg:row-start-5"
+          style={area('penalty')}
           flush
           title="Penalty account"
           note="Fines from missed chores, kept apart from purchases"

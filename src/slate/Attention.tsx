@@ -35,15 +35,17 @@ function AttentionIcon({ item }: { item: AttentionItem }) {
 }
 
 /** One thing waiting on the signed-in member, with its shortcut when it has one. */
-export function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: () => void }) {
+function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: () => void }) {
   const { busy, completeOccurrence, confirmSettlement, confirmFundPayment } = useAppData()
   const quick = item.quick
-  const working = quick?.type === 'complete' ? busy === `complete:${quick.occurrenceId}`
-    : quick?.type === 'confirm-settlement' ? busy === `settlement:${quick.settlementId}`
-      : quick?.type === 'confirm-fund' ? busy === `fund:${quick.paymentId}` : false
+  // The same key the shared handlers use for their busy flag.
+  const key = quick?.type === 'complete' ? `complete:${quick.occurrenceId}`
+    : quick?.type === 'confirm-settlement' ? `settlement:${quick.settlementId}`
+      : quick?.type === 'confirm-fund' ? `fund:${quick.paymentId}` : item.id
+  const working = Boolean(quick) && busy === key
 
   // The shared handlers report failures in the toast, and the row comes back.
-  const finish = useFinish(async () => {
+  const finish = useFinish(key, async () => {
     if (quick?.type === 'complete') await completeOccurrence(quick.occurrenceId)
     if (quick?.type === 'confirm-settlement') await confirmSettlement(quick.settlementId, true)
     if (quick?.type === 'confirm-fund') await confirmFundPayment(quick.paymentId, true)
@@ -61,7 +63,7 @@ export function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavi
           type="button"
           className="sl-btn sl-btn-act-soft sl-btn-sm"
           aria-label={`${quick.label}: ${item.title}`}
-          disabled={working || finish.leaving}
+          disabled={working || finish.busy}
           data-working={finish.drawing || undefined}
           onClick={finish.start}
         >

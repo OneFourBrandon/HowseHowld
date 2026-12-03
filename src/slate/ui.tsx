@@ -19,6 +19,7 @@ import { cn } from '../lib/cn'
 import type { Member } from '../types'
 import { readableOn } from './color'
 import { useDismiss } from './hooks'
+import { fit } from './layout'
 import { type Tone, toneClass } from './tone'
 
 export function Panel({
@@ -98,13 +99,20 @@ export function Widget({
   className?: string
   style?: CSSProperties
 }>) {
+  // Amounts and counts shrink to fit the card; words wrap as usual.
+  const figure = (typeof value === 'string' || typeof value === 'number') && /\d/.test(String(value))
   const body = (
     <>
       <span className="sl-eyebrow">{eyebrow}</span>
       {to && <ArrowUpRight className="sl-widget-arrow" size={16} strokeWidth={1.75} aria-hidden="true" />}
       <span className="sl-widget-body">
-        <span className="min-w-0">
-          <span className={cn('sl-fig block', size === 'display' && 'sl-fig-display')}>{value}</span>
+        <span className="sl-fit-box">
+          <span
+            className={cn('sl-fig block', figure && 'sl-fit', size === 'display' && 'sl-fig-display')}
+            style={figure ? fit(String(value)) : undefined}
+          >
+            {value}
+          </span>
           {note && <span className="sl-widget-note block">{note}</span>}
         </span>
         {children}

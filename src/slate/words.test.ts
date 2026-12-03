@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildLede, ledeText } from './lede'
+import { demoSnapshot } from '../data/demo'
+import { readableOn } from './color'
 import { dayMarks, describeDay, describeSegments, segmentStates } from './marks'
-import { counterpartLine, dayNote, dayTitle, orderAdds } from './words'
+import { standing } from './tone'
+import { counterpartLine, dayNote, dayTitle, firstName, orderAdds } from './words'
 
 const action = (id: string) => ({ id, level: 'action' as const })
 const note = (id: string) => ({ id, level: 'note' as const })
@@ -46,6 +49,33 @@ describe('the overview sentence', () => {
       .toBe('Good morning, Liam. Your car is boxed in, a bill needs this month’s price, and you owe the house $10.')
   })
 
+  it('greets by the time of day, turning at noon and at six', () => {
+    const greeting = (hour: number) => ledeText(buildLede({ name: 'Maya', hour, attention: [], balanceCents: null })).split(',')[0]
+    expect([0, 11, 12, 17, 18, 23].map(greeting)).toEqual([
+      'Good morning', 'Good morning', 'Good afternoon', 'Good afternoon', 'Good evening', 'Good evening',
+    ])
+  })
+
+  it('counts photos and bill prices the way people say them', () => {
+    const text = (...ids: string[]) => ledeText(buildLede({ name: 'Maya', hour: 9, attention: ids.map(action), balanceCents: null }))
+    expect(text('claim-photo:1')).toBe('Good morning, Maya. You have a photo to add.')
+    expect(text('claim-photo:1', 'claim-photo:2')).toBe('Good morning, Maya. You have 2 photos to add.')
+    expect(text('bill-price:1', 'bill-price:2')).toBe('Good morning, Maya. 2 bills need this month’s price.')
+    expect(text('settlement:1')).toBe('Good morning, Maya. You have a payment to confirm.')
+  })
+
+  it('agrees with the money cards about small balances', () => {
+    const money = (balanceCents: number) => ledeText(buildLede({ name: 'Noah', hour: 20, attention: [], balanceCents }))
+    // Any cent either way is a balance, as the cards show it; only zero is settled.
+    expect(money(49)).toBe('Good evening, Noah. Nothing needs you right now, and the house owes you $0.49.')
+    expect(money(-1)).toBe('Good evening, Noah. Nothing needs you right now, and you owe the house $0.01.')
+    expect(money(950)).toBe('Good evening, Noah. Nothing needs you right now, and the house owes you $9.50.')
+    expect(money(0)).toBe('Good evening, Noah. Nothing needs you right now, and you’re settled up.')
+    // From $10 up the sentence rounds to whole dollars.
+    expect(money(1_049)).toBe('Good evening, Noah. Nothing needs you right now, and the house owes you $10.')
+    expect([49, -1, 0].map(standing)).toEqual(['owed', 'owes', 'settled'])
+  })
+
   it('names at most three things and counts the rest', () => {
     const pieces = buildLede({
       name: 'Brandon',
@@ -76,6 +106,30 @@ describe('slate wording', () => {
       .toBe('2 roommates owe the house')
     expect(counterpartLine(-2_000, [{ member: noah, netCents: 2_000 }])).toBe('Noah is owed $20.00')
     expect(counterpartLine(0, [])).toBe('Nobody owes anybody')
+  })
+
+  it('greets people by their first name', () => {
+    expect(firstName('Brandon')).toBe('Brandon')
+    expect(firstName('  Maria José Fernández-Castillo ')).toBe('Maria')
+  })
+
+  it('sets every roommate’s initials in a colour that reads on their avatar', () => {
+    const luminance = (hex: string) => {
+      const [red, green, blue] = [1, 3, 5].map(offset => {
+        const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255
+        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+      })
+      return .2126 * red + .7152 * green + .0722 * blue
+    }
+    const ratio = (one: string, two: string) => {
+      const [light, dark] = [luminance(one), luminance(two)].sort((left, right) => right - left)
+      return (light + .05) / (dark + .05)
+    }
+    for (const member of demoSnapshot.members) {
+      expect(ratio(member.color, readableOn(member.color))).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(readableOn('#1b1916')).toBe('#ffffff')
+    expect(readableOn('#f3efe8')).toBe('#14161a')
   })
 
   it('puts the adds for the page you are on first', () => {

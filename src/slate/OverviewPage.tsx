@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CalendarPlus, Check } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EmailRecovery } from '../components/EmailRecovery'
@@ -21,15 +21,22 @@ import { AgendaRow } from './AgendaRow'
 import { AttentionList } from './Attention'
 import { DrivewayMini, SegmentBar, WeekStrip } from './charts'
 import { DrawnCheck } from './finish'
+import { area, columnsLayout } from './layout'
 import { buildLede } from './lede'
-import { balanceTone } from './tone'
+import { balanceTone, standing } from './tone'
 import { Bar, Chip, Empty, Face, Faces, Panel, ToggleChip, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { counterpartLine, dayNote, dayTitle, shortDate } from './words'
+import { counterpartLine, dayNote, dayTitle, firstName, shortDate } from './words'
 
 const shortMonthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (value: number | null) => (value === null ? 'No record' : `${Math.round(value * 100)}%`)
+
+/** "today", "tomorrow" or "on Saturday", to follow "next". */
+function dueWhen(dateKey: string, today: string) {
+  const day = dayTitle(dateKey, today)
+  return day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : `on ${day}`
+}
 
 export function OverviewPage() {
   const { data, busy, completeOccurrence } = useAppData()
@@ -64,13 +71,16 @@ export function OverviewPage() {
 
   const week = weekRange(today)
   const thisWeek = choreCounts(data, week.start, week.end, now)
-  const month = choreCounts(data, addDateKeyDays(today, -29), today, now)
-  const rate = onTimeRate(month)
+  // The card is about this week, so its rate is too.
+  const rate = onTimeRate(thisWeek)
 
   const stats = useMemo(() => memberStats(data, now, balances), [balances, data, now])
   const myBalance = balances.get(me.id) ?? 0
+  const mySide = standing(myBalance)
+  // The roommates on the other side of your balance. Nobody, when you are settled.
   const others = [...money]
-    .filter(([memberId, row]) => memberId !== me.id && (myBalance > 0 ? row.netCents < 0 : row.netCents > 0))
+    .filter(([memberId, row]) => memberId !== me.id && mySide !== 'settled'
+      && standing(row.netCents) === (mySide === 'owed' ? 'owes' : 'owed'))
     .map(([memberId, row]) => ({ member: memberById(memberId), netCents: row.netCents }))
     .filter((other): other is { member: Member; netCents: number } => Boolean(other.member))
 
@@ -85,20 +95,21 @@ export function OverviewPage() {
   const myBlockers = myParked ? blockingVehicles(slots, myParked.id) : []
 
   const hour = new Date(now).getHours()
-  const lede = buildLede({ name: me.displayName, hour, attention, balanceCents: hasMoney ? myBalance : null })
+  const lede = buildLede({ name: firstName(me.displayName), hour, attention, balanceCents: hasMoney ? myBalance : null })
 
-  // The widgets beside the balance. One alone takes the whole row.
-  const smallWidgets = [hasDriveway && 'way-out', hasMoney && 'bill'].filter(Boolean) as string[]
-  const rowThree = [hasChores && 'chores', ...smallWidgets].filter(Boolean) as string[]
-  // On a desktop these share the third row in equal parts.
-  const rowThreeAt = (key: string) => {
-    const width = 12 / Math.max(1, rowThree.length)
-    return { '--lg-col': `${rowThree.indexOf(key) * width + 1} / span ${width}` } as CSSProperties
-  }
+  // The small widgets sit two up. One alone takes the whole row.
+  const smallWidgets = [hasDriveway && 'wayout', hasMoney && 'bill'].filter(Boolean) as string[]
+  // On a desktop, what needs you stacks on the left beside the day on the right.
+  const layout = columnsLayout({
+    top: [hasMoney ? [['lede', 8], ['balance', 4]] : ['lede']],
+    left: [['needs'], ...(hasChores ? [['chores']] : []), ...(smallWidgets.length ? [smallWidgets] : [])],
+    right: [['today']],
+    bottom: hasChores || hasMoney ? [['mates']] : [],
+  })
 
   return (
-    <div className="sl-grid sl-overview sl-enter">
-      <div className={cn('sl-lede-wrap col-span-12 lg:row-start-1', hasMoney ? 'lg:col-span-8' : 'lg:col-span-12')}>
+    <div className="sl-grid sl-areas sl-overview sl-enter" style={layout}>
+      <div className="sl-lede-wrap" style={area('lede')}>
         <p className="sl-lede">
           {lede.map((piece, index) => (typeof piece === 'string'
             ? <span key={index}>{piece}</span>
@@ -108,7 +119,8 @@ export function OverviewPage() {
 
       <Panel
         id="needs-you"
-        className="col-span-12 scroll-mt-20 lg:col-span-5 lg:row-start-2"
+        className="scroll-mt-20"
+        style={area('needs')}
         flush
         title="Needs you"
         note={attention.length ? 'Most urgent first' : undefined}
@@ -127,16 +139,18 @@ export function OverviewPage() {
       </Panel>
 
       {(hasMoney || smallWidgets.length > 0) && (
-        <div className="sl-widgets col-span-12 lg:contents">
+        <div className="sl-widgets lg:contents">
           {hasMoney && (
             <Widget
-              className="sl-span-2 lg:col-span-4 lg:col-start-9 lg:row-start-1"
+              className="sl-span-2"
+              style={area('balance')}
               to="/money"
               tone={balanceTone(myBalance)}
               size="display"
-              eyebrow={myBalance > 0 ? 'The house owes you' : myBalance < 0 ? 'You owe the house' : 'All settled'}
+              eyebrow={mySide === 'owed' ? 'The house owes you' : mySide === 'owes' ? 'You owe the house' : 'All settled'}
               value={formatMoney(Math.abs(myBalance))}
-              label={`Your money: ${myBalance > 0 ? 'the house owes you' : myBalance < 0 ? 'you owe the house' : 'you are settled up,'} ${formatMoney(Math.abs(myBalance))}`}
+              label={mySide === 'settled' ? 'Your money: you are settled up'
+                : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
               note={(
                 <span className="mt-1.5 flex items-center gap-2.5">
                   <Faces members={others.map(other => other.member)} size={28} />
@@ -147,8 +161,8 @@ export function OverviewPage() {
           )}
           {hasDriveway && (
             <Widget
-              className={cn('sl-row-three', smallWidgets.length === 1 && 'sl-span-2')}
-              style={rowThreeAt('way-out')}
+              className={cn(smallWidgets.length === 1 && 'sl-span-2')}
+              style={area('wayout')}
               to="/driveway"
               tone={myBlockers.length ? 'brass' : myParked ? 'moss' : undefined}
               eyebrow="Your way out"
@@ -175,8 +189,8 @@ export function OverviewPage() {
           )}
           {hasMoney && (
             <Widget
-              className={cn('sl-row-three', smallWidgets.length === 1 && 'sl-span-2')}
-              style={rowThreeAt('bill')}
+              className={cn(smallWidgets.length === 1 && 'sl-span-2')}
+              style={area('bill')}
               to="/money#bills"
               eyebrow={nextBill && bill ? `${bill.name} · due ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
               value={!nextBill ? 'None' : billPeriod?.amountCents == null ? 'Pending' : formatMoney(billPeriod.amountCents)}
@@ -193,7 +207,7 @@ export function OverviewPage() {
       )}
 
       <Panel
-        className="col-span-12 lg:col-span-7 lg:col-start-6 lg:row-start-2"
+        style={area('today')}
         flush
         title={dayTitle(selected, today)}
         note={dayNote(selected, today)}
@@ -244,8 +258,7 @@ export function OverviewPage() {
 
       {hasChores && (
         <Panel
-          className="sl-row-three"
-          style={rowThreeAt('chores')}
+          style={area('chores')}
           title="Chores this week"
           note={`${shortMonthDay.format(dateFromKey(week.start))} – ${shortMonthDay.format(dateFromKey(week.end))}`}
           tools={(
@@ -266,7 +279,7 @@ export function OverviewPage() {
       )}
 
       {(hasChores || hasMoney) && (
-        <Panel className="col-span-12 lg:row-start-4" flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
+        <Panel style={area('mates')} flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
           <div
             className="sl-mates"
             data-chores={hasChores || undefined}
@@ -285,7 +298,9 @@ export function OverviewPage() {
               const balance = stat.balanceCents
               const sub = [
                 stat.member.id === me.id ? 'You' : undefined,
-                hasChores ? (decided ? `${stat.counts.done} of ${decided} on time` : 'No chores decided yet') : undefined,
+                hasChores ? (decided ? `${stat.counts.done} of ${decided} on time`
+                  : stat.next ? `Nothing finished yet · next ${dueWhen(stat.next.scheduledDate, today)}`
+                    : 'No chores yet') : undefined,
                 hasChores && stat.openReviews > 0 ? `${stat.openReviews} under review` : undefined,
               ].filter(Boolean).join(' · ')
               return (
@@ -359,7 +374,7 @@ function TodayRow({
 }) {
   const { data } = useAppData()
   const occurrence = entry.occurrence
-  const finish = useFinish(async () => {
+  const finish = useFinish(`complete:${occurrence?.id ?? entry.id}`, async () => {
     if (occurrence) await complete(occurrence.id)
   })
   let action
@@ -372,7 +387,7 @@ function TodayRow({
       <button
         type="button"
         className="sl-btn sl-btn-act-soft sl-btn-sm"
-        disabled={!available || busy === `complete:${occurrence.id}` || finish.leaving}
+        disabled={!available || busy === `complete:${occurrence.id}` || finish.busy}
         data-working={finish.drawing || undefined}
         title={available ? undefined
           : availability === 'expired' ? 'The time to finish this chore has passed'
@@ -380,9 +395,10 @@ function TodayRow({
         aria-label={`Mark done: ${entry.title}`}
         onClick={finish.start}
       >
-        <DrawnCheck size={15} /> Done
+        <DrawnCheck size={15} /> Mark done
       </button>
     )
   }
-  return <AgendaRow entry={entry} person={person} next={next} action={action} leaving={finish.leaving} />
+  // With Mark done there, the face would only say "you" again.
+  return <AgendaRow entry={entry} person={action ? undefined : person} next={next} action={action} leaving={finish.leaving} />
 }

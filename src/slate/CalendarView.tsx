@@ -18,6 +18,7 @@ import { AgendaRow } from './AgendaRow'
 import { DayDots } from './charts'
 import { dayMarks } from './marks'
 import { kindLabel, kindTone } from './kinds'
+import { area, columnsLayout } from './layout'
 import { toneClass } from './tone'
 import { Empty, Face, Panel } from './ui'
 import { useHouse } from './useHouse'
@@ -85,6 +86,15 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
     setMonth(dateKey.slice(0, 7))
   }
   const dayEntries = byDay.get(selected) ?? []
+  const hasCourses = features.includes('courses')
+  // On a desktop the day and the imported calendars stack beside the month; the
+  // shared timetable runs the full width under them.
+  const layout = columnsLayout({
+    left: [['month']],
+    right: hasCourses ? [['day'], ['imported']] : [['day']],
+    bottom: hasCourses ? [['schedule']] : [],
+    split: 8,
+  })
 
   return (
     <>
@@ -113,9 +123,9 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         </div>
       )}
 
-      <div className="sl-grid sl-enter">
+      <div className="sl-grid sl-areas sl-enter" style={layout}>
         <Panel
-          className="col-span-12 lg:col-span-8"
+          style={area('month')}
           flush
           title={monthTitle.format(dateFromKey(`${month}-01`))}
           note={(
@@ -209,7 +219,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         </Panel>
 
         <Panel
-          className="col-span-12 lg:sticky lg:top-4 lg:col-span-4"
+          style={area('day')}
           flush
           title={dayTitle(selected, today)}
           note={dayNote(selected, today)}
@@ -237,7 +247,8 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                 <AgendaRow
                   key={entry.id}
                   entry={entry}
-                  person={memberById(entry.memberId)}
+                  // With Mark done there, the face would only say "you" again.
+                  person={canComplete ? undefined : memberById(entry.memberId)}
                   timeNote={event && !event.allDay ? `to ${formatShortTime(event.endAt)}` : undefined}
                   action={canComplete ? (
                     <button
@@ -247,7 +258,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                       aria-label={`Mark done: ${entry.title}`}
                       onClick={() => void completeOccurrence(occurrence.id).catch(() => {})}
                     >
-                      <Check size={15} strokeWidth={2.2} /> Done
+                      <Check size={15} strokeWidth={2.2} /> Mark done
                     </button>
                   ) : undefined}
                 >
@@ -298,27 +309,19 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           )}
         </Panel>
 
-        {features.includes('courses') && (
+        {hasCourses && (
           <>
-            <Panel className="sl-embed col-span-12">
+            <Panel className="sl-embed sl-schedule" style={area('schedule')}>
               <SharedCourseSchedule />
             </Panel>
 
             <Panel
-              className="col-span-12"
+              style={area('imported')}
               flush
               title="Imported calendars"
               note="Everyone in this house can see imported course details"
             >
               <div className="sl-courses pb-1.5">
-                <div className="sl-course sl-course-head sl-desktop-only" aria-hidden="true">
-                  <span />
-                  <span>Course</span>
-                  <span>Meets</span>
-                  <span>Where</span>
-                  <span>Whose</span>
-                  <span />
-                </div>
                 {data.courses.map(course => {
                   const owner = memberById(course.ownerMemberId)
                   return (
@@ -326,13 +329,11 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                       <i className="h-9 w-1 rounded-full" style={{ background: course.color } as CSSProperties} aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="sl-cell-main">{course.code}</span>
-                        <span className="sl-cell-sub">{course.name}<span className="lg:hidden"> · {course.meetingLabel}</span></span>
+                        <span className="sl-cell-sub">{course.name}</span>
+                        <span className="sl-cell-sub">{[course.meetingLabel, course.location].filter(Boolean).join(' · ')}</span>
                       </span>
-                      <span className="sl-desktop-only sl-meta">{course.meetingLabel}</span>
-                      <span className="sl-desktop-only sl-meta">{course.location ?? 'Not set'}</span>
                       <span className="flex items-center gap-2">
                         {owner && <Face member={owner} size={28} />}
-                        {owner && <span className="sl-desktop-only sl-meta">{owner.id === me.id ? 'You' : owner.displayName}</span>}
                       </span>
                       <span className="flex w-11 justify-end">
                         {course.ownerMemberId === me.id && (

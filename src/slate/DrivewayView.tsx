@@ -7,6 +7,7 @@ import { useAppData } from '../state/AppDataContext'
 import { DrivewayMini } from './charts'
 import { readableOn } from './color'
 import { Chip, Empty, Face, Panel } from './ui'
+import { area, columnsLayout } from './layout'
 import { useHouse } from './useHouse'
 
 /** The slate layout for Driveway. The board itself and the dialogs are shared with the classic page. */
@@ -16,8 +17,9 @@ export function DrivewayView({
   onScheduleExit,
 }: {
   onManageVehicles: () => void
-  onQuickRemove: () => void
-  onScheduleExit: () => void
+  /** Opens the exit sheet, starting on the given car. */
+  onQuickRemove: (vehicleId?: string) => void
+  onScheduleExit: (vehicleId?: string) => void
 }) {
   const { data } = useAppData()
   const { now, me } = useHouse()
@@ -34,6 +36,8 @@ export function DrivewayView({
     .map(id => vehicleById(id))
     .filter((vehicle): vehicle is NonNullable<typeof vehicle> => Boolean(vehicle))
   const noVehicles = data.vehicles.length === 0
+  // An exit from this page is for your car unless you pick another.
+  const myCar = (myParked ?? myVehicles[0])?.id
   const state = !myVehicles.length ? 'no-car' : !myParked ? 'out' : myBlockers.length ? 'blocked' : 'clear'
   const headline = state === 'blocked'
     ? `${myBlockers.length} ${myBlockers.length === 1 ? 'car is' : 'cars are'} in your way`
@@ -42,9 +46,12 @@ export function DrivewayView({
         : 'Add your car to use the driveway'
 
   return (
-    <div className="sl-grid sl-enter">
+    <div
+      className="sl-grid sl-areas sl-enter"
+      style={columnsLayout({ top: [['wayout']], left: [['board']], right: [['exits'], ['vehicles']], split: 7 })}
+    >
       <Panel
-        className="col-span-12"
+        style={area('wayout')}
         tone={state === 'blocked' ? 'brass' : state === 'clear' ? 'moss' : undefined}
         eyebrowTitle
         title="Your way out"
@@ -79,10 +86,10 @@ export function DrivewayView({
               )}
               {!noVehicles && (
                 <>
-                  <button type="button" className={state === 'no-car' ? 'sl-btn sl-btn-secondary' : 'sl-btn sl-btn-primary'} onClick={onScheduleExit}>
+                  <button type="button" className={state === 'no-car' ? 'sl-btn sl-btn-secondary' : 'sl-btn sl-btn-primary'} onClick={() => onScheduleExit(myCar)}>
                     <Clock3 size={16} strokeWidth={1.75} /> Schedule exit
                   </button>
-                  <button type="button" className="sl-btn sl-btn-secondary" onClick={onQuickRemove}>
+                  <button type="button" className="sl-btn sl-btn-secondary" onClick={() => onQuickRemove(myCar)}>
                     <LogOut size={16} strokeWidth={1.75} /> Quick remove
                   </button>
                 </>
@@ -105,12 +112,11 @@ export function DrivewayView({
         </div>
       </Panel>
 
-      <Panel className="sl-embed sl-board col-span-12 lg:col-span-8">
+      <Panel className="sl-embed sl-board" style={area('board')}>
         <DrivewayBoard />
       </Panel>
 
-      <div className="sl-stack col-span-12 lg:col-span-4">
-        <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
+        <Panel style={area('exits')} flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
           <div className="sl-rows pb-1.5">
             {exits.map(departure => {
               const vehicle = vehicleById(departure.vehicleId)!
@@ -154,6 +160,7 @@ export function DrivewayView({
         </Panel>
 
         <Panel
+          style={area('vehicles')}
           flush
           title="Vehicles"
           tools={!noVehicles ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onManageVehicles}>Manage vehicles</button> : undefined}
@@ -185,7 +192,6 @@ export function DrivewayView({
             />
           )}
         </Panel>
-      </div>
     </div>
   )
 }

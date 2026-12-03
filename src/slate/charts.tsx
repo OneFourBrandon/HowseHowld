@@ -47,7 +47,10 @@ export function WeekStrip({
   const days = Array.from({ length: 7 }, (_, index) => addDateKeyDays(start, index))
   const strip = useRef<HTMLDivElement>(null)
   const keyed = useRef(false)
-  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const swipe = useRef<{ x: number; y: number } | null>(null)
+  // When the last swipe ended. The tap that ends a swipe is not a pick, but touch
+  // browsers often send no click at all after one, so this only holds for a moment.
+  const swipedAt = useRef(0)
 
   // After the keyboard moves the selection, focus follows it, into the next week if need be.
   useEffect(() => {
@@ -67,19 +70,19 @@ export function WeekStrip({
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse') return
-    swipe.current = { x: event.clientX, y: event.clientY, moved: false }
+    // Every new press starts fresh, whatever it is pressed with.
+    swipedAt.current = 0
+    swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }
   }
   const onPointerUp = (event: PointerEvent) => {
     const start = swipe.current
+    swipe.current = null
     if (!start) return
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      start.moved = true
+      swipedAt.current = Date.now()
       onSelect(addDateKeyDays(selected, dx < 0 ? 7 : -7))
-    } else {
-      swipe.current = null
     }
   }
 
@@ -99,8 +102,8 @@ export function WeekStrip({
         onPointerCancel={() => { swipe.current = null }}
         onClickCapture={event => {
           // The tap that ended a swipe is not a pick.
-          if (swipe.current?.moved) event.stopPropagation()
-          swipe.current = null
+          if (swipedAt.current && Date.now() - swipedAt.current < 500) event.stopPropagation()
+          swipedAt.current = 0
         }}
       >
         {days.map(dateKey => {
