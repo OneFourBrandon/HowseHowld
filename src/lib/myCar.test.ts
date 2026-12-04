@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppSnapshot, DrivewaySlot, Vehicle } from '../types'
-import { myCar } from './car'
+import { myCar } from './driveway'
 
 const car = (id: string, ownerMemberId: string): Vehicle => ({ id, ownerMemberId, label: id, color: '#333333' })
 const slot = (id: string, vehicleId?: string): DrivewaySlot => ({ id, x: 0, y: 0, width: 1, height: 1, kind: 'driveway', vehicleId })

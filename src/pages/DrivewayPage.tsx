@@ -14,10 +14,9 @@ import {
 import { useAppData } from '../state/AppDataContext'
 import { Badge, Button, Modal } from '../components/ui'
 import { DrivewayBoard } from '../components/DrivewayBoard'
-import { blockingVehicles, slotsFor } from '../lib/driveway'
+import { blockingVehicles, myCar, slotsFor } from '../lib/driveway'
 import { formatDateTime, timeUntil, toIso } from '../lib/utils'
 import type { Vehicle } from '../types'
-import { myCar } from '../slate/car'
 
 // The slate layout is fetched only when the slate design is on.
 const DrivewayView = lazy(() =>

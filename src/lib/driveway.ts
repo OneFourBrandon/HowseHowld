@@ -46,3 +46,12 @@ export function assignVehicle(slots: DrivewaySlot[], vehicleId: string, slotId: 
   if (target?.vehicleId && !source) throw new Error('That slot is occupied. Choose an empty slot.')
   return slots.map(slot => slot.id === slotId ? { ...slot, vehicleId } : slot.vehicleId === vehicleId ? { ...slot, vehicleId: target?.vehicleId } : slot)
 }
+
+/**
+ * The car an exit is for when you do not pick one: your car in the driveway, or
+ * else your first car.
+ */
+export function myCar(data: Pick<AppSnapshot, 'drivewaySlots' | 'vehicles' | 'household'>, memberId: string, slots = slotsFor(data)) {
+  const mine = data.vehicles.filter(vehicle => vehicle.ownerMemberId === memberId)
+  return mine.find(vehicle => slots.some(slot => slot.vehicleId === vehicle.id)) ?? mine[0]
+}
