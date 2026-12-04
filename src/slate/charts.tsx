@@ -1,132 +1,232 @@
-import { type CSSProperties, useId } from 'react'
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useRef } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { addDateKeyDays } from '../lib/chores'
 import { cn } from '../lib/cn'
-import { type AgendaKind, type DayLoad, type GridCell, dateFromKey } from '../lib/insights'
+import { type AgendaEntry, type GridCell, dateFromKey, weekRange } from '../lib/insights'
 import type { DrivewaySlot, Member, Vehicle } from '../types'
-import { axisMax, kindLabel, kindTone } from './kinds'
+import { readableOn } from './color'
+import { axisMax } from './kinds'
+import { type DayMark, type SegmentCounts, dayMarks, describeDay, describeSegments, segmentStates } from './marks'
 import { type Tone, toneClass } from './tone'
 
-const fullDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
-const monthShort = new Intl.DateTimeFormat('en-CA', { month: 'short', timeZone: 'UTC' })
+/*
+ * Slate's charts count real things. Solid has happened, an outline (or a dashed
+ * line) is still to come, brick is a missed chore, and ember is today. Nothing
+ * here needs a legend to decode a texture.
+ */
 
-function describeDay(day: DayLoad) {
-  const counts = new Map<AgendaKind, number>()
-  for (const block of day.blocks) counts.set(block.kind, (counts.get(block.kind) ?? 0) + 1)
-  const parts = [...counts.entries()].map(([kind, count]) => `${count} ${kindLabel[kind][count === 1 ? 0 : 1]}`)
-  return `${fullDay.format(dateFromKey(day.dateKey))}: ${parts.length ? parts.join(', ') : 'nothing scheduled'}`
+const fullDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+const initial = new Intl.DateTimeFormat('en-CA', { weekday: 'narrow', timeZone: 'UTC' })
+
+export function DayDots({ marks, className }: { marks: DayMark[]; className?: string }) {
+  return (
+    <span className={cn('sl-dots', className)} aria-hidden="true">
+      {marks.map((mark, index) => (
+        <i key={index} className={cn('sl-mark-dot', toneClass(mark.tone))} data-fill={mark.fill} />
+      ))}
+    </span>
+  )
 }
 
 /**
- * The house's days as stacks of blocks, one block per thing on that day.
- * Solid blocks have happened, hatched blocks are still ahead, and a missed
- * chore keeps its place in brick. Picking a column selects that day.
+ * A week, Monday to Sunday, as seven day buttons with a dot per kind of thing.
+ * The arrows and a sideways swipe move a week; the arrow keys move a day.
  */
-export function LoadChart({
-  days,
+export function WeekStrip({
   selected,
+  today,
+  entries,
   onSelect,
-  className,
 }: {
-  days: DayLoad[]
   selected: string
+  today: string
+  entries: AgendaEntry[]
   onSelect: (dateKey: string) => void
-  className?: string
 }) {
-  const tallest = Math.max(1, ...days.map(day => day.blocks.length))
-  // Blocks shrink to keep the busiest day inside the plot, down to a readable floor.
-  const unit = Math.max(4, Math.min(18, Math.floor((116 - (tallest - 1) * 2) / tallest)))
+  const { start } = weekRange(selected)
+  const days = Array.from({ length: 7 }, (_, index) => addDateKeyDays(start, index))
+  const strip = useRef<HTMLDivElement>(null)
+  const keyed = useRef(false)
+  const swipe = useRef<{ x: number; y: number } | null>(null)
+  // When the last swipe ended. The tap that ends a swipe is not a pick, but touch
+  // browsers often send no click at all after one, so this only holds for a moment.
+  const swipedAt = useRef(0)
+
+  // After the keyboard moves the selection, focus follows it, into the next week if need be.
+  useEffect(() => {
+    if (!keyed.current) return
+    keyed.current = false
+    strip.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+  }, [selected])
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
+    const target = step !== undefined ? addDateKeyDays(selected, step)
+      : event.key === 'Home' ? days[0] : event.key === 'End' ? days[6] : undefined
+    if (!target) return
+    event.preventDefault()
+    keyed.current = true
+    onSelect(target)
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    // Every new press starts fresh, whatever it is pressed with.
+    swipedAt.current = 0
+    swipe.current = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }
+  }
+  const onPointerUp = (event: PointerEvent) => {
+    const start = swipe.current
+    swipe.current = null
+    if (!start) return
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swipedAt.current = Date.now()
+      onSelect(addDateKeyDays(selected, dx < 0 ? 7 : -7))
+    }
+  }
+
   return (
-    <div className={cn('sl-load', className)} role="group" aria-label="Days around today" style={{ '--unit': `${unit}px` } as CSSProperties}>
-      {days.map((day, index) => {
-        const date = dateFromKey(day.dateKey)
-        const dayOfMonth = date.getUTCDate()
-        const key = day.relation === 'today' || date.getUTCDay() === 1
-        return (
-          <button
-            type="button"
-            className="sl-load-day"
-            key={day.dateKey}
-            data-relation={day.relation}
-            aria-pressed={selected === day.dateKey}
-            aria-label={describeDay(day)}
-            title={describeDay(day)}
-            style={{ '--i': index } as CSSProperties}
-            onClick={() => onSelect(day.dateKey)}
-          >
-            <span className="sl-load-stack">
-              {day.blocks.map((block, position) => (
-                <i
-                  key={position}
-                  className={cn('sl-load-block', toneClass(block.fill === 'missed' ? 'brick' : kindTone[block.kind]))}
-                  data-fill={block.fill}
-                />
-              ))}
-            </span>
-            <span className="sl-load-tick" data-key={key || undefined}>
-              {dayOfMonth === 1 ? monthShort.format(date) : dayOfMonth}
-            </span>
-          </button>
-        )
-      })}
+    <div className="sl-week">
+      <button type="button" className="sl-icon-btn sl-icon-btn-sm" aria-label="Previous week" onClick={() => onSelect(addDateKeyDays(selected, -7))}>
+        <ChevronLeft size={18} strokeWidth={1.75} />
+      </button>
+      <div
+        ref={strip}
+        className="sl-week-days"
+        role="group"
+        aria-label="Pick a day"
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { swipe.current = null }}
+        onClickCapture={event => {
+          // The tap that ended a swipe is not a pick.
+          if (swipedAt.current && Date.now() - swipedAt.current < 500) event.stopPropagation()
+          swipedAt.current = 0
+        }}
+      >
+        {days.map(dateKey => {
+          const dayEntries = entries.filter(entry => entry.dateKey === dateKey)
+          const date = dateFromKey(dateKey)
+          const isSelected = dateKey === selected
+          return (
+            <button
+              type="button"
+              key={dateKey}
+              className="sl-week-day"
+              data-today={dateKey === today || undefined}
+              data-past={dateKey < today || undefined}
+              aria-pressed={isSelected}
+              aria-label={describeDay(dateKey, dayEntries)}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => onSelect(dateKey)}
+            >
+              <span className="sl-week-initial" aria-hidden="true">{initial.format(date)}</span>
+              <span className="sl-week-date" aria-hidden="true">{date.getUTCDate()}</span>
+              <DayDots marks={dayMarks(dayEntries)} />
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className="sl-icon-btn sl-icon-btn-sm" aria-label="Next week" onClick={() => onSelect(addDateKeyDays(selected, 7))}>
+        <ChevronRight size={18} strokeWidth={1.75} />
+      </button>
     </div>
   )
 }
 
-/** Who did what: a row per roommate, a cell per day. */
-export function HeatGrid({
-  days,
+/** A bar with one segment for each chore. Past 28 it becomes one continuous stacked bar. */
+export function SegmentBar({ counts, label }: { counts: SegmentCounts; label: string }) {
+  const states = segmentStates(counts)
+  const total = states.length
+  if (!total) return <div className="sl-segments" role="img" aria-label={`${label}: nothing scheduled`}><i data-state="empty" /></div>
+  if (total > 28) {
+    return (
+      <div className="sl-segments sl-segments-stacked" role="img" aria-label={`${label}: ${describeSegments(counts)}`}>
+        {(['done', 'grace', 'open', 'missed'] as const).map(state => counts[state] > 0 && (
+          <i key={state} data-state={state} style={{ flexGrow: counts[state] }} />
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="sl-segments" role="img" aria-label={`${label}: ${describeSegments(counts)}`}>
+      {states.map((state, index) => <i key={index} data-state={state} />)}
+    </div>
+  )
+}
+
+/**
+ * Who did what, a row per roommate and a cell per day. `weeks` holds one or
+ * two runs of seven days; the earlier of two is left out on phones.
+ */
+export function WeekGrid({
+  weeks,
   rows,
   today,
   renderLabel,
 }: {
-  days: string[]
+  weeks: string[][]
   rows: Array<{ member: Member; cells: GridCell[] }>
   today: string
-  renderLabel: (member: Member) => React.ReactNode
+  renderLabel: (member: Member) => ReactNode
 }) {
+  const cellFor = (row: { cells: GridCell[] }, dateKey: string) =>
+    row.cells.find(cell => cell.dateKey === dateKey) ?? { dateKey, done: 0, missed: 0, open: 0 }
+  const earlier = (index: number) => weeks.length > 1 && index < weeks.length - 1
   return (
-    <div className="sl-heat" style={{ '--days': days.length } as CSSProperties}>
+    <div className="sl-wgrid" style={{ '--weeks': weeks.length } as CSSProperties}>
+      <div className="sl-wgrid-row sl-wgrid-axis" aria-hidden="true">
+        <div />
+        {weeks.map((week, index) => (
+          <div className="sl-wgrid-week" key={week[0]} data-earlier={earlier(index) || undefined}>
+            {week.map(dateKey => (
+              <span key={dateKey} data-today={dateKey === today || undefined}>{initial.format(dateFromKey(dateKey))}</span>
+            ))}
+          </div>
+        ))}
+      </div>
       {rows.map(row => (
-        <div className="sl-heat-row" key={row.member.id} role="group" aria-label={`${row.member.displayName}'s chores by day`}>
-          <div className="sl-heat-label">{renderLabel(row.member)}</div>
-          {row.cells.map(cell => {
-            const state = cell.missed ? 'missed' : cell.open ? 'open' : cell.done ? 'done' : 'none'
-            const total = cell.done + cell.missed + cell.open
-            const label = `${fullDay.format(dateFromKey(cell.dateKey))}: ${
-              total === 0 ? 'no chores'
-                : [cell.done && `${cell.done} done`, cell.missed && `${cell.missed} missed`, cell.open && `${cell.open} to do`]
-                    .filter(Boolean).join(', ')}`
-            return (
-              <i
-                key={cell.dateKey}
-                className={cn('sl-heat-cell', state === 'missed' ? 'sl-tone-brick' : 'sl-tone-moss')}
-                data-state={state}
-                data-today={cell.dateKey === today || undefined}
-                data-many={total > 1 || undefined}
-                title={label}
-                role="img"
-                aria-label={label}
-              />
-            )
-          })}
+        <div className="sl-wgrid-row" key={row.member.id} role="group" aria-label={`${row.member.displayName}'s chores by day`}>
+          <div className="sl-wgrid-label">{renderLabel(row.member)}</div>
+          {weeks.map((week, index) => (
+            <div className="sl-wgrid-week" key={week[0]} data-earlier={earlier(index) || undefined}>
+              {week.map(dateKey => {
+                const cell = cellFor(row, dateKey)
+                const state = cell.missed ? 'missed' : cell.open ? 'open' : cell.done ? 'done' : 'none'
+                const total = cell.done + cell.missed + cell.open
+                const label = `${fullDay.format(dateFromKey(dateKey))}: ${
+                  total === 0 ? 'no chores'
+                    : [cell.done && `${cell.done} done`, cell.missed && `${cell.missed} missed`, cell.open && `${cell.open} to do`]
+                        .filter(Boolean).join(', ')}`
+                return (
+                  <i
+                    key={dateKey}
+                    className="sl-wgrid-cell"
+                    data-state={state}
+                    data-today={dateKey === today || undefined}
+                    title={label}
+                    role="img"
+                    aria-label={label}
+                  >
+                    {total > 1 && <span aria-hidden="true">{total}</span>}
+                  </i>
+                )
+              })}
+            </div>
+          ))}
         </div>
       ))}
-      <div className="sl-heat-row sl-heat-axis" aria-hidden="true">
-        <div />
-        {days.map(dateKey => {
-          const date = dateFromKey(dateKey)
-          const show = dateKey === today || date.getUTCDay() === 1
-          return <span key={dateKey} data-today={dateKey === today || undefined}>{show ? date.getUTCDate() : ''}</span>
-        })}
-      </div>
     </div>
   )
 }
 
 /**
- * A running total through a period. What has happened is drawn solid; what is
- * already scheduled for the rest of the period is drawn hatched, like every
- * other "still ahead" in slate. An optional fainter line gives a comparison.
- * Shapes stretch to the box; labels are HTML so they never distort.
+ * A running total through a period. What has happened is a solid line over a
+ * soft fill; what is already scheduled for the rest of the period is a dashed
+ * line with no fill. Today is an ember dot. An optional dotted line gives last
+ * period for comparison. Shapes stretch to the box; labels are HTML so they never distort.
  */
 export function AreaChart({
   values,
@@ -162,29 +262,23 @@ export function AreaChart({
 
   const solid = points.slice(0, happened)
   const joint = Math.max(0, happened - 1)
-  // Only draw the rest of the period when something is actually scheduled in it.
-  const rises = happened < values.length && values[values.length - 1] > (happened ? values[joint] : 0)
-  const ahead = rises ? points.slice(joint) : []
-  const ticks = [1, .75, .5, .25, 0]
   const inProgress = happened > 0 && happened < values.length
+  const ahead = happened < values.length ? points.slice(happened ? joint : 0) : []
+  const ticks = [1, .75, .5, .25, 0]
+  // "Today" takes the place of any tick within two days of it.
+  const labels = inProgress
+    ? [...xLabels.filter(item => Math.abs(item.at - joint) > 2), { at: joint, label: 'Today', today: true }]
+        .sort((left, right) => left.at - right.at)
+    : xLabels
 
   return (
     <div className={cn('sl-chart', toneClass(tone), className)} role="img" aria-label={label}>
       <div className="sl-chart-plot">
-        {ahead.length > 1 && (
-          <div
-            className="sl-chart-ahead"
-            style={{
-              clipPath: `polygon(${[...ahead, [ahead[ahead.length - 1][0], 100] as const, [ahead[0][0], 100] as const]
-                .map(([px, py]) => `${px.toFixed(2)}% ${py.toFixed(2)}%`).join(', ')})`,
-            }}
-          />
-        )}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--tone)" stopOpacity=".3" />
-              <stop offset="1" stopColor="var(--tone)" stopOpacity=".05" />
+              <stop offset="0" stopColor="var(--tone)" stopOpacity=".28" />
+              <stop offset="1" stopColor="var(--tone)" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map(tick => (
@@ -213,56 +307,40 @@ export function AreaChart({
         {ticks.map(tick => <span key={tick}>{formatY(top * tick)}</span>)}
       </div>
       <div className="sl-chart-x" aria-hidden="true">
-        {xLabels.map(item => (
-          <span key={item.at} style={{ left: `${x(item.at)}%` }}>{item.label}</span>
+        {labels.map(item => (
+          <span
+            key={`${item.at}-${item.label}`}
+            data-today={'today' in item || undefined}
+            data-edge={item.at <= 0 ? 'start' : item.at >= steps - 1 ? 'end' : undefined}
+            style={{ left: `${x(item.at)}%` }}
+          >
+            {item.label}
+          </span>
         ))}
       </div>
     </div>
   )
 }
 
-/** A handful of period totals as plain bars, the last one emphasised. */
-export function MiniBars({
-  items,
-  format,
-  className,
-}: {
-  items: Array<{ key: string; label: string; value: number }>
-  format: (value: number) => string
-  className?: string
-}) {
-  const peak = Math.max(1, ...items.map(item => item.value))
-  return (
-    <div className={cn('sl-minibars', className)} role="list">
-      {items.map((item, index) => (
-        <div
-          key={item.key}
-          role="listitem"
-          className="sl-minibar"
-          data-current={index === items.length - 1 || undefined}
-          title={`${item.label}: ${format(item.value)}`}
-          aria-label={`${item.label}: ${format(item.value)}`}
-        >
-          <i style={{ height: `${Math.max(item.value > 0 ? 4 : 0, (item.value / peak) * 100)}%` }} />
-          <span>{item.label}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** The driveway in miniature. The street is at the top, as on the full board. */
+/**
+ * The driveway in miniature, street at the top as on the full board. Cars are
+ * drawn in their own colour; yours is ringed in ember and the ones in your way in brass.
+ */
 export function DrivewayMini({
   slots,
   vehicles,
   members,
+  mineIds = [],
   highlightVehicleIds = [],
+  size = 'md',
   className,
 }: {
   slots: DrivewaySlot[]
   vehicles: Vehicle[]
   members: Member[]
+  mineIds?: string[]
   highlightVehicleIds?: string[]
+  size?: 'md' | 'lg'
   className?: string
 }) {
   if (!slots.length) return null
@@ -270,6 +348,7 @@ export function DrivewayMini({
   return (
     <div
       className={cn('sl-lot', className)}
+      data-size={size}
       style={{ '--cols': columns } as CSSProperties}
       role="img"
       aria-label={`Driveway, ${slots.filter(slot => slot.vehicleId).length} of ${slots.length} slots taken`}
@@ -283,12 +362,14 @@ export function DrivewayMini({
             className="sl-lot-slot"
             data-empty={!vehicle || undefined}
             data-kind={slot.kind}
+            data-mine={(vehicle && mineIds.includes(vehicle.id)) || undefined}
             data-highlight={(vehicle && highlightVehicleIds.includes(vehicle.id)) || undefined}
             title={vehicle ? `${vehicle.label}${owner ? `, ${owner.displayName}` : ''}` : 'Empty slot'}
             style={{
               gridColumn: `${slot.x + 1} / span ${slot.width}`,
               gridRow: `${slot.y + 1} / span ${slot.height}`,
               '--car': vehicle?.color,
+              color: vehicle ? readableOn(vehicle.color) : undefined,
             } as CSSProperties}
           >
             {owner?.initials}

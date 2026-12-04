@@ -20,7 +20,7 @@ export const CLASSIC_THEME_KEY = 'howsehowld:theme'
 export const SLATE_THEME_KEY = 'howsehowld:slate-theme'
 
 const CLASSIC_CHROME = '#203f36'
-const SLATE_CHROME: Record<Theme, string> = { dark: '#101113', light: '#f1f2f3' }
+const SLATE_CHROME: Record<Theme, string> = { dark: '#121110', light: '#f3f1ed' }
 
 const isTheme = (value: unknown): value is Theme => value === 'light' || value === 'dark'
 

@@ -1,5 +1,11 @@
 import { type RefObject, useEffect, useState } from 'react'
 
+/**
+ * Whether a key press belongs to an input method. Safari reports the Escape that
+ * cancels a composition with isComposing false, but with keyCode 229.
+ */
+export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229
+
 /** Close a popover on Escape or a press outside it, saying which it was. */
 export function useDismiss(
   ref: RefObject<HTMLElement | null>,
@@ -12,7 +18,7 @@ export function useDismiss(
       if (!ref.current?.contains(event.target as Node)) close('outside')
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close('escape')
+      if (event.key === 'Escape' && !composing(event)) close('escape')
     }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
@@ -93,6 +99,62 @@ export function useDialogFocus() {
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('pointercancel', onPointerCancel, true)
       observer.disconnect()
+    }
+  }, [])
+}
+
+/** Native fields whose picker takes an Escape for itself. */
+const PICKERS = 'select, input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"], [type="color"])'
+
+/**
+ * The dialogs shared with the classic design close only from their Close button.
+ * While slate is showing, Escape closes the topmost one the same way, so it goes
+ * through the dialog's own close handler and focus returns as it would.
+ *
+ * Escape is left alone when something on top handles it already: a menu or
+ * popover (they close first), slate's own AskDialog, or a native select or date
+ * picker that is open. Browsers that support `:open` say whether a picker is
+ * showing; elsewhere a picker counts as open from the press that opened it until
+ * a choice, the Escape that closes it, or focus leaving it.
+ */
+export function useSheetEscape() {
+  useEffect(() => {
+    let picker: Element | null = null
+    const supportsOpen = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('selector(:open)')
+    const pickerOpen = (field: Element) => (supportsOpen ? field.matches(':open') : field === picker)
+
+    const onPointerDown = (event: PointerEvent) => {
+      picker = event.target instanceof Element ? event.target.closest(PICKERS) : null
+    }
+    // A choice made, or focus leaving the field, means its picker has closed.
+    const onSettled = (event: Event) => {
+      if (event.target === picker) picker = null
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return
+      const field = event.target instanceof Element ? event.target.closest(PICKERS) : null
+      if (field && pickerOpen(field)) {
+        picker = null
+        return
+      }
+      if (document.querySelector('.sl-pop')) return
+      const dialog = [...document.querySelectorAll<HTMLElement>(OPEN_DIALOG)].at(-1)
+      if (!dialog || dialog.matches('.sl-ask')) return
+      const close = dialog.querySelector<HTMLButtonElement>(':scope > .modal-header > button[aria-label="Close"]')
+      if (!close || close.disabled) return
+      event.preventDefault()
+      close.click()
+    }
+
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('change', onSettled, true)
+    document.addEventListener('focusout', onSettled, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('change', onSettled, true)
+      document.removeEventListener('focusout', onSettled, true)
+      document.removeEventListener('keydown', onKeyDown)
     }
   }, [])
 }

@@ -42,7 +42,8 @@ export function AskDialog({
     || (field.kind === 'money' ? Number.isFinite(amount) && amount > 0 : value.trim().length > 0)
 
   return (
-    <Modal open onClose={close} title={title} className="w-[min(440px,100%)]">
+    // `sl-ask` tells the shell this dialog handles Escape itself.
+    <Modal open onClose={close} title={title} className="sl-ask w-[min(480px,100%)]">
       <form
         className="grid gap-4"
         onSubmit={async event => {
@@ -86,9 +87,9 @@ export function AskDialog({
             )}
           </label>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="sl-ask-actions flex justify-end gap-2">
           {/* With nothing to type, focus lands on the safe choice. */}
-          <Button type="button" variant="ghost" autoFocus={!field} disabled={working} onClick={close}>Cancel</Button>
+          <Button type="button" variant="secondary" autoFocus={!field} disabled={working} onClick={close}>Cancel</Button>
           <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={!valid || working}>{confirmLabel}</Button>
         </div>
       </form>
