@@ -1797,6 +1797,12 @@
     animation: sl-fade-up var(--sl-t-slow) var(--sl-ease) backwards;
   }
 
+  /* A sheet opened while its card is still rising stops the rise, so it is never
+     trapped even for that moment. */
+  .sl-enter > :has(.modal-backdrop) {
+    animation: none;
+  }
+
   .sl-enter > :nth-child(2) { animation-delay: 30ms; }
   .sl-enter > :nth-child(3) { animation-delay: 60ms; }
   .sl-enter > :nth-child(4) { animation-delay: 90ms; }
@@ -2610,6 +2616,18 @@
     grid-auto-flow: row dense;
     align-items: start;
     gap: 12px;
+  }
+
+  /* Rows go in pairs, a review's row then a flexible one, so the room a claim vote
+     needs beyond the review beside it goes to the second row: the next review sits
+     right under the first, and any slack is left at the bottom. The note above the
+     cards, when there is one, takes its own row first. */
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open {
+    grid-auto-rows: auto 1fr;
+  }
+
+  :root[data-design="slate"] .sl-infractions #infractions-panel-open:has(> :not(article):first-child) {
+    grid-template-rows: auto;
   }
 
   :root[data-design="slate"] .sl-infractions #infractions-panel-open > :not(article) {
