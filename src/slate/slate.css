@@ -878,7 +878,7 @@
   .sl-panel-head > .sl-panel-tools {
     grid-column: 2;
     grid-row: 1;
-    margin-block: -10px;
+    margin-block: -6px;
   }
 
   .sl-panel-title {
@@ -3001,7 +3001,7 @@
 :root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) > :last-child {
   grid-column: 2;
   grid-row: 1;
-  margin-block: -10px;
+  margin-block: -6px;
 }
 
 /* The last class has no rule under it; the next section brings its own. */

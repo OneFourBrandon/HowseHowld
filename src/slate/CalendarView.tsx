@@ -179,7 +179,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           <div className="sl-month-head" aria-hidden="true">
             {WEEKDAYS.map(day => <span key={day}>{day}</span>)}
           </div>
-          <div className="sl-month" role="group" aria-label={monthTitle.format(dateFromKey(`${month}-01`))}>
+          <div className="sl-month" data-week={weekOnly || undefined} role="group" aria-label={monthTitle.format(dateFromKey(`${month}-01`))}>
             {visibleCells.map(dateKey => {
               const entries = byDay.get(dateKey) ?? []
               const date = dateFromKey(dateKey)
@@ -234,7 +234,8 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           flush
           title={dayTitle(selected, today)}
           note={dayNote(selected, today)}
-          tools={(
+          // With the week shown above, a tap on a day picks it; a second pair of arrows would compete.
+          tools={weekOnly ? undefined : (
             <>
               <button type="button" className="sl-icon-btn sl-icon-btn-filled" aria-label="Previous day" onClick={() => choose(addDateKeyDays(selected, -1))}>
                 <ChevronLeft size={19} strokeWidth={1.75} />

@@ -140,7 +140,7 @@ export function SettingsPage() {
           ['Currency', data.household.currency],
           ['Features in use', `${features.length} of 6`],
         ].map(([label, value]) => (
-          <div className="flex min-h-12 items-center justify-between gap-4 py-2.5" key={label}>
+          <div className="flex min-h-12 items-center justify-between gap-4 py-2.5 first:pt-0" key={label}>
             <dt className="sl-meta">{label}</dt>
             <dd className="m-0 text-right font-[560]">{value}</dd>
           </div>

@@ -729,6 +729,31 @@
     font-weight: 680;
   }
 
+  /* The phone's week view picks a day the way the overview's week strip does: the
+     whole day is a raised pill, ringed in ember when it is today. */
+  .sl-month[data-week] .sl-month-day {
+    border-radius: 16px;
+  }
+
+  .sl-month[data-week] .sl-month-day[aria-pressed="true"] {
+    background: var(--sl-raise);
+  }
+
+  .sl-month[data-week] .sl-month-day[data-today][aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--sl-ember);
+  }
+
+  .sl-month[data-week] .sl-month-day[aria-pressed="true"] > .sl-month-date {
+    color: inherit;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sl-month[data-week] .sl-month-day[data-today] > .sl-month-date {
+    color: var(--sl-ember-text);
+    box-shadow: none;
+  }
+
   /* Today keeps its ember mark when picked, as it does in the week strip. */
   .sl-month-day[data-today][aria-pressed="true"] > .sl-month-date {
     color: var(--sl-ember-text);
