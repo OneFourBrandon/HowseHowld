@@ -53,12 +53,6 @@ export function DrivewayView({
       // exits and vehicles stack beside it. On a phone: your way out, the board, then the rest.
       style={columnsLayout({ left: [['side']], right: [['main']], split: 5 })}
     >
-      <div className="sl-col" style={area('main')}>
-      <Panel className="sl-embed sl-board" style={area('board', 2)}>
-        <DrivewayBoard />
-      </Panel>
-      </div>
-
       <div className="sl-col" style={area('side')}>
       <Panel
         style={area('wayout', 1)}
@@ -198,6 +192,12 @@ export function DrivewayView({
             />
           )}
         </Panel>
+      </div>
+
+      <div className="sl-col" style={area('main')}>
+      <Panel className="sl-embed sl-board" style={area('board', 2)}>
+        <DrivewayBoard />
+      </Panel>
       </div>
     </div>
   )

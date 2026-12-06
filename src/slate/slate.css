@@ -426,17 +426,18 @@
   }
 
   /* Classic avatars show one letter, like slate's faces: the rest of the initials
-     are drawn at no size. The label still reads the full initials. */
-  :root[data-design="slate"] .avatar:not(:has(img)) {
+     are drawn at no size. The label still reads the full initials. When two roommates
+     share a first letter (the shell marks it), they keep their initials so they differ. */
+  :root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar:not(:has(img)) {
     display: inline-block !important;
     font-size: 0 !important;
     text-align: center;
   }
 
-  :root[data-design="slate"] .avatar.w-8\.5:not(:has(img)) { line-height: 28px !important; }
-  :root[data-design="slate"] .avatar.w-10\.5:not(:has(img)) { line-height: 36px !important; }
-  :root[data-design="slate"] .avatar.w-12\.5:not(:has(img)) { line-height: 50px !important; }
-  :root[data-design="slate"] .avatar.w-24:not(:has(img)) { line-height: 96px !important; }
+  :root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-8\.5:not(:has(img)) { line-height: 28px !important; }
+  :root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-10\.5:not(:has(img)) { line-height: 36px !important; }
+  :root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-12\.5:not(:has(img)) { line-height: 50px !important; }
+  :root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-24:not(:has(img)) { line-height: 96px !important; }
 
   /* Their initial takes the same near-black or white as slate's faces (color.ts):
      whichever reads better on the roommate's colour. */
@@ -2565,14 +2566,14 @@
   font-size: .8125rem;
 }
 
-:root[data-design="slate"] .avatar::first-letter {
+:root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar::first-letter {
   font-size: 12px;
   font-weight: 640;
 }
 
-:root[data-design="slate"] .avatar.w-10\.5::first-letter { font-size: 15px; }
-:root[data-design="slate"] .avatar.w-12\.5::first-letter { font-size: 20px; }
-:root[data-design="slate"] .avatar.w-24::first-letter { font-size: 40px; }
+:root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-10\.5::first-letter { font-size: 15px; }
+:root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-12\.5::first-letter { font-size: 20px; }
+:root[data-design="slate"] .sl-app:not([data-shared-initials]) .avatar.w-24::first-letter { font-size: 40px; }
 
 :root[data-design="slate"] .section-header {
   align-items: flex-start;
@@ -2916,12 +2917,15 @@
     flex: 1;
   }
 
-  /* The section chips above already name the section, so its heading only marks the spot. */
+  /* The section chips above already name the section, so its heading is hidden from
+     sight only: screen readers still find it, and the chips can still focus it. It
+     stays in the flow so a chip scrolls to the right place. */
   :root[data-design="slate"] .sl-settings .sl-band {
-    height: 0;
+    height: 1px;
     margin: 0;
     overflow: hidden;
-    visibility: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -3665,8 +3669,9 @@
       gap: 12px;
     }
 
+    /* It sticks under the phone's sticky top bar, not behind it. */
     .sl-settings-index {
-      top: 0;
+      top: var(--sl-topbar-h);
       z-index: 20;
       display: flex;
       gap: 6px;

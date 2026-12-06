@@ -14,12 +14,23 @@ export function monograms(members: Array<Pick<Member, 'id' | 'displayName' | 'in
     (member.displayName.trim()[0] ?? member.initials[0] ?? '?').toUpperCase()
   const counts = new Map<string, number>()
   for (const member of members) counts.set(first(member), (counts.get(first(member)) ?? 0) + 1)
+  // Two-letter candidates, best first: first and last initials, the first name's first
+  // two letters, then the stored initials. Each roommate takes the first one nobody else
+  // sharing their letter could also take.
+  const candidates = (member: Pick<Member, 'displayName' | 'initials'>) => {
+    const words = member.displayName.trim().split(/\s+/)
+    const letter = first(member)
+    return [
+      words.length > 1 ? `${letter}${words[words.length - 1][0]?.toUpperCase() ?? ''}` : '',
+      `${letter}${words[0].slice(1, 2).toLowerCase()}`,
+      member.initials,
+    ].filter(mark => mark.length > 1)
+  }
   return new Map(members.map(member => {
     const letter = first(member)
     if ((counts.get(letter) ?? 0) < 2) return [member.id, letter]
-    const words = member.displayName.trim().split(/\s+/)
-    const two = words.length > 1 ? `${letter}${words[words.length - 1][0]?.toUpperCase() ?? ''}` : `${letter}${words[0].slice(1, 2).toLowerCase()}`
-    return [member.id, two]
+    const rivals = members.filter(other => other !== member && first(other) === letter).flatMap(candidates)
+    return [member.id, candidates(member).find(mark => !rivals.includes(mark)) ?? candidates(member)[0] ?? letter]
   }))
 }
 

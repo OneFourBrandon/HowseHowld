@@ -86,8 +86,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
   }, [month])
   // Drop a trailing week that belongs entirely to the next month.
   const monthCells = cells[35].slice(0, 7) === month ? cells : cells.slice(0, 35)
-  const pickedRow = Math.floor(Math.max(0, monthCells.indexOf(selected)) / 7)
-  const visibleCells = weekOnly ? monthCells.slice(pickedRow * 7, pickedRow * 7 + 7) : monthCells
+  // The week is always the picked day's, whatever month the grid was last left on.
+  const weekStart = addDateKeyDays(selected, -((dateFromKey(selected).getUTCDay() + 6) % 7))
+  const visibleCells = weekOnly ? Array.from({ length: 7 }, (_, index) => addDateKeyDays(weekStart, index)) : monthCells
+  const shownMonth = weekOnly ? selected.slice(0, 7) : month
   const step = (by: number) => (weekOnly ? choose(addDateKeyDays(selected, by * 7)) : setMonth(shiftMonth(month, by)))
 
   const choose = (dateKey: string) => {
@@ -195,7 +197,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                   type="button"
                   key={dateKey}
                   className="sl-month-day"
-                  data-outside={dateKey.slice(0, 7) !== month || undefined}
+                  data-outside={dateKey.slice(0, 7) !== shownMonth || undefined}
                   data-today={dateKey === today || undefined}
                   aria-pressed={selected === dateKey}
                   aria-label={`${longDay.format(date)}, ${summary}`}
@@ -222,7 +224,11 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
             })}
           </div>
           {phone && (
-            <button type="button" className="sl-month-toggle" aria-expanded={wholeMonth} onClick={() => setWholeMonth(shown => !shown)}>
+            <button type="button" className="sl-month-toggle" aria-expanded={wholeMonth} onClick={() => {
+              // Back to one week: if another month was opened, its first day becomes the pick.
+              if (wholeMonth && month !== selected.slice(0, 7)) choose(`${month}-01`)
+              setWholeMonth(shown => !shown)
+            }}>
               {wholeMonth ? 'Show this week' : 'Show the whole month'}
               <ChevronDown size={16} strokeWidth={1.75} className={cn('transition-transform', wholeMonth && 'rotate-180')} aria-hidden="true" />
             </button>

@@ -220,7 +220,7 @@ export function SlateShell() {
 
   return (
     <HouseContext.Provider value={house}>
-    <div className="sl-app">
+    <div className="sl-app" data-shared-initials={[...house.monograms.values()].some(mark => mark.length > 1) || undefined}>
       <a
         className="sl-skip"
         href="#sl-content"

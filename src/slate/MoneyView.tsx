@@ -565,7 +565,7 @@ export function MoneyView({
 
         {/* Everything for one month, under the switch that picks it. */}
         <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month', 5), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
-          <div className="sl-month-switch" style={area('head')}>
+          <div className="sl-month-switch" style={area('head', 0)}>
             <div className="min-w-0">
               <p className="sl-eyebrow">Spending and bills for</p>
               <p className="sl-month-switch-label" id={monthHeadingId} aria-live="polite">{monthTitle.format(monthDate(selectedMonth))}</p>
@@ -794,7 +794,6 @@ function RowMenu({ label, children }: { label: string; children: (close: () => v
           aria-haspopup="menu"
           aria-label={`More for ${label}`}
           onClick={event => { event.stopPropagation(); toggle() }}
-          onKeyDown={event => event.stopPropagation()}
         >
           <Ellipsis size={18} strokeWidth={1.75} />
         </button>
