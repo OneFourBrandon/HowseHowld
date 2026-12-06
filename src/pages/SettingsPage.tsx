@@ -9,7 +9,6 @@ import {
   Clock3,
   Copy,
   Download,
-  History,
   ImagePlus,
   KeyRound,
   LogOut,
@@ -29,6 +28,7 @@ import { PenaltySettings } from '../components/PenaltySettings'
 import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { EmailRecovery } from '../components/EmailRecovery'
 import { AppearanceSettings } from '../components/AppearanceSettings'
+import { AuditHistory } from '../components/AuditHistory'
 import { formatDateTime } from '../lib/utils'
 
 export function SettingsPage() {
@@ -347,21 +347,7 @@ export function SettingsPage() {
           {currentMember.role === 'owner' && data.household.enabledFeatures.includes('chores') && <GracePeriodSettings />}
           {currentMember.role === 'owner' && data.household.enabledFeatures.includes('chores') && <PenaltySettings />}
 
-          <section>
-            <SectionHeader eyebrow="TRANSPARENCY" title="Recent audit history" />
-            <Card className={"audit-list p-0"}>
-              {data.auditEvents.map((event) => {
-                const actor = data.members.find((member) => member.id === event.actorMemberId)
-                return (
-                  <div className="audit-row grid min-h-16 grid-cols-[auto_1fr_auto] items-center gap-2.25 border-t border-(--line) px-1 first:border-t-0" key={event.id}>
-                    <div className={"audit-icon w-7.75 h-7.75 grid place-items-center text-(--muted) bg-[#efeee8] dark:bg-(--sage-2) rounded-[7px]"}><History size={16} /></div>
-                    <div className="min-w-0"><strong className="block text-sm font-semibold leading-snug">{event.summary}</strong><span className="mt-1 block text-xs leading-relaxed text-(--muted)">{event.action} · {formatDateTime(event.createdAt)}</span></div>
-                    {actor && <Avatar initials={actor.initials} color={actor.color} imageUrl={actor.avatarUrl} size="sm" />}
-                  </div>
-                )
-              })}
-            </Card>
-          </section>
+          <AuditHistory />
         </div>
 
         <aside>
