@@ -922,6 +922,9 @@
   }
 
   .sl-chip-wrap {
+    /* A plain chip never shrinks; one that wraps has to, or its one-line width pushes past a phone screen. */
+    flex: 0 1 auto;
+    min-width: 0;
     height: auto;
     min-height: 24px;
     padding-block: 4px;

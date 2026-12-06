@@ -184,6 +184,99 @@
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sl-ink-2) 70%, transparent);
   }
 
+  .sl-wgrid-cell[tabindex] {
+    cursor: default;
+    outline: none;
+    transition: box-shadow 120ms var(--sl-ease), filter 120ms var(--sl-ease);
+  }
+
+  .sl-wgrid-cell[tabindex]:hover,
+  .sl-wgrid-cell[data-active] {
+    filter: brightness(1.08);
+  }
+
+  .sl-wgrid-cell[tabindex]:focus-visible {
+    box-shadow: 0 0 0 2px var(--sl-panel), 0 0 0 4px var(--sl-ink-2);
+  }
+
+  /* The card over a day in the grid */
+
+  .sl-wgrid-peek {
+    position: fixed;
+    z-index: 90;
+    min-width: 200px;
+    max-width: min(300px, calc(100vw - 24px));
+    padding: 10px 12px;
+    border-radius: var(--sl-r-inner);
+    color: var(--sl-ink);
+    background: var(--sl-pop);
+    box-shadow: var(--sl-shadow-pop), 0 0 0 1px var(--sl-line);
+    font-family: var(--sl-font);
+    pointer-events: none;
+    animation: sl-pop-in 140ms var(--sl-ease) backwards;
+  }
+
+  .sl-wgrid-peek[data-placement="bottom"] {
+    --from: -4px;
+  }
+
+  .sl-wgrid-peek-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: var(--sl-fs-micro);
+    font-weight: 620;
+    color: var(--sl-ink-2);
+  }
+
+  .sl-wgrid-peek-who {
+    color: var(--sl-muted);
+    font-weight: 540;
+  }
+
+  .sl-wgrid-peek ul {
+    display: grid;
+    gap: 6px;
+  }
+
+  .sl-wgrid-peek li {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--sl-fs-meta);
+  }
+
+  .sl-wgrid-peek li > i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  .sl-wgrid-peek li[data-state="done"] > i { background: var(--sl-moss-fill); }
+  .sl-wgrid-peek li[data-state="missed"] > i { background: var(--sl-brick-fill); }
+  .sl-wgrid-peek li[data-state="open"] > i {
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sl-ink-2) 70%, transparent);
+  }
+
+  .sl-wgrid-peek-title {
+    overflow: hidden;
+    font-weight: 580;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sl-wgrid-peek-state {
+    color: var(--sl-muted);
+    font-size: var(--sl-fs-micro);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sl-wgrid-peek { animation: none; }
+  }
+
   .sl-wgrid-axis > .sl-wgrid-week > span {
     color: var(--sl-muted);
     font-size: var(--sl-fs-micro);

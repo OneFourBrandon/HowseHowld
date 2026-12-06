@@ -193,6 +193,17 @@ describe('chores', () => {
     const mine = grid.rows.find(row => row.member.id === ME)!
     expect(mine.cells.map(cell => [cell.done, cell.missed, cell.open])).toEqual([[1, 0, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0]])
   })
+
+  it('names the chores behind each grid day, earliest due first', () => {
+    const grid = completionGrid(house({
+      occurrences: [
+        chore('late', { taskTitle: 'Dishes', dueAt: iso('2026-03-11T21:00:00-04:00') }),
+        chore('early', { taskTitle: 'Trash', dueAt: iso('2026-03-11T08:00:00-04:00'), status: 'completed' }),
+      ],
+    }), '2026-03-11', 0, 0)
+    const cell = grid.rows.find(row => row.member.id === ME)!.cells[0]
+    expect(cell.chores.map(item => [item.title, item.state])).toEqual([['Trash', 'done'], ['Dishes', 'open']])
+  })
 })
 
 describe('agenda', () => {
