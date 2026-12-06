@@ -181,7 +181,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           <div className="sl-month-head" aria-hidden="true">
             {WEEKDAYS.map(day => <span key={day}>{day}</span>)}
           </div>
-          <div className="sl-month" data-week={weekOnly || undefined} role="group" aria-label={monthTitle.format(dateFromKey(`${month}-01`))}>
+          <div className="sl-month" data-week={weekOnly || undefined} role="group" aria-label={monthTitle.format(dateFromKey(`${shownMonth}-01`))}>
             {visibleCells.map(dateKey => {
               const entries = byDay.get(dateKey) ?? []
               const date = dateFromKey(dateKey)

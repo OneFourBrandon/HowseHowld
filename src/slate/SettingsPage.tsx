@@ -58,7 +58,7 @@ const sections = [
 
 /** A section label outside the cards. */
 function Band({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 className="sl-band scroll-mt-6 max-lg:scroll-mt-[calc(var(--sl-topbar-h)+64px)]" id={id} tabIndex={-1}>{children}</h2>
+  return <h2 className="sl-band scroll-mt-6 max-lg:scroll-mt-[calc(var(--sl-sticky-top,var(--sl-topbar-h))+64px)]" id={id} tabIndex={-1}>{children}</h2>
 }
 
 function CodeBox({ code, note }: { code: string; note: string }) {

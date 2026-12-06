@@ -2281,6 +2281,8 @@
     .sl-app {
       --sl-dock-h: 52px;
       --sl-topbar-h: 56px;
+      /* The top bar scrolls away here, so nothing sticks under it. */
+      --sl-sticky-top: 0px;
     }
 
     .sl-topbar {
@@ -3671,7 +3673,7 @@
 
     /* It sticks under the phone's sticky top bar, not behind it. */
     .sl-settings-index {
-      top: var(--sl-topbar-h);
+      top: var(--sl-sticky-top, var(--sl-topbar-h));
       z-index: 20;
       display: flex;
       gap: 6px;
