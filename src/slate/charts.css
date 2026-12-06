@@ -199,6 +199,11 @@
 
   /* On a wide screen a day is a tile rather than a long bar. */
   @media (min-width: 1024px) {
+    /* Names are short; the grid starts right after them. */
+    .sl-wgrid-row {
+      grid-template-columns: 6.5rem repeat(var(--weeks, 1), minmax(0, 1fr));
+    }
+
     .sl-wgrid-cell {
       justify-self: center;
       width: min(100%, 44px);
