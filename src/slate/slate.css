@@ -134,6 +134,7 @@
   --paper: var(--sl-canvas);
   --surface: var(--sl-well);
   --surface-strong: var(--sl-panel);
+  --field: var(--sl-field);
   --forest: var(--sl-ink);
   --forest-2: var(--sl-ink-2);
   --sage: var(--sl-hover-strong);
@@ -353,7 +354,7 @@
 
 :root[data-design="slate"][data-theme] :is(input, select, textarea) {
   color: var(--sl-ink);
-  background-color: var(--sl-field);
+  background-color: var(--field);
 }
 
 /* A visually hidden field stays a single clipped pixel. */

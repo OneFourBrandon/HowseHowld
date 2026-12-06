@@ -275,7 +275,7 @@ export function MoneyDashboard({
             <h2 className="text-[1.25rem]!">Recent activity</h2>
             <label className="relative inline-flex items-center gap-2 text-[.8rem] font-semibold text-(--muted)">
               <ListFilter size={18} />
-              <select className="mt-0! min-h-0 appearance-none border-0 bg-transparent py-1 pr-8! pl-4! text-[.8rem] shadow-none" value={activityFilter} onChange={(event) => setActivityFilter(event.target.value as typeof activityFilter)}>
+              <select className="mt-0! min-h-0 appearance-none border-0 bg-transparent! py-1 pr-8! pl-4! text-[.8rem] shadow-none" value={activityFilter} onChange={(event) => setActivityFilter(event.target.value as typeof activityFilter)}>
                 <option value="all">All activity</option>
                 <option value="expense">Purchases</option>
                 <option value="settlement">Payments</option>
