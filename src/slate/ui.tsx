@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -21,6 +22,7 @@ import { readableOn } from './color'
 import { useDismiss } from './hooks'
 import { fit } from './layout'
 import { type Tone, toneClass } from './tone'
+import { HouseContext } from './useHouse'
 
 export function Panel({
   title,
@@ -125,6 +127,31 @@ export function Widget({
     : <section className={classes} style={style} aria-label={label}>{body}</section>
 }
 
+/**
+ * A meta line's parts joined by "·". Each short part keeps to one line with the dot
+ * in front of it, so a line can break before a dot but a dot never ends a line.
+ * Pass the parts, or a text already joined with " · ".
+ */
+export function Meta({ parts }: { parts: Array<ReactNode> | string }) {
+  const list = (typeof parts === 'string' ? parts.split(' · ') : parts)
+    .filter(part => part !== undefined && part !== null && part !== false && part !== '')
+  return (
+    <>
+      {list.map((part, index) => {
+        const text = index ? <>· {part}</> : part
+        // A long part may wrap on its own; holding it to one line would push it off the card.
+        const short = typeof part !== 'string' || part.length <= 28
+        return (
+          <span key={index}>
+            {index > 0 && ' '}
+            {short ? <span className="whitespace-nowrap">{text}</span> : text}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 export function Chip({
   tone,
   dot = false,
@@ -158,20 +185,23 @@ export function Face({
   size = 28,
   className,
 }: {
-  member: Pick<Member, 'initials' | 'color' | 'avatarUrl' | 'displayName'>
+  member: Pick<Member, 'initials' | 'color' | 'avatarUrl' | 'displayName'> & { id?: string }
   size?: number
   className?: string
 }) {
+  const marks = useContext(HouseContext)?.monograms
+  const mark = (member.id ? marks?.get(member.id) : undefined)
+    ?? (member.displayName.trim()[0] ?? member.initials[0] ?? '?').toUpperCase()
   return (
     <span
       className={cn('sl-face', className)}
-      // Initials are never smaller than 11px.
-      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * .4)}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
+      // A single letter sits a little larger; it is never smaller than 11px.
+      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * (mark.length > 1 ? .4 : .46))}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
       role="img"
       aria-label={member.displayName}
       title={member.displayName}
     >
-      {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : member.initials}
+      {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : mark}
     </span>
   )
 }

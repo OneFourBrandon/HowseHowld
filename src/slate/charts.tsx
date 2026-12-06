@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDateKeyDays } from '../lib/chores'
@@ -9,6 +9,7 @@ import { readableOn } from './color'
 import { axisMax } from './kinds'
 import { type DayMark, type SegmentCounts, dayMarks, describeDay, describeSegments, segmentStates } from './marks'
 import { type Tone, toneClass } from './tone'
+import { HouseContext } from './useHouse'
 
 /*
  * Slate's charts count real things. Solid has happened, an outline (or a dashed
@@ -347,7 +348,7 @@ export function AreaChart({
   const joint = Math.max(0, happened - 1)
   const inProgress = happened > 0 && happened < values.length
   const ahead = happened < values.length ? points.slice(happened ? joint : 0) : []
-  const ticks = [1, .75, .5, .25, 0]
+  const ticks = [1, .5, 0]
   // "Today" takes the place of any tick within two days of it.
   const labels = inProgress
     ? [...xLabels.filter(item => Math.abs(item.at - joint) > 2), { at: joint, label: 'Today', today: true }]
@@ -426,6 +427,7 @@ export function DrivewayMini({
   size?: 'md' | 'lg'
   className?: string
 }) {
+  const house = useContext(HouseContext)
   if (!slots.length) return null
   const columns = Math.max(1, ...slots.map(slot => slot.x + slot.width))
   return (
@@ -455,7 +457,7 @@ export function DrivewayMini({
               color: vehicle ? readableOn(vehicle.color) : undefined,
             } as CSSProperties}
           >
-            {owner?.initials}
+            {owner ? (house?.monograms.get(owner.id) ?? owner.initials) : null}
           </span>
         )
       })}

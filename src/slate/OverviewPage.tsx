@@ -24,10 +24,10 @@ import { DrawnCheck } from './finish'
 import { area, columnsLayout } from './layout'
 import { buildLede } from './lede'
 import { balanceTone, standing } from './tone'
-import { Bar, Chip, Empty, Face, Faces, Panel, ToggleChip, Widget } from './ui'
+import { Bar, Chip, Empty, Face, Faces, Meta, Panel, Segmented, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate } from './words'
+import { clock, counterpartLine, dayNote, dayTitle, firstName, isPast, shortDate, signedMoney } from './words'
 
 const shortMonthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (value: number | null) => (value === null ? 'No record' : `${Math.round(value * 100)}%`)
@@ -95,15 +95,19 @@ export function OverviewPage() {
   const myBlockers = myParked ? blockingVehicles(slots, myParked.id) : []
 
   const hour = new Date(now).getHours()
-  const lede = buildLede({ name: firstName(me.displayName), hour, attention, balanceCents: hasMoney ? myBalance : null })
+  // The balance has its own card beside the sentence, so the sentence leaves money out.
+  const lede = buildLede({ name: firstName(me.displayName), hour, attention, balanceCents: null })
 
   // The small widgets sit two up. One alone takes the whole row.
   const smallWidgets = [hasDriveway && 'wayout', hasMoney && 'bill'].filter(Boolean) as string[]
-  // On a desktop, what needs you stacks on the left beside the day on the right.
+  // On a desktop, what needs you stacks on the left beside the day on the right. On a
+  // phone: the sentence, what needs you, money and the way out, the day, then the rest.
   const layout = columnsLayout({
-    top: [hasMoney ? [['lede', 8], ['balance', 4]] : ['lede']],
-    left: [['needs'], ...(hasChores ? [['chores']] : []), ...(smallWidgets.length ? [smallWidgets] : [])],
-    right: [['today']],
+    // One split for the whole page: the balance sits over the day, on the same gutter.
+    top: [hasMoney ? [['lede', 7], ['balance', 5]] : ['lede']],
+    left: [['left']],
+    right: [['right']],
+    split: 7,
     bottom: hasChores || hasMoney ? [['mates']] : [],
   })
 
@@ -117,10 +121,31 @@ export function OverviewPage() {
         </p>
       </div>
 
+      {hasMoney && (
+        <Widget
+          style={area('balance', 2)}
+          to="/money"
+          tone={balanceTone(myBalance)}
+          size="display"
+          eyebrow={mySide === 'owed' ? 'The house owes you' : mySide === 'owes' ? 'You owe the house' : 'All settled'}
+          value={formatMoney(Math.abs(myBalance))}
+          label={mySide === 'settled' ? 'Your money: you are settled up'
+            : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
+          // When you owe or are owed but nobody is on the other side (they left), say nothing rather than "Nobody owes anybody".
+          note={(mySide === 'settled' || others.length > 0) && (
+            <span className="mt-1.5 flex items-center gap-2.5">
+              <Faces members={others.map(other => other.member)} size={28} />
+              <span>{counterpartLine(myBalance, others)}</span>
+            </span>
+          )}
+        />
+      )}
+
+      <div className="sl-col" style={area('left')}>
       <Panel
         id="needs-you"
         className="scroll-mt-20"
-        style={area('needs')}
+        style={area('needs', 1)}
         flush
         title="Needs you"
         note={attention.length ? 'Most urgent first' : undefined}
@@ -138,32 +163,11 @@ export function OverviewPage() {
         )}
       </Panel>
 
-      {(hasMoney || smallWidgets.length > 0) && (
-        <div className="sl-widgets lg:contents">
-          {hasMoney && (
-            <Widget
-              className="sl-span-2"
-              style={area('balance')}
-              to="/money"
-              tone={balanceTone(myBalance)}
-              size="display"
-              eyebrow={mySide === 'owed' ? 'The house owes you' : mySide === 'owes' ? 'You owe the house' : 'All settled'}
-              value={formatMoney(Math.abs(myBalance))}
-              label={mySide === 'settled' ? 'Your money: you are settled up'
-                : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
-              // When you owe or are owed but nobody is on the other side (they left), say nothing rather than "Nobody owes anybody".
-              note={(mySide === 'settled' || others.length > 0) && (
-                <span className="mt-1.5 flex items-center gap-2.5">
-                  <Faces members={others.map(other => other.member)} size={28} />
-                  <span>{counterpartLine(myBalance, others)}</span>
-                </span>
-              )}
-            />
-          )}
+      {smallWidgets.length > 0 && (
+        <div className="sl-widgets" style={area('widgets', 3)}>
           {hasDriveway && (
             <Widget
               className={cn(smallWidgets.length === 1 && 'sl-span-2')}
-              style={area('wayout')}
               to="/driveway"
               tone={myBlockers.length ? 'brass' : myParked ? 'moss' : undefined}
               eyebrow="Your way out"
@@ -191,13 +195,19 @@ export function OverviewPage() {
           {hasMoney && (
             <Widget
               className={cn(smallWidgets.length === 1 && 'sl-span-2')}
-              style={area('bill')}
               to="/money#bills"
-              eyebrow={nextBill && bill ? `${bill.name} · due ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
+              // The eyebrow stays short enough for a phone's half-width card; the bill's name goes underneath.
+              eyebrow={nextBill ? `Due ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
               value={!nextBill ? 'None' : billPeriod?.amountCents == null ? 'Pending' : formatMoney(billPeriod.amountCents)}
-              note={!nextBill ? 'No bills due soon'
-                : billPeriod?.amountCents == null ? 'Price not entered yet'
-                  : collects ? 'You collect it' : `Your share ${formatMoney(nextBill.amountCents ?? 0)}`}
+              note={!nextBill ? 'No bills due soon' : (
+                <>
+                  <span className="block">{bill?.name ?? 'Bill'}</span>
+                  <span className="block text-(--sl-muted)">
+                    {billPeriod?.amountCents == null ? 'Price not entered yet'
+                      : collects ? 'You collect it' : `Your share ${formatMoney(nextBill.amountCents ?? 0)}`}
+                  </span>
+                </>
+              )}
               label={nextBill && bill
                 ? `Next bill: ${bill.name}, due ${shortDate(nextBill.dateKey)}, ${billPeriod?.amountCents == null ? 'price pending'
                   : `${formatMoney(billPeriod.amountCents)}, ${collects ? 'you collect it' : `your share ${formatMoney(nextBill.amountCents ?? 0)}`}`}`
@@ -207,8 +217,31 @@ export function OverviewPage() {
         </div>
       )}
 
+      {hasChores && (
+        <Panel
+          style={area('chores', 5)}
+          title="Chores this week"
+          note={`${shortMonthDay.format(dateFromKey(week.start))} – ${shortMonthDay.format(dateFromKey(week.end))}`}
+          tools={<Link className="sl-link" to="/chores">Open chores</Link>}
+        >
+          <SegmentBar counts={thisWeek} label="Chores this week" />
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <ul className="sl-legend" aria-hidden="true">
+            <li><i className="sl-key" style={{ background: 'var(--sl-moss-fill)' }} /><b>{thisWeek.done}</b> done</li>
+            {thisWeek.grace > 0 && <li><i className="sl-key" style={{ background: 'var(--sl-brass-fill)' }} /><b>{thisWeek.grace}</b> in grace</li>}
+            <li><i className="sl-key" data-fill="outline" /><b>{thisWeek.open}</b> to do</li>
+            <li><i className="sl-key" style={{ background: 'var(--sl-brick-fill)' }} /><b>{thisWeek.missed}</b> missed</li>
+          </ul>
+          {rate !== null && <span className="sl-meta"><b className="sl-num text-(--sl-ink)">{percent(rate)}</b> on time</span>}
+          </div>
+        </Panel>
+      )}
+
+      </div>
+
+      <div className="sl-col" style={area('right')}>
       <Panel
-        style={area('today')}
+        style={area('today', 4)}
         flush
         title={dayTitle(selected, today)}
         note={dayNote(selected, today)}
@@ -217,13 +250,18 @@ export function OverviewPage() {
             {selected !== today && (
               <button type="button" className="sl-link" onClick={() => setSelected(today)}>Back to today</button>
             )}
-            <ToggleChip pressed={mineOnly} onChange={setMineOnly}>Just mine</ToggleChip>
+            <Segmented
+              label="Whose plans to show"
+              value={mineOnly ? 'mine' : 'house'}
+              onChange={value => setMineOnly(value === 'mine')}
+              options={[{ value: 'house', label: 'Everyone' }, { value: 'mine', label: 'Just mine' }]}
+            />
           </>
         )}
       >
         <WeekStrip selected={selected} today={today} entries={scoped} onSelect={setSelected} />
-        <div className="sl-rows border-t border-(--sl-line)">
-          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
+        <div className="sl-rows sl-agenda border-t border-(--sl-line)">
+          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} past={isPast(entry, now)} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
         </div>
         {!dayEntries.length && (
           <Empty
@@ -242,7 +280,7 @@ export function OverviewPage() {
         {laterThisWeek.length > 0 && (
           <>
             <h3 className="sl-subhead border-t border-(--sl-line)">Later this week</h3>
-            <div className="sl-rows pb-1.5">
+            <div className="sl-rows sl-agenda pb-1.5">
               {laterThisWeek.map(entry => (
                 <AgendaRow
                   key={`later-${entry.id}`}
@@ -257,30 +295,15 @@ export function OverviewPage() {
         )}
       </Panel>
 
-      {hasChores && (
-        <Panel
-          style={area('chores')}
-          title="Chores this week"
-          note={`${shortMonthDay.format(dateFromKey(week.start))} – ${shortMonthDay.format(dateFromKey(week.end))}`}
-          tools={(
-            <>
-              {rate !== null && <span className="sl-meta">{percent(rate)} on time</span>}
-              <Link className="sl-link" to="/chores">Open chores</Link>
-            </>
-          )}
-        >
-          <SegmentBar counts={thisWeek} label="Chores this week" />
-          <ul className="sl-legend mt-3.5" aria-hidden="true">
-            <li><i className="sl-key" style={{ background: 'var(--sl-moss-fill)' }} /><b>{thisWeek.done}</b> done</li>
-            {thisWeek.grace > 0 && <li><i className="sl-key" style={{ background: 'var(--sl-brass-fill)' }} /><b>{thisWeek.grace}</b> in grace</li>}
-            <li><i className="sl-key" data-fill="outline" /><b>{thisWeek.open}</b> to do</li>
-            <li><i className="sl-key" style={{ background: 'var(--sl-brick-fill)' }} /><b>{thisWeek.missed}</b> missed</li>
-          </ul>
-        </Panel>
-      )}
+      </div>
 
       {(hasChores || hasMoney) && (
-        <Panel style={area('mates')} flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
+        <Panel
+          style={area('mates', 6)}
+          flush
+          title="Roommates"
+          note={hasChores && hasMoney ? 'Chores over the last 30 days, and who owes what' : hasChores ? 'Chores over the last 30 days' : 'Who owes what'}
+        >
           <div
             className="sl-mates"
             data-chores={hasChores || undefined}
@@ -292,7 +315,7 @@ export function OverviewPage() {
               {hasChores && <span>On time</span>}
               {hasChores && <span>Next up</span>}
               {hasMoney && <span className="text-right">Balance</span>}
-              {hasChores && <span>Standing</span>}
+              {hasChores && <span className="justify-self-end">Standing</span>}
             </div>
             {stats.map(stat => {
               const decided = stat.counts.done + stat.counts.missed
@@ -300,16 +323,16 @@ export function OverviewPage() {
               const sub = [
                 stat.member.id === me.id ? 'You' : undefined,
                 hasChores ? (decided ? `${stat.counts.done} of ${decided} on time`
-                  : stat.next ? `Nothing finished yet · next ${dueWhen(stat.next.scheduledDate, today)}`
+                  : stat.next ? `Next ${dueWhen(stat.next.scheduledDate, today)}`
                     : 'No chores yet') : undefined,
                 hasChores && stat.openReviews > 0 ? `${stat.openReviews} under review` : undefined,
-              ].filter(Boolean).join(' · ')
+              ].filter((part): part is string => Boolean(part))
               return (
                 <div className="sl-mates-row" key={stat.member.id}>
                   <Face member={stat.member} size={36} />
                   <span className="min-w-0">
                     <span className="sl-cell-main">{stat.member.displayName}</span>
-                    {sub && <span className="sl-cell-sub">{sub}</span>}
+                    {sub.length > 0 && <span className="sl-cell-sub"><Meta parts={sub} /></span>}
                   </span>
                   {hasChores && (
                     <span className="sl-desktop-only flex items-center gap-2.5">
@@ -334,7 +357,7 @@ export function OverviewPage() {
                   {hasMoney && (
                     <span className="sl-row-figure">
                       <span className={cn('sl-num text-(length:--sl-fs-row) font-[600]', balance < 0 ? 'text-(--sl-brick)' : balance > 0 ? 'text-(--sl-moss)' : 'text-(--sl-muted)')}>
-                        {balance === 0 ? '$0.00' : formatMoney(balance, true)}
+                        {balance === 0 ? '$0.00' : signedMoney(balance)}
                       </span>
                       <span className="sl-cell-sub mt-0!">{balance < 0 ? 'owes' : balance > 0 ? 'is owed' : 'settled'}</span>
                     </span>
@@ -361,6 +384,7 @@ export function OverviewPage() {
 function TodayRow({
   entry,
   next,
+  past,
   person,
   busy,
   now,
@@ -368,6 +392,7 @@ function TodayRow({
 }: {
   entry: ReturnType<typeof buildAgenda>[number]
   next: boolean
+  past: boolean
   person?: Member
   busy: string | null
   now: number
@@ -401,5 +426,5 @@ function TodayRow({
     )
   }
   // With Mark done there, the face would only say "you" again.
-  return <AgendaRow entry={entry} person={action ? undefined : person} next={next} action={action} leaving={finish.leaving} />
+  return <AgendaRow entry={entry} person={action ? undefined : person} next={next} past={past} action={action} leaving={finish.leaving} />
 }

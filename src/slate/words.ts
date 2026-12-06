@@ -10,6 +10,13 @@ const shortWeekday = new Intl.DateTimeFormat('en-CA', { weekday: 'short', timeZo
 /** Keeps every time in a text on one line: "11:59 PM" never breaks before its PM. */
 export const keepTime = (text: string) => text.replace(/(\d) ([AP]M)\b/g, '$1 $2')
 
+/** A timed plan that is over, like this morning's lecture. A late chore is not "past": it is missed or in grace. */
+export const isPast = (entry: { allDay?: boolean; kind: string; sortAt: number; state: string }, now: number) =>
+  !entry.allDay && entry.kind !== 'chore' && entry.state !== 'grace' && entry.sortAt < now
+
+/** A signed amount with a true minus sign: "+$12.00", "−$828.34". */
+export const signedMoney = (cents: number) => formatMoney(cents, true).replace(/^-/, '−')
+
 /** "11:59 PM", held together. */
 export const clock = (value: string) => keepTime(formatShortTime(value))
 

@@ -19,10 +19,9 @@ function cells(row: Row, width: number) {
 /**
  * Where the cards of a page go on a desktop, as CSS grid areas on a 12-column
  * grid (see `.sl-areas`). Two columns of cards sit side by side between full-width
- * rows. Each column's last card runs down to the end of the longer column, and
- * the last row of the pair takes up the difference, so both columns end together
- * however long either list turns out. Phones ignore this and read the cards in
- * page order.
+ * rows. A column is usually one `.sl-col` stack, so each card is as tall as its
+ * own content rather than its neighbour's. Phones ignore this and read the cards
+ * in page order, or by the `order` given to `area`.
  */
 export function columnsLayout({
   top = [],
@@ -56,8 +55,12 @@ export function columnsLayout({
   } as CSSProperties
 }
 
-/** Puts a card in its named area on a desktop. */
-export const area = (name: string) => ({ '--area': name }) as CSSProperties
+/**
+ * Puts a card in its named area on a desktop. `order` is its place on a phone,
+ * where the desktop columns (`.sl-col`) open up and every card is read in one list.
+ */
+export const area = (name: string, order?: number) =>
+  ({ '--area': name, ...(order === undefined ? {} : { '--order': order }) }) as CSSProperties
 
 /**
  * Sizes a big figure to its box: with `.sl-fit`, the type shrinks as the figure

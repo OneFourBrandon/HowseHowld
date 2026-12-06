@@ -31,7 +31,7 @@ import { formatDateTime } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { AskDialog } from './AskDialog'
 import { scrollMotion } from './motion'
-import { Chip, Empty, Face, Panel, Popover, Segmented, Switch, Tile } from './ui'
+import { Chip, Empty, Face, Panel, Popover, Segmented, Switch } from './ui'
 import { useHouse } from './useHouse'
 import { keepTime } from './words'
 
@@ -44,7 +44,7 @@ function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode
         <p className="sl-cell-main">{title}</p>
         {hint && <p className="sl-meta mt-0.5 leading-normal">{hint}</p>}
       </div>
-      <div className="ml-auto shrink-0">{children}</div>
+      <div className="sl-setting-control ml-auto shrink-0">{children}</div>
     </div>
   )
 }
@@ -58,7 +58,7 @@ const sections = [
 
 /** A section label outside the cards. */
 function Band({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 className="sl-band scroll-mt-6" id={id} tabIndex={-1}>{children}</h2>
+  return <h2 className="sl-band scroll-mt-6 max-lg:scroll-mt-[calc(var(--sl-sticky-top,var(--sl-topbar-h))+64px)]" id={id} tabIndex={-1}>{children}</h2>
 }
 
 function CodeBox({ code, note }: { code: string; note: string }) {
@@ -82,6 +82,7 @@ function CodeBox({ code, note }: { code: string; note: string }) {
 }
 
 export function SettingsPage() {
+  const current = useCurrentSection()
   const {
     data,
     busy,
@@ -114,6 +115,10 @@ export function SettingsPage() {
   const [morning, setMorning] = useState(() => defaults.includes('09:00'))
   const [evening, setEvening] = useState(() => defaults.includes('18:00'))
   const [lastCall, setLastCall] = useState(() => defaults.includes('22:00') || defaults.includes('23:30'))
+  // Every Save in Settings waits for a change, as the grace period and penalties do.
+  const remindersChanged = morning !== defaults.includes('09:00') || evening !== defaults.includes('18:00')
+    || lastCall !== (defaults.includes('22:00') || defaults.includes('23:30'))
+  const profileChanged = profileName.trim() !== me.displayName || profileAvatar !== undefined || removeAvatar
 
   const [shareCode, setShareCode] = useState(() => sessionStorage.getItem('howsehowld:last-share-code') ?? '')
   const [myRecoveryCode, setMyRecoveryCode] = useState('')
@@ -131,7 +136,7 @@ export function SettingsPage() {
   const hasPicture = Boolean(me.avatarUrl || profileAvatar) && !removeAvatar
 
   const houseDetails = (
-    <Panel title="House details">
+    <Panel title="House details" note="Where the house is and how it keeps time">
       <dl className="divide-y divide-(--sl-line)">
         {[
           ['Address', `${data.household.address.line1}, ${data.household.address.city}, ${data.household.address.region}`],
@@ -139,7 +144,7 @@ export function SettingsPage() {
           ['Currency', data.household.currency],
           ['Features in use', `${features.length} of 6`],
         ].map(([label, value]) => (
-          <div className="flex min-h-12 items-center justify-between gap-4 py-2.5" key={label}>
+          <div className="flex min-h-12 items-center justify-between gap-4 py-2.5 first:pt-0" key={label}>
             <dt className="sl-meta">{label}</dt>
             <dd className="m-0 text-right font-[560]">{value}</dd>
           </div>
@@ -165,11 +170,12 @@ export function SettingsPage() {
       )}
 
       <div className="sl-settings">
-        <nav className="sl-settings-index sl-desktop-only" aria-label="Settings sections">
+        <nav className="sl-settings-index" aria-label="Settings sections">
           {sections.map(section => (
             <a
               key={section.id}
               href={`#${section.id}`}
+              aria-current={current === section.id ? 'true' : undefined}
               onClick={event => {
                 event.preventDefault()
                 const target = document.getElementById(section.id)
@@ -304,7 +310,7 @@ export function SettingsPage() {
                 <span className="sl-micro">JPG, PNG or WebP up to 5 MB</span>
               </div>
               {profileError && <p className="text-(--sl-brick)" role="alert">{profileError}</p>}
-              <button type="submit" className="sl-btn sl-btn-primary justify-self-start" disabled={busy === 'profile:update'}>
+              <button type="submit" className="sl-btn sl-btn-primary justify-self-start" disabled={!profileChanged || busy === 'profile:update'}>
                 {busy === 'profile:update' ? 'Saving…' : 'Save profile'}
               </button>
             </div>
@@ -463,7 +469,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 className="sl-btn sl-btn-primary sl-btn-sm mt-3"
-                disabled={busy === 'household:task-reminders'}
+                disabled={!remindersChanged || busy === 'household:task-reminders'}
                 onClick={() => void updateHouseholdTaskReminders([
                   ...(morning ? ['09:00'] : []),
                   ...(evening ? ['18:00'] : []),
@@ -479,7 +485,7 @@ export function SettingsPage() {
         {features.includes('chores') && isOwner && (
           <>
             <Panel className="sl-embed sl-grace"><GracePeriodSettings /></Panel>
-            <Panel className="sl-embed"><PenaltySettings /></Panel>
+            <Panel className="sl-embed sl-penalties"><PenaltySettings /></Panel>
           </>
         )}
 
@@ -487,15 +493,14 @@ export function SettingsPage() {
 
         <Band id="settings-history">History</Band>
 
-        <Panel flush title="Recent changes" note="What was changed in the house, and by whom.">
+        <Panel flush title="Recent changes" note="What was changed in the house, and by whom">
           <div className="sl-rows pb-1.5">
-            {data.auditEvents.map(event => {
+            {[...data.auditEvents].sort((left, right) => right.createdAt.localeCompare(left.createdAt)).map(event => {
               const actor = data.members.find(member => member.id === event.actorMemberId)
               return (
-                <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={event.id}>
-                  <Tile><History size={18} strokeWidth={1.75} /></Tile>
+                <div className="sl-row grid-cols-[minmax(0,1fr)_auto]" key={event.id}>
                   <div className="min-w-0">
-                    <span className="sl-cell-main font-[500]!">{event.summary}</span>
+                    <span className="sl-cell-main">{event.summary}</span>
                     <span className="sl-cell-sub">{keepTime(formatDateTime(event.createdAt))}</span>
                   </div>
                   {actor && <Face member={actor} size={28} />}
@@ -529,4 +534,30 @@ function HealthRow({ label, ready, value }: { label: string; ready: boolean; val
       <span className="sl-meta">{value ?? (ready ? 'Yes' : 'Not yet')}</span>
     </li>
   )
+}
+
+/** The settings section being read: the last one whose heading has scrolled past the top third. */
+function useCurrentSection() {
+  const [current, setCurrent] = useState<string>(sections[0].id)
+  useEffect(() => {
+    const update = () => {
+      const line = window.innerHeight / 3
+      let found: string = sections[0].id
+      for (const section of sections) {
+        const heading = document.getElementById(section.id)
+        if (heading && heading.getBoundingClientRect().top <= line) found = section.id
+      }
+      // At the very bottom the last section is the one in view, however short it is.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) found = sections[sections.length - 1].id
+      setCurrent(found)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+  return current
 }

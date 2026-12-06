@@ -20,7 +20,7 @@ import { WeekGrid } from './charts'
 import { DrawnCheck } from './finish'
 import { area, columnsLayout } from './layout'
 import { scrollMotion } from './motion'
-import { Chip, Empty, Face, Panel, Popover, Segmented } from './ui'
+import { Chip, Empty, Face, Meta, Panel, Popover, Segmented } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
 import { clock, dayTitle, shortDate } from './words'
@@ -74,11 +74,15 @@ export function ChoresView({
     || availabilityOf(occurrence) === 'available'))
   const turn = turns.find(occurrence => availabilityOf(occurrence) === 'available') ?? turns[0]
 
-  const rows = scope === 'mine' ? mine : upcoming
+  // Your turn has its own card above, so the list is everything after it.
+  const rows = (scope === 'mine' ? mine : upcoming).filter(occurrence => occurrence.id !== turn?.id)
   const visible = showAll ? rows : rows.slice(0, PAGE_SIZE)
 
   const week = weekRange(today)
-  const rate = onTimeRate(choreCounts(data, addDateKeyDays(today, -29), today, now, scope === 'mine' ? me.id : undefined))
+  // The on-time figure covers the days the grid shows: this week on a phone, two weeks on a desktop.
+  const whose = scope === 'mine' ? me.id : undefined
+  const weekRate = onTimeRate(choreCounts(data, week.start, week.end, now, whose))
+  const fortnightRate = onTimeRate(choreCounts(data, addDateKeyDays(week.start, -7), week.end, now, whose))
   const activeRoutines = data.tasks.filter(task => task.active).length
   // Keyed on the day, not the clock, so it is not rebuilt every second.
   const grid = useMemo(() => completionGrid(data, today, 20, 7), [data, today])
@@ -88,17 +92,97 @@ export function ChoresView({
 
   const deletingTask = data.tasks.find(task => task.id === deleting)
 
-  // On a desktop, your turn and up for grabs lead on the left beside what is coming up.
-  // Routines fill whichever side is shorter, then the history runs the full width.
-  const lead = [...(turn ? [['turn']] : []), ...(grabs > 0 ? [['grabs']] : [])]
-  const layout = lead.length
-    ? columnsLayout({
-      left: lead.length > 1 ? lead : [...lead, ['routines']],
-      right: lead.length > 1 ? [['coming'], ['routines']] : [['coming']],
-      bottom: [['history'], ['infractions']],
-      split: 5,
-    })
-    : columnsLayout({ left: [['coming']], right: [['routines']], bottom: [['history'], ['infractions']], split: 7 })
+  // On a desktop your turn, what is coming up and up for grabs stack on the left; who did
+  // what and the routines take the wide column; reviews run the full width under them.
+  // On a phone: your turn, coming up, up for grabs, the history, reviews, then routines.
+  const layout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['infractions']], split: 5 })
+
+  const routines = (
+          <Panel
+            style={area('routines', 6)}
+            flush
+            title="Routines"
+            note={activeRoutines > 0 ? `${activeRoutines} active · the chores this house repeats` : 'The chores this house repeats'}
+            tools={(
+              <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onNewTask}>
+                <Plus size={15} strokeWidth={2} /> New chore
+              </button>
+            )}
+          >
+            <div className="sl-rows pb-1.5">
+              {data.tasks.map(task => {
+                const next = memberById(task.nextMemberId)
+                return (
+                  <div key={task.id} className="routine-row sl-row grid-cols-[minmax(0,1fr)_auto_auto]">
+                    <div className={cn('min-w-0', !task.active && 'opacity-60')}>
+                      <span className="sl-cell-main">
+                        {task.title}
+                        {!task.active && <Chip className="ml-2 align-middle">Paused</Chip>}
+                      </span>
+                      <span className="sl-cell-sub">
+                        <Meta parts={[task.area, lowerFirst(task.recurrenceLabel), dueTimeLabel(task.dueTime)]} />
+                      </span>
+                    </div>
+                    {next ? (
+                      // Who the rotation goes to next, which is not always who has the chore now.
+                      // On a phone "Next" sits over the face, so the chore's details keep their width.
+                      <span className={cn('flex items-center gap-2 max-sm:flex-col max-sm:gap-0.5', !task.active && 'opacity-60')}>
+                        <span className="sl-meta max-sm:text-(length:--sl-fs-micro) max-sm:leading-none">Next</span>
+                        <Face member={next.id === me.id ? { ...next, displayName: 'You' } : next} size={28} />
+                        <span className="sl-desktop-only sl-meta" aria-hidden="true">{next.id === me.id ? 'You' : next.displayName}</span>
+                      </span>
+                    ) : <span className="sl-meta">By hand</span>}
+                    <Popover
+                      trigger={({ open, toggle }) => (
+                        <button type="button" className="sl-icon-btn" aria-expanded={open} aria-haspopup="menu" aria-label={`Actions for ${task.title}`} onClick={toggle}>
+                          <Ellipsis size={19} strokeWidth={1.75} />
+                        </button>
+                      )}
+                    >
+                      {close => (
+                        <div role="menu" aria-label={`Actions for ${task.title}`}>
+                          {task.assignmentMode === 'manual' && (
+                            <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onAssignTask(task.id) }}>
+                              <UserPlus size={17} strokeWidth={1.75} /> Assign
+                            </button>
+                          )}
+                          {isOwner && (
+                            <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); void updateTask(task.id, { active: !task.active }).catch(() => {}) }}>
+                              {task.active ? <Pause size={17} strokeWidth={1.75} /> : <Play size={17} strokeWidth={1.75} />} {task.active ? 'Pause' : 'Resume'}
+                            </button>
+                          )}
+                          {isOwner && (
+                            <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onEditTask(task.id) }}>
+                              <Pencil size={17} strokeWidth={1.75} /> Edit
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="sl-pop-item"
+                            data-danger
+                            disabled={busy === `task:delete:${task.id}`}
+                            onClick={() => {
+                              close()
+                              setDeleting(task.id)
+                            }}
+                          >
+                            <Trash2 size={17} strokeWidth={1.75} /> Delete
+                          </button>
+                        </div>
+                      )}
+                    </Popover>
+                  </div>
+                )
+              })}
+            </div>
+            {!data.tasks.length && (
+              <Empty icon={<ListChecks size={22} strokeWidth={1.75} />} title="No routines yet">
+                Use New chore above, and the house takes turns from there.
+              </Empty>
+            )}
+          </Panel>
+  )
 
   return (
     <>
@@ -120,17 +204,15 @@ export function ChoresView({
           onChange={value => { setScope(value); setShowAll(false) }}
           options={[{ value: 'house', label: 'Whole house' }, { value: 'mine', label: 'Just mine' }]}
         />
-        <button type="button" className="sl-btn sl-btn-secondary" onClick={onNewTask}>
-          <Plus size={16} strokeWidth={2} /> New chore
-        </button>
       </div>
 
       <div className="sl-grid sl-areas sl-enter" style={layout}>
+        <div className="sl-col" style={area('left')}>
         {turn && (
           <YourTurn
             // A different chore is a new card: the check animation and its state start over.
             key={turn.id}
-            style={area('turn')}
+            style={area('turn', 1)}
             occurrence={turn}
             more={turns.length - 1}
             now={now}
@@ -149,7 +231,7 @@ export function ChoresView({
           ref={comingUp}
           id="coming-up"
           className="scroll-mt-20"
-          style={area('coming')}
+          style={area('coming', 2)}
           flush
           title="Coming up"
           note={graceMinutes > 0 ? `Missed only after ${formatGracePeriod(graceMinutes)} of grace` : 'Missed as soon as it is due'}
@@ -182,16 +264,24 @@ export function ChoresView({
         </Panel>
 
         {grabs > 0 && (
-          <Panel className="sl-embed" style={area('grabs')}>
+          <Panel className="sl-embed" style={area('grabs', 3)}>
             <UpForGrabs now={now} />
           </Panel>
         )}
 
+        </div>
+
+        <div className="sl-col" style={area('right')}>
         <Panel
-          style={area('history')}
+          style={area('history', 4)}
           title="Who did what"
           note={<><span className="lg:hidden">This week, day by day</span><span className="max-lg:hidden">The last two weeks, day by day</span></>}
-          tools={rate === null ? undefined : <span className="sl-meta">{Math.round(rate * 100)}% on time over 30 days</span>}
+          tools={(
+            <>
+              {weekRate !== null && <span className="sl-meta lg:hidden">{Math.round(weekRate * 100)}% on time</span>}
+              {fortnightRate !== null && <span className="sl-meta max-lg:hidden">{Math.round(fortnightRate * 100)}% on time</span>}
+            </>
+          )}
         >
           <WeekGrid
             weeks={weeks}
@@ -212,89 +302,13 @@ export function ChoresView({
           </ul>
         </Panel>
 
-        <Panel className="sl-embed sl-infractions" style={area('infractions')}>
+          {routines}
+        </div>
+
+        <Panel className="sl-embed sl-infractions" style={area('infractions', 5)}>
           <InfractionsPanel now={now} onDispute={onDispute} />
         </Panel>
 
-        <Panel
-          style={area('routines')}
-          flush
-          title="Routines"
-          note="The chores this house repeats"
-          tools={activeRoutines > 0 ? <Chip>{activeRoutines} active</Chip> : undefined}
-        >
-          <div className="sl-rows pb-1.5">
-            {data.tasks.map(task => {
-              const next = memberById(task.nextMemberId)
-              return (
-                <div key={task.id} className="routine-row sl-row grid-cols-[minmax(0,1fr)_auto_auto]">
-                  <div className={cn('min-w-0', !task.active && 'opacity-60')}>
-                    <span className="sl-cell-main">
-                      {task.title}
-                      {!task.active && <Chip className="ml-2 align-middle">Paused</Chip>}
-                    </span>
-                    <span className="sl-cell-sub">
-                      {task.area} · {lowerFirst(task.recurrenceLabel)} · {dueTimeLabel(task.dueTime)}
-                    </span>
-                  </div>
-                  {next ? (
-                    // Who the rotation goes to next, which is not always who has the chore now.
-                    <span className={cn('flex items-center gap-2', !task.active && 'opacity-60')}>
-                      <span className="sl-meta">Next</span>
-                      <Face member={next.id === me.id ? { ...next, displayName: 'You' } : next} size={28} />
-                      <span className="sl-desktop-only sl-meta" aria-hidden="true">{next.id === me.id ? 'You' : next.displayName}</span>
-                    </span>
-                  ) : <span className="sl-meta">By hand</span>}
-                  <Popover
-                    trigger={({ open, toggle }) => (
-                      <button type="button" className="sl-icon-btn" aria-expanded={open} aria-haspopup="menu" aria-label={`Actions for ${task.title}`} onClick={toggle}>
-                        <Ellipsis size={19} strokeWidth={1.75} />
-                      </button>
-                    )}
-                  >
-                    {close => (
-                      <div role="menu" aria-label={`Actions for ${task.title}`}>
-                        {task.assignmentMode === 'manual' && (
-                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onAssignTask(task.id) }}>
-                            <UserPlus size={17} strokeWidth={1.75} /> Assign
-                          </button>
-                        )}
-                        {isOwner && (
-                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); void updateTask(task.id, { active: !task.active }).catch(() => {}) }}>
-                            {task.active ? <Pause size={17} strokeWidth={1.75} /> : <Play size={17} strokeWidth={1.75} />} {task.active ? 'Pause' : 'Resume'}
-                          </button>
-                        )}
-                        {isOwner && (
-                          <button type="button" role="menuitem" className="sl-pop-item" onClick={() => { close(); onEditTask(task.id) }}>
-                            <Pencil size={17} strokeWidth={1.75} /> Edit
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="sl-pop-item"
-                          data-danger
-                          disabled={busy === `task:delete:${task.id}`}
-                          onClick={() => {
-                            close()
-                            setDeleting(task.id)
-                          }}
-                        >
-                          <Trash2 size={17} strokeWidth={1.75} /> Delete
-                        </button>
-                      </div>
-                    )}
-                  </Popover>
-                </div>
-              )
-            })}
-          </div>
-          {!data.tasks.length && (
-            <Empty icon={<ListChecks size={22} strokeWidth={1.75} />} title="No routines yet">
-              Use New chore above, and the house takes turns from there.
-            </Empty>
-          )}
-        </Panel>
       </div>
     </>
   )
@@ -413,7 +427,11 @@ function ComingUpRow({
       </span>
       <span className="min-w-0">
         <span className="sl-cell-main">{occurrence.taskTitle}</span>
-        <span className="sl-cell-sub">{mine ? 'You' : member?.displayName ?? 'A roommate'} · {occurrence.area}</span>
+        {/* Whose turn sits beside the name, not across the row. */}
+        <span className="sl-cell-sub flex items-center gap-1.5">
+          {member && <Face member={member} size={18} />}
+          <span className="min-w-0"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', occurrence.area]} /></span>
+        </span>
       </span>
       <span className="sl-row-end">
         {inGrace && !mine && <Chip tone="brass">Grace period</Chip>}
@@ -430,7 +448,6 @@ function ComingUpRow({
               <DrawnCheck size={15} /> Mark done
             </button>
           ) : mine ? <Chip>{availability === 'expired' ? 'Expired' : 'Not yet'}</Chip> : null}
-        {member && <Face member={member} size={28} />}
       </span>
     </div>
   )
