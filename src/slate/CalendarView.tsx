@@ -115,7 +115,13 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           style={area('month')}
           flush
           title={monthTitle.format(dateFromKey(`${month}-01`))}
-          note="Hollow marks are still to come"
+          note={(
+            <span className="sl-mark-key">
+              <span><i data-fill="solid" aria-hidden="true" />Done</span>
+              <span><i data-fill="hollow" aria-hidden="true" />To come</span>
+              <span><i data-fill="missed" aria-hidden="true" />Missed</span>
+            </span>
+          )}
           tools={(
             <>
               {(selected !== today || month !== today.slice(0, 7)) && (

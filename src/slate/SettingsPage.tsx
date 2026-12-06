@@ -44,7 +44,7 @@ function SettingRow({ title, hint, children }: { title: string; hint?: ReactNode
         <p className="sl-cell-main">{title}</p>
         {hint && <p className="sl-meta mt-0.5 leading-normal">{hint}</p>}
       </div>
-      <div className="ml-auto shrink-0">{children}</div>
+      <div className="sl-setting-control ml-auto shrink-0">{children}</div>
     </div>
   )
 }

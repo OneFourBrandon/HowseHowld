@@ -807,6 +807,34 @@
     min-width: 11rem;
   }
 
+  /* With tools, the title and the tools share the first row and the note runs the
+     full width under both, so a button never squeezes the note into a narrow column. */
+  .sl-panel-head:has(> .sl-panel-tools) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+  }
+
+  .sl-panel-head:has(> .sl-panel-tools) > :first-child {
+    display: contents;
+  }
+
+  .sl-panel-head:has(> .sl-panel-tools) .sl-panel-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .sl-panel-head:has(> .sl-panel-tools) .sl-panel-note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .sl-panel-head > .sl-panel-tools {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
   .sl-panel-title {
     color: var(--sl-ink);
     font-size: var(--sl-fs-title);
@@ -842,8 +870,10 @@
   /* A filter that has to drop under the title on a phone takes the full width
      there, rather than hanging off the right edge on a line of its own. */
   @media (max-width: 639px) {
-    .sl-panel-tools:has(> .sl-seg) {
-      flex-basis: 100%;
+    .sl-panel-head > .sl-panel-tools:has(> .sl-seg) {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-top: 10px;
     }
 
     .sl-panel-tools > .sl-seg {
@@ -2831,6 +2861,49 @@
   }
 }
 
+@media (max-width: 639px) {
+  :root[data-design="slate"] .sl-setting-control:has(> .sl-seg) {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  :root[data-design="slate"] .sl-setting-control > .sl-seg {
+    display: flex;
+    width: 100%;
+  }
+
+  :root[data-design="slate"] .sl-setting-control > .sl-seg > button {
+    flex: 1;
+  }
+
+  /* The section chips above already name the section, so its heading only marks the spot. */
+  :root[data-design="slate"] .sl-settings .sl-band {
+    height: 0;
+    margin: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}
+
+:root[data-design="slate"] .feature-copy > strong {
+  font-size: var(--sl-fs-row);
+  font-weight: 580;
+}
+
+:root[data-design="slate"] .feature-copy > small {
+  font-size: var(--sl-fs-meta);
+}
+
+/* Grace period and penalties put their description first in the form, under the
+   header: it sits as close to the title as a slate card's note, on one measure
+   with the rows under it. */
+:root[data-design="slate"] .sl-embed .section-header + form > p.text-sm:first-child {
+  max-width: 36rem;
+  margin-top: -12px;
+  font-size: var(--sl-fs-meta);
+  line-height: 1.45;
+}
+
 /* Penalty tiers are rows on the card, not boxes inside it. */
 :root[data-design="slate"] .sl-penalties fieldset {
   gap: 0;
@@ -2856,11 +2929,10 @@
   background: var(--sl-hover-strong);
 }
 
-/* A class's Edit button stays near the class on a wide card. */
-@media (min-width: 1024px) {
-  :root[data-design="slate"] .sl-schedule section > .grid > div.border-b {
-    max-width: 44rem;
-  }
+/* A weekday with nobody in class is already said in its column; the day view under
+   the timetable only appears when it has sessions to list. */
+:root[data-design="slate"] .sl-schedule .mt-8:has(> .grid > p.py-10) {
+  display: none;
 }
 
 /* The last class has no rule under it; the next section brings its own. */
@@ -2881,11 +2953,19 @@
    timetable scrolls, and its right edge fades to say so. */
 @media (max-width: 639px) {
   :root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 {
-    min-width: 50rem;
+    min-width: 48rem;
+  }
+
+  :root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button {
+    padding: 10px 8px;
+  }
+
+  :root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button span.grid > span.grid {
+    padding: 8px;
   }
 
   :root[data-design="slate"] .sl-schedule .overflow-x-auto:has(> .grid.grid-cols-5) {
-    mask-image: linear-gradient(to right, #000 88%, transparent);
+    mask-image: linear-gradient(to right, #000 72%, transparent);
     scroll-snap-type: x mandatory;
   }
 
@@ -3021,8 +3101,15 @@
   }
 }
 
-/* On a phone the reviews are rows on the Infractions card rather than cards inside it. */
+/* On a phone the reviews, and the chores up for grabs, are rows on their card rather than cards inside it. */
 @media (max-width: 639px) {
+  :root[data-design="slate"] .sl-embed .grab-card {
+    padding: 14px 0;
+    border-top: 1px solid var(--sl-line);
+    border-radius: 0;
+    background: transparent;
+  }
+
   :root[data-design="slate"] .sl-infractions .infraction-card {
     margin: 0;
     padding: 16px 0;

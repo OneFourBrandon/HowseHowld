@@ -50,7 +50,7 @@ export function DrivewayView({
     <div
       className="sl-grid sl-areas sl-enter"
       // Your way out leads the left column over the board; exits and vehicles sit beside them.
-      style={columnsLayout({ left: [['main']], right: [['side']], split: 6 })}
+      style={columnsLayout({ left: [['main']], right: [['side']], split: 5 })}
     >
       <div className="sl-col" style={area('main')}>
       <Panel

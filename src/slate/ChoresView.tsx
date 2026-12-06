@@ -95,9 +95,8 @@ export function ChoresView({
   // On a desktop, your turn and up for grabs lead on the left beside what is coming up.
   // Routines go under whichever side has less, then the history runs the full width.
   // On a phone: your turn, coming up, up for grabs, the history, reviews, then routines.
-  const lead = Boolean(turn) || grabs > 0
-  const routinesLeft = lead && !(turn && grabs > 0)
-  const layout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['history'], ['infractions']], split: lead ? 5 : 7 })
+  const routinesLeft = !(turn && grabs > 0)
+  const layout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['history'], ['infractions']], split: 5 })
 
   const routines = (
           <Panel
