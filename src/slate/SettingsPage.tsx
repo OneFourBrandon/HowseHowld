@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   Ellipsis,
-  History,
   ImagePlus,
   KeyRound,
   LogOut,
@@ -30,6 +29,7 @@ import { switchDesign } from '../lib/switchDesign'
 import { formatDateTime } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { AskDialog } from './AskDialog'
+import { HistoryPanel } from './HistoryPanel'
 import { scrollMotion } from './motion'
 import { Chip, Empty, Face, Panel, Popover, Segmented, Switch } from './ui'
 import { useHouse } from './useHouse'
@@ -495,23 +495,7 @@ export function SettingsPage() {
 
         <Band id="settings-history">History</Band>
 
-        <Panel flush title="Recent changes" note="What was changed in the house, and by whom">
-          <div className="sl-rows pb-1.5">
-            {[...data.auditEvents].sort((left, right) => right.createdAt.localeCompare(left.createdAt)).map(event => {
-              const actor = data.members.find(member => member.id === event.actorMemberId)
-              return (
-                <div className="sl-row grid-cols-[minmax(0,1fr)_auto]" key={event.id}>
-                  <div className="min-w-0">
-                    <span className="sl-cell-main">{event.summary}</span>
-                    <span className="sl-cell-sub">{keepTime(formatDateTime(event.createdAt))}</span>
-                  </div>
-                  {actor && <Face member={actor} size={28} />}
-                </div>
-              )
-            })}
-          </div>
-          {!data.auditEvents.length && <Empty icon={<History size={22} strokeWidth={1.75} />} title="Nothing has been changed yet" />}
-        </Panel>
+        <HistoryPanel />
 
         {hasSupabaseConfig && (
           <Panel title="Sign out of this device" note={`Signed in as ${me.displayName}, ${isOwner ? 'admin of' : 'a member of'} ${data.household.name}.`}>

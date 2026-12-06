@@ -1,3 +1,4 @@
+import { type AuditExportRow, SNAPSHOT_AUDIT_LIMIT } from './history'
 import { currentPushSubscription } from './push'
 import { supabase } from './supabase'
 import { cents, initials } from './utils'
@@ -509,6 +510,43 @@ async function edgeFunctionErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The Edge Function request failed.'
 }
 
+/**
+ * Every audit row for the house, newest first. The snapshot keeps only the latest
+ * 100; this pages through the rest for the CSV download.
+ */
+export async function loadAllAuditEvents(householdId: UUID): Promise<AuditExportRow[]> {
+  const client = requireClient()
+  const rows: AuditExportRow[] = []
+  // Ask for 1,000 at a time and keep going until a page comes back empty, so a
+  // server row cap below 1,000 cannot end the download early.
+  for (let from = 0; ; ) {
+    const { data, error } = await client
+      .from('audit_events')
+      .select('id,actor_member_id,action,entity_type,entity_id,summary,before_data,after_data,created_at')
+      .eq('household_id', householdId)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, from + 999)
+    if (error) throw error
+    if (!data?.length) break
+    for (const row of data) {
+      rows.push({
+        id: row.id,
+        createdAt: row.created_at,
+        actorMemberId: row.actor_member_id ?? undefined,
+        action: row.action,
+        entityType: row.entity_type,
+        entityId: row.entity_id ?? undefined,
+        summary: row.summary,
+        before: row.before_data ?? undefined,
+        after: row.after_data ?? undefined,
+      })
+    }
+    from += data.length
+  }
+  return rows
+}
+
 export async function loadSnapshot(): Promise<AppSnapshot | null> {
   const client = requireClient()
   const { data: userData } = await client.auth.getUser()
@@ -546,7 +584,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
     client.from('vehicles').select('*').eq('household_id', householdId).eq('active', true),
     client.from('driveway_state').select('*, driveway_positions(*)').eq('household_id', householdId).single(),
     client.from('departure_occurrences').select('*, departure_rules(source,label,warning_minutes,schedule_item_id)').eq('household_id', householdId).gte('required_at', new Date().toISOString()),
-    client.from('audit_events').select('*').eq('household_id', householdId).order('created_at', { ascending: false }).limit(100),
+    client.from('audit_events').select('*').eq('household_id', householdId).order('created_at', { ascending: false }).limit(SNAPSHOT_AUDIT_LIMIT),
     client.from('push_subscriptions').select('id,endpoint,last_success_at').eq('household_id', householdId).eq('active', true),
     client.from('driveway_slots').select('*').eq('household_id', householdId).order('y').order('x'),
     client.from('chore_claims').select('*, chore_claim_votes(voter_member_id,choice)').eq('household_id', householdId).order('created_at', { ascending: false }),
