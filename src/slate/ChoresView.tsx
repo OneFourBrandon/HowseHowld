@@ -92,11 +92,10 @@ export function ChoresView({
 
   const deletingTask = data.tasks.find(task => task.id === deleting)
 
-  // On a desktop, your turn and up for grabs lead on the left beside what is coming up.
-  // Routines go under whichever side has less, then the history runs the full width.
+  // On a desktop your turn, what is coming up and up for grabs stack on the left; who did
+  // what and the routines take the wide column; reviews run the full width under them.
   // On a phone: your turn, coming up, up for grabs, the history, reviews, then routines.
-  const routinesLeft = !(turn && grabs > 0)
-  const layout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['history'], ['infractions']], split: 5 })
+  const layout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['infractions']], split: 5 })
 
   const routines = (
           <Panel
@@ -228,16 +227,6 @@ export function ChoresView({
           />
         )}
 
-        {grabs > 0 && (
-          <Panel className="sl-embed" style={area('grabs', 3)}>
-            <UpForGrabs now={now} />
-          </Panel>
-        )}
-
-          {routinesLeft && routines}
-        </div>
-
-        <div className="sl-col" style={area('right')}>
         <Panel
           ref={comingUp}
           id="coming-up"
@@ -274,9 +263,15 @@ export function ChoresView({
           )}
         </Panel>
 
-          {!routinesLeft && routines}
+        {grabs > 0 && (
+          <Panel className="sl-embed" style={area('grabs', 3)}>
+            <UpForGrabs now={now} />
+          </Panel>
+        )}
+
         </div>
 
+        <div className="sl-col" style={area('right')}>
         <Panel
           style={area('history', 4)}
           title="Who did what"
@@ -306,6 +301,9 @@ export function ChoresView({
             <li><i className="sl-key" style={{ background: 'var(--sl-brick-fill)' }} />Missed</li>
           </ul>
         </Panel>
+
+          {routines}
+        </div>
 
         <Panel className="sl-embed sl-infractions" style={area('infractions', 5)}>
           <InfractionsPanel now={now} onDispute={onDispute} />
@@ -429,7 +427,11 @@ function ComingUpRow({
       </span>
       <span className="min-w-0">
         <span className="sl-cell-main">{occurrence.taskTitle}</span>
-        <span className="sl-cell-sub"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', occurrence.area]} /></span>
+        {/* Whose turn sits beside the name, not across the row. */}
+        <span className="sl-cell-sub flex items-center gap-1.5">
+          {member && <Face member={member} size={18} />}
+          <span className="min-w-0"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', occurrence.area]} /></span>
+        </span>
       </span>
       <span className="sl-row-end">
         {inGrace && !mine && <Chip tone="brass">Grace period</Chip>}
@@ -446,7 +448,6 @@ function ComingUpRow({
               <DrawnCheck size={15} /> Mark done
             </button>
           ) : mine ? <Chip>{availability === 'expired' ? 'Expired' : 'Not yet'}</Chip> : null}
-        {member && <Face member={member} size={28} />}
       </span>
     </div>
   )

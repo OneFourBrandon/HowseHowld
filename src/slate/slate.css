@@ -3540,6 +3540,12 @@
   margin-inline: auto;
 }
 
+/* The board's tools sit on their own row under its title and note, so the note is never pressed against them. */
+:root[data-design="slate"] .sl-board section > div.mb-4.flex-wrap:first-child {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 /* A parked car's name is what you look for on the board, so it reads at row size. */
 :root[data-design="slate"] .sl-board [aria-label="Driveway grid"] strong.text-xs {
   font-size: var(--sl-fs-body);
