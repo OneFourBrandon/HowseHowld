@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useMemo, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 import {
   ArrowRightLeft,
   Building2,
@@ -17,6 +17,7 @@ import {
   Trash2,
   WalletMinimal,
   Wifi,
+  Ellipsis,
 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { ExpenseCategoryIcon } from '../components/ExpenseCategoryIcon'
@@ -36,9 +37,9 @@ import { DrawnCheck } from './finish'
 import { area, columnsLayout, fit } from './layout'
 import { settleSuggestion } from './settle'
 import { type Tone, balanceTone, standing, toneClass } from './tone'
-import { Chip, Empty, Face, Faces, Panel, Segmented, Tile } from './ui'
+import { Chip, Empty, Face, Faces, Panel, Popover, Segmented, Tile } from './ui'
 import { useHouse } from './useHouse'
-import { counterpartLine, listPeople } from './words'
+import { counterpartLine, listPeople, signedMoney } from './words'
 
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const monthName = new Intl.DateTimeFormat('en-CA', { month: 'long', timeZone: 'UTC' })
@@ -154,7 +155,9 @@ export function MoneyView({
   const compare = previous.totalCents > 0
     ? Array.from({ length: curve.days }, (_, index) => previous.cumulative[Math.min(index, previous.days - 1)])
     : undefined
-  const listed = category ? spending.entries.filter(entry => entry.category === category) : spending.entries
+  // Biggest first, so the list answers "where did it go" at a glance.
+  const listed = (category ? spending.entries.filter(entry => entry.category === category) : [...spending.entries])
+    .sort((left, right) => right.amountCents - left.amountCents)
   const dueDayByEntry = new Map(data.billPeriods.map(period => [
     `bill:${period.id}`,
     dateKeyInTimeZone(new Date(period.dueAt), data.household.timezone),
@@ -179,8 +182,9 @@ export function MoneyView({
 
   // On a desktop your balance and everyone's sit beside the activity and the penalty account;
   // the month's spending, bills and categories sit together underneath.
-  const pageLayout = columnsLayout({ left: [['balance'], ['balances']], right: [['activity'], ['penalty']], bottom: [['month']], split: 5 })
-  const monthLayout = columnsLayout({ top: [['head']], left: [['spend'], ['bills']], right: [['where']], split: 7 })
+  // On a phone: your balance, the activity, the month, then everyone's balances and the penalty account.
+  const pageLayout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['month']], split: 5 })
+  const monthLayout = columnsLayout({ top: [['head']], left: [['month-left']], right: [['month-right']], split: 7 })
 
   return (
     <>
@@ -228,8 +232,9 @@ export function MoneyView({
       )}
 
       <div className="sl-grid sl-areas sl-money sl-enter" style={pageLayout}>
+        <div className="sl-col" style={area('left')}>
         <Panel
-          style={area('balance')}
+          style={area('balance', 1)}
           tone={balanceTone(netCents)}
           eyebrowTitle
           title="Your balance"
@@ -288,349 +293,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          style={area('activity')}
-          flush
-          title="Activity"
-          tools={(
-            <Segmented
-              label="Filter activity"
-              value={activityFilter}
-              onChange={setActivityFilter}
-              options={[{ value: 'all', label: 'All' }, { value: 'expense', label: 'Purchases' }, { value: 'settlement', label: 'Payments' }]}
-            />
-          )}
-        >
-          <div className="pb-1.5">
-            {visibleActivities.map((activity, index) => {
-              const earlier = visibleActivities[index - 1]
-              const showDate = !earlier || new Date(earlier.date).toDateString() !== new Date(activity.date).toDateString()
-              const dateBand = showDate && <h3 className={cn('sl-subhead', index > 0 && 'border-t border-(--sl-line)')}>{dayLabel.format(new Date(activity.date))}</h3>
-
-              if (activity.kind === 'expense') {
-                const expense = activity.item
-                const breakdown = expenseBreakdown(expense, data.members, me.id)
-                const payers = expense.payers.map(payer => memberById(payer.memberId)?.displayName).filter(Boolean)
-                const canDelete = !expense.reversed && (expense.createdBy === me.id || isOwner)
-                const open = () => setDetailId(expense.id)
-                return (
-                  <div key={`expense-${expense.id}`}>
-                    {dateBand}
-                    <div
-                      // On the narrowest phones the receipt and delete buttons sit under the amount, so the title keeps its width.
-                      className={cn('sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 max-[419px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[419px]:gap-y-1', expense.reversed && 'opacity-50')}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`View breakdown for ${expense.title}`}
-                      onClick={open}
-                      onKeyDown={event => {
-                        if (event.target !== event.currentTarget) return
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          open()
-                        }
-                      }}
-                    >
-                      <ExpenseCategoryIcon category={expense.category} className="size-9! rounded-[11px]! [&_svg]:size-[18px]!" />
-                      <div className="min-w-0">
-                        <span className="sl-cell-main">{expense.title}{expense.reversed && ' (deleted)'}</span>
-                        <span className="sl-cell-sub">
-                          {payers.join(' and ')} paid · {getExpenseCategory(expense.category).label.toLowerCase()}
-                        </span>
-                      </div>
-                      <div className="sl-row-figure">
-                        <span className="sl-num text-(length:--sl-fs-row) font-[600]">{formatMoney(expense.amountCents)}</span>
-                        <span className="sl-cell-sub sl-num mt-0.5">yours {formatMoney(breakdown.mine?.owedCents ?? 0)}</span>
-                      </div>
-                      <div className={cn('flex items-center max-[419px]:col-start-3 max-[419px]:-mr-2 max-[419px]:justify-self-end', (expense.receiptPath || canDelete) ? 'ml-1' : 'hidden')}>
-                        {expense.receiptPath && (
-                          <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" onClick={event => { event.stopPropagation(); void openReceipt(expense.receiptPath!) }} aria-label={`Open receipt for ${expense.title}`}>
-                            <Camera size={17} strokeWidth={1.75} />
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" onClick={event => { event.stopPropagation(); setAsk({ type: 'delete-expense', expense }) }} aria-label={`Delete charge ${expense.title}`}>
-                            <Trash2 size={17} strokeWidth={1.75} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              }
-
-              const settlement = activity.item
-              const from = memberById(settlement.fromMemberId)
-              const to = memberById(settlement.toMemberId)
-              const awaitingMe = settlement.toMemberId === me.id && settlement.status === 'pending'
-              const working = busy === `settlement:${settlement.id}`
-              const canDelete = settlement.fromMemberId === me.id || isOwner
-              const label = `${from?.displayName ?? 'A roommate'} paid ${to?.id === me.id ? 'you' : to?.displayName ?? 'a roommate'} ${formatMoney(settlement.amountCents)}`
-              return (
-                <div key={`settlement-${settlement.id}`}>
-                  {dateBand}
-                  <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3">
-                    <Tile tone="steel"><ArrowRightLeft size={18} strokeWidth={1.75} /></Tile>
-                    <div className="min-w-0">
-                      <span className="sl-cell-main">
-                        {settlement.toMemberId === me.id ? `Payment from ${from?.displayName}` : `Payment to ${to?.displayName}`}
-                      </span>
-                      <span className="sl-cell-sub">{settlement.note || 'Direct payment'}</span>
-                    </div>
-                    <div className="sl-row-figure gap-1">
-                      <span className="sl-num text-(length:--sl-fs-row) font-[600]">{formatMoney(settlement.amountCents)}</span>
-                      {!awaitingMe && (
-                        <Chip tone={settlement.status === 'confirmed' ? 'moss' : settlement.status === 'rejected' ? 'brick' : 'brass'}>
-                          {settlement.status === 'confirmed' ? 'Confirmed' : settlement.status === 'rejected' ? 'Rejected' : 'Awaiting'}
-                        </Chip>
-                      )}
-                    </div>
-                    <div className={cn('flex items-center', canDelete ? 'ml-1' : 'hidden')}>
-                      {canDelete && (
-                        <button
-                          type="button"
-                          className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet"
-                          disabled={busy === `settlement:delete:${settlement.id}`}
-                          aria-label={`Delete payment from ${from?.displayName} to ${to?.displayName}`}
-                          onClick={() => setAsk({ type: 'delete-settlement', settlement, label })}
-                        >
-                          <Trash2 size={17} strokeWidth={1.75} />
-                        </button>
-                      )}
-                    </div>
-                    {awaitingMe && (
-                      <div className="col-start-2 col-end-[-1] flex flex-wrap items-center gap-2">
-                        <button type="button" className="sl-btn sl-btn-act-soft sl-btn-sm" disabled={working} onClick={() => void confirmSettlement(settlement.id, true).catch(() => {})}>
-                          <DrawnCheck size={15} /> Confirm
-                        </button>
-                        <button type="button" className="sl-btn sl-btn-ghost sl-btn-sm" disabled={working} onClick={() => void confirmSettlement(settlement.id, false).catch(() => {})}>
-                          Reject
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          {!activities.length && (
-            <Empty icon={<WalletMinimal size={22} strokeWidth={1.75} />} title="No activity yet">
-              Add a purchase above and it is split and tracked from here.
-            </Empty>
-          )}
-          {activities.length > 8 && (
-            <div className="border-t border-(--sl-line) px-(--sl-pad) py-3">
-              <button type="button" className="sl-link" aria-expanded={showAllActivity} onClick={() => setShowAllActivity(shown => !shown)}>
-                {showAllActivity ? 'Show fewer' : `Show all ${activities.length}`}
-              </button>
-            </div>
-          )}
-        </Panel>
-
-        {/* Everything for one month, under the switch that picks it. */}
-        <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month'), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
-          <div className="sl-month-switch" style={area('head')}>
-            <div className="min-w-0">
-              <p className="sl-eyebrow">Spending and bills for</p>
-              <p className="sl-month-switch-label" id={monthHeadingId} aria-live="polite">{monthTitle.format(monthDate(selectedMonth))}</p>
-            </div>
-            <div className="sl-month-switch-tools">
-              {selectedMonth !== deviceMonth && (
-                <button type="button" className="sl-link" onClick={() => onMonthChange(deviceMonth)}>This month</button>
-              )}
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, -1))} aria-label="Previous month">
-                <ChevronLeft size={19} strokeWidth={1.75} />
-              </button>
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, 1))} aria-label="Next month">
-                <ChevronRight size={19} strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-
-        <Panel
-          className="scroll-mt-20"
-          style={area('bills')}
-          flush
-          id="bills"
-          title="Rent and utilities"
-          note="Settled with direct payments"
-          tools={data.bills.length ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onAddBill}><Plus size={15} strokeWidth={2} /> Add bill</button> : undefined}
-        >
-          <div className="sl-rows pb-1.5">
-            {data.bills.map(bill => {
-              const period = selectedPeriods.find(item => item.billId === bill.id)
-              const amount = period?.amountCents
-              const pending = amount == null
-              const breakdown = billBreakdown(bill, period, data.members, me.id)
-              const payeeId = period?.payeeMemberId ?? bill.payeeMemberId
-              const payee = memberById(payeeId)
-              const expanded = expandedBillId === bill.id
-              const toggle = () => setExpandedBillId(expanded ? null : bill.id)
-              const myShare = payeeId === me.id ? 0 : breakdown.mine?.owedCents
-              return (
-                <div key={bill.id}>
-                  <div
-                    // On the narrowest phones the edit and open controls sit under the amount, so the name keeps its width.
-                    className="sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 max-[419px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[419px]:gap-y-1"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View payment breakdown for ${bill.name}`}
-                    aria-expanded={expanded}
-                    onClick={event => {
-                      if ((event.target as HTMLElement).closest('button')) return
-                      toggle()
-                    }}
-                    onKeyDown={event => {
-                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                        event.preventDefault()
-                        toggle()
-                      }
-                    }}
-                  >
-                    <Tile tone={bill.category === 'rent' ? 'brass' : 'steel'}><BillIcon category={bill.category} /></Tile>
-                    <div className="min-w-0">
-                      <span className="sl-cell-main">{bill.name}</span>
-                      <span className="sl-cell-sub">
-                        Due {period ? shortDay.format(new Date(period.dueAt)) : `day ${bill.dueDay}`}, owed to {payeeId === me.id ? 'you' : payee?.displayName ?? 'the bill payer'}
-                      </span>
-                    </div>
-                    <div className="sl-row-figure">
-                      <span className={cn('sl-num text-(length:--sl-fs-row) font-[600]', pending && 'text-(--sl-muted)')}>
-                        {pending ? (bill.requiresMonthlyPrice || period ? 'Pending' : 'No price') : formatMoney(amount)}
-                      </span>
-                      {!pending && myShare != null && (
-                        <span className="sl-cell-sub sl-num mt-0.5">{payeeId === me.id ? 'You collect it' : `Yours ${formatMoney(myShare)}`}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1 max-[419px]:col-start-3 max-[419px]:-mr-1 max-[419px]:justify-self-end">
-                      {isOwner && (
-                        <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" aria-label={`Edit ${bill.name}`} onClick={() => onEditBill(bill.id)}>
-                          <Pencil size={16} strokeWidth={1.75} />
-                        </button>
-                      )}
-                      <ChevronDown size={18} strokeWidth={1.75} className={cn('text-(--sl-muted) transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
-                    </div>
-                  </div>
-                  {expanded && (
-                    <div className="px-(--sl-pad) pb-3">
-                      <div className="sl-well grid px-4 py-3" aria-label={`${bill.name} payment breakdown`}>
-                        <p className="sl-meta pb-2.5 leading-normal">
-                          {pending
-                            ? 'The price for this month has not been entered yet.'
-                            : `Record a direct payment to ${payeeId === me.id ? 'yourself' : payee?.displayName ?? 'the bill payer'} with Settle up. Confirmed payments lower your balance.`}
-                        </p>
-                        {breakdown.shares.map(share => (
-                          <div className="flex min-h-12 items-center gap-2.5 border-t border-(--sl-line)" key={share.member.id}>
-                            <Face member={share.member} size={28} />
-                            <span className="min-w-0 flex-1">
-                              <span className="sl-cell-main font-[500]!">{share.member.displayName}</span>
-                              <span className="sl-cell-sub mt-0!">{share.member.id === payeeId ? 'Pays the bill' : 'Owes their share'}</span>
-                            </span>
-                            <span className="sl-num text-right font-[600]">
-                              {pending ? 'Pending' : formatMoney(share.member.id === payeeId ? 0 : share.owedCents)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          {!data.bills.length && (
-            <Empty
-              icon={<Receipt size={22} strokeWidth={1.75} />}
-              tone="brass"
-              title="No monthly bills yet"
-              action={<button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onAddBill}><Plus size={15} strokeWidth={2} /> Add bill</button>}
-            >
-              Add rent or a utility and each roommate’s share is worked out every month.
-            </Empty>
-          )}
-        </Panel>
-
-        <Panel
-          style={area('spend')}
-          title={`Spending in ${monthName.format(monthDate(selectedMonth))}`}
-          note="Shared purchases and bills, as a running total"
-        >
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="sl-fig">{formatMoney(curve.totalCents)}</span>
-            {previous.totalCents > 0 && (
-              <span className="sl-meta">{formatMoney(previous.totalCents)} in {monthName.format(monthDate(previous.month))}</span>
-            )}
-          </p>
-          {curve.totalCents > 0 ? (
-            <>
-              <AreaChart
-                className="mt-5"
-                label={`Running total of spending in ${monthTitle.format(monthDate(selectedMonth))}, ${formatMoney(curve.totalCents)} in all`}
-                values={curve.cumulative}
-                through={curve.through}
-                compare={compare}
-                formatY={value => compactMoney.format(value / 100)}
-                xLabels={[1, 8, 15, 22, curve.days].map(day => ({ at: day - 1, label: String(day) }))}
-              />
-              <ul className="sl-legend mt-4" aria-hidden="true">
-                <li><i className="sl-key" style={{ background: 'var(--sl-moss)' }} />So far</li>
-                {curve.through < curve.days && <li className="sl-tone-moss"><i className="sl-key-line" />Bills still to come</li>}
-                {compare && <li><i className="sl-key-dots" />{monthName.format(monthDate(previous.month))}</li>}
-              </ul>
-            </>
-          ) : (
-            <Empty icon={<Receipt size={22} strokeWidth={1.75} />} title={selectedMonth > currentMonth ? 'Nothing is scheduled for this month yet' : 'Nothing spent this month'}>
-              Purchases and bills with a price show up here.
-            </Empty>
-          )}
-        </Panel>
-
-        <Panel
-          style={area('where')}
-          title="Where it went"
-          note={category ? 'Showing one category. Tap it again to clear.' : 'Tap a category to see what is in it'}
-        >
-          <div className="sl-cats" role="group" aria-label="Spending categories">
-            {spending.categories.map(item => (
-              <button
-                type="button"
-                key={item.category}
-                className={cn('sl-cat', toneClass(categoryTone(item.category)))}
-                data-dim={(category && category !== item.category) || undefined}
-                aria-pressed={category === item.category}
-                onClick={() => setCategory(category === item.category ? null : item.category)}
-              >
-                <span className="sl-cat-label">{item.label}<span>{Math.round(item.share * 100)}%</span></span>
-                <span className="sl-cat-amount">{formatMoney(item.amountCents)}</span>
-                <span className="sl-cat-track" aria-hidden="true">
-                  <i style={{ '--value': `${item.share * 100}%` } as CSSProperties} />
-                </span>
-              </button>
-            ))}
-          </div>
-          {!spending.categories.length && <Empty title="No spending to break down" />}
-          {listed.length > 0 && (
-            <ul className="mt-3 border-t border-(--sl-line)" aria-live="polite">
-              {listed.slice(0, 6).map(entry => (
-                <li key={entry.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-(--sl-line) py-2.5">
-                  <span className="min-w-0">
-                    <span className="sl-cell-main font-[500]!">{entry.title}</span>
-                    <span className="sl-cell-sub">
-                      {dueDayByEntry.has(entry.id) ? 'Bill, due ' : ''}
-                      {shortDay.format(new Date(`${dueDayByEntry.get(entry.id) ?? entry.date}T12:00:00`))}
-                    </span>
-                  </span>
-                  <span className="sl-num sl-strong">{formatMoney(entry.amountCents)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
-          <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
-        </Panel>
-        </div>
-
-        <Panel
-          style={area('balances')}
+          style={area('balances', 4)}
           flush
           title="Balances"
           note="Tap a roommate to see how it adds up"
@@ -682,7 +345,7 @@ export function MoneyView({
                           aria-hidden="true"
                         ><i /></span>
                         <span className={cn('text-(length:--sl-fs-row) font-[600] whitespace-nowrap', net < 0 ? 'text-(--sl-brick)' : net > 0 ? 'text-(--sl-moss)' : 'text-(--sl-muted)')}>
-                          {net === 0 ? 'Settled' : formatMoney(net, true)}
+                          {net === 0 ? 'Settled' : signedMoney(net)}
                         </span>
                       </span>
                     </td>
@@ -693,8 +356,164 @@ export function MoneyView({
           </table>
         </Panel>
 
+        </div>
+
+        <div className="sl-col" style={area('right')}>
         <Panel
-          style={area('penalty')}
+          style={area('activity', 2)}
+          flush
+          title="Activity"
+          tools={(
+            <Segmented
+              label="Filter activity"
+              value={activityFilter}
+              onChange={setActivityFilter}
+              options={[{ value: 'all', label: 'All' }, { value: 'expense', label: 'Purchases' }, { value: 'settlement', label: 'Payments' }]}
+            />
+          )}
+        >
+          <div className="pb-1.5">
+            {visibleActivities.map((activity, index) => {
+              const earlier = visibleActivities[index - 1]
+              const showDate = !earlier || new Date(earlier.date).toDateString() !== new Date(activity.date).toDateString()
+              const dateBand = showDate && <h3 className={cn('sl-subhead', index > 0 && 'border-t border-(--sl-line)')}>{dayLabel.format(new Date(activity.date))}</h3>
+
+              if (activity.kind === 'expense') {
+                const expense = activity.item
+                const breakdown = expenseBreakdown(expense, data.members, me.id)
+                const payers = expense.payers.map(payer => memberById(payer.memberId)?.displayName).filter(Boolean)
+                const canDelete = !expense.reversed && (expense.createdBy === me.id || isOwner)
+                const open = () => setDetailId(expense.id)
+                return (
+                  <div key={`expense-${expense.id}`}>
+                    {dateBand}
+                    <div
+                      // Phones drop the category tile so the title keeps its width beside the amount.
+                      className={cn('sl-row grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]', expense.reversed && 'opacity-50')}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View breakdown for ${expense.title}`}
+                      onClick={open}
+                      onKeyDown={event => {
+                        if (event.target !== event.currentTarget) return
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          open()
+                        }
+                      }}
+                    >
+                      <ExpenseCategoryIcon category={expense.category} className="size-9! rounded-[11px]! max-sm:hidden! [&_svg]:size-[18px]!" />
+                      <div className="min-w-0">
+                        <span className="sl-cell-main">{expense.title}{expense.reversed && ' (deleted)'}</span>
+                        <span className="sl-cell-sub">
+                          {payers.join(' and ')} paid · {getExpenseCategory(expense.category).label.toLowerCase()}
+                        </span>
+                      </div>
+                      <div className="sl-row-figure">
+                        <span className="sl-num text-(length:--sl-fs-row) font-[600]">{formatMoney(expense.amountCents)}</span>
+                        <span className="sl-cell-sub sl-num mt-0.5">yours {formatMoney(breakdown.mine?.owedCents ?? 0)}</span>
+                      </div>
+                      <div className="sl-row-tools">
+                        {(expense.receiptPath || canDelete) && (
+                          <RowMenu label={expense.title}>
+                            {close => (
+                              <>
+                                {expense.receiptPath && (
+                                  <button type="button" role="menuitem" className="sl-pop-item" aria-label={`Open receipt for ${expense.title}`} onClick={() => { close(); void openReceipt(expense.receiptPath!) }}>
+                                    <Camera size={17} strokeWidth={1.75} /> Open receipt
+                                  </button>
+                                )}
+                                {canDelete && (
+                                  <button type="button" role="menuitem" className="sl-pop-item" data-danger aria-label={`Delete charge ${expense.title}`} onClick={() => { close(); setAsk({ type: 'delete-expense', expense }) }}>
+                                    <Trash2 size={17} strokeWidth={1.75} /> Delete charge
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </RowMenu>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
+
+              const settlement = activity.item
+              const from = memberById(settlement.fromMemberId)
+              const to = memberById(settlement.toMemberId)
+              const awaitingMe = settlement.toMemberId === me.id && settlement.status === 'pending'
+              const working = busy === `settlement:${settlement.id}`
+              const canDelete = settlement.fromMemberId === me.id || isOwner
+              const label = `${from?.displayName ?? 'A roommate'} paid ${to?.id === me.id ? 'you' : to?.displayName ?? 'a roommate'} ${formatMoney(settlement.amountCents)}`
+              return (
+                <div key={`settlement-${settlement.id}`}>
+                  {dateBand}
+                  <div className="sl-row grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+                    <Tile tone="steel" className="max-sm:hidden"><ArrowRightLeft size={18} strokeWidth={1.75} /></Tile>
+                    <div className="min-w-0">
+                      <span className="sl-cell-main">
+                        {settlement.toMemberId === me.id ? `Payment from ${from?.displayName}` : `Payment to ${to?.displayName}`}
+                      </span>
+                      <span className="sl-cell-sub">{settlement.note || 'Direct payment'}</span>
+                    </div>
+                    <div className="sl-row-figure gap-1">
+                      <span className="sl-num text-(length:--sl-fs-row) font-[600]">{formatMoney(settlement.amountCents)}</span>
+                      {!awaitingMe && (
+                        <Chip tone={settlement.status === 'confirmed' ? 'moss' : settlement.status === 'rejected' ? 'brick' : 'brass'}>
+                          {settlement.status === 'confirmed' ? 'Confirmed' : settlement.status === 'rejected' ? 'Rejected' : 'Awaiting'}
+                        </Chip>
+                      )}
+                    </div>
+                    <div className="sl-row-tools">
+                      {canDelete && (
+                        <RowMenu label={settlement.toMemberId === me.id ? `payment from ${from?.displayName}` : `payment to ${to?.displayName}`}>
+                          {close => (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="sl-pop-item"
+                              data-danger
+                              disabled={busy === `settlement:delete:${settlement.id}`}
+                              aria-label={`Delete payment from ${from?.displayName} to ${to?.displayName}`}
+                              onClick={() => { close(); setAsk({ type: 'delete-settlement', settlement, label }) }}
+                            >
+                              <Trash2 size={17} strokeWidth={1.75} /> Delete payment
+                            </button>
+                          )}
+                        </RowMenu>
+                      )}
+                    </div>
+                    {awaitingMe && (
+                      <div className="col-start-1 col-end-[-1] flex flex-wrap items-center gap-2 sm:col-start-2">
+                        <button type="button" className="sl-btn sl-btn-act-soft sl-btn-sm" disabled={working} onClick={() => void confirmSettlement(settlement.id, true).catch(() => {})}>
+                          <DrawnCheck size={15} /> Confirm
+                        </button>
+                        <button type="button" className="sl-btn sl-btn-ghost sl-btn-sm" disabled={working} onClick={() => void confirmSettlement(settlement.id, false).catch(() => {})}>
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {!activities.length && (
+            <Empty icon={<WalletMinimal size={22} strokeWidth={1.75} />} title="No activity yet">
+              Add a purchase above and it is split and tracked from here.
+            </Empty>
+          )}
+          {activities.length > 8 && (
+            <div className="border-t border-(--sl-line) px-(--sl-pad) py-3">
+              <button type="button" className="sl-link" aria-expanded={showAllActivity} onClick={() => setShowAllActivity(shown => !shown)}>
+                {showAllActivity ? 'Show fewer' : `Show all ${activities.length}`}
+              </button>
+            </div>
+          )}
+        </Panel>
+
+        <Panel
+          style={area('penalty', 5)}
           flush
           title="Penalty account"
           note="Fines from missed chores, kept apart from purchases"
@@ -738,7 +557,245 @@ export function MoneyView({
             </div>
           )}
         </Panel>
+        </div>
+
+        {/* Everything for one month, under the switch that picks it. */}
+        <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month', 3), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
+          <div className="sl-month-switch" style={area('head')}>
+            <div className="min-w-0">
+              <p className="sl-eyebrow">Spending and bills for</p>
+              <p className="sl-month-switch-label" id={monthHeadingId} aria-live="polite">{monthTitle.format(monthDate(selectedMonth))}</p>
+            </div>
+            <div className="sl-month-switch-tools">
+              {selectedMonth !== deviceMonth && (
+                <button type="button" className="sl-link" onClick={() => onMonthChange(deviceMonth)}>This month</button>
+              )}
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, -1))} aria-label="Previous month">
+                <ChevronLeft size={19} strokeWidth={1.75} />
+              </button>
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => onMonthChange(shiftMonth(selectedMonth, 1))} aria-label="Next month">
+                <ChevronRight size={19} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+
+          <div className="sl-col" style={area('month-left')}>
+        <Panel
+          style={area('spend', 2)}
+          title={`Spending in ${monthName.format(monthDate(selectedMonth))}`}
+          note="Shared purchases and bills, as a running total"
+        >
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="sl-fig">{formatMoney(curve.totalCents)}</span>
+            {previous.totalCents > 0 && (
+              <span className="sl-meta">{formatMoney(previous.totalCents)} in {monthName.format(monthDate(previous.month))}</span>
+            )}
+          </p>
+          {curve.totalCents > 0 ? (
+            <>
+              <AreaChart
+                className="mt-5"
+                label={`Running total of spending in ${monthTitle.format(monthDate(selectedMonth))}, ${formatMoney(curve.totalCents)} in all`}
+                values={curve.cumulative}
+                through={curve.through}
+                compare={compare}
+                formatY={value => compactMoney.format(value / 100)}
+                xLabels={[1, 8, 15, 22, curve.days].map(day => ({ at: day - 1, label: String(day) }))}
+              />
+              <ul className="sl-legend mt-4" aria-hidden="true">
+                <li><i className="sl-key" style={{ background: 'var(--sl-moss)' }} />So far</li>
+                {curve.through < curve.days && <li className="sl-tone-moss"><i className="sl-key-line" />Bills still to come</li>}
+                {compare && <li><i className="sl-key-dots" />{monthName.format(monthDate(previous.month))}</li>}
+              </ul>
+            </>
+          ) : (
+            <Empty icon={<Receipt size={22} strokeWidth={1.75} />} title={selectedMonth > currentMonth ? 'Nothing is scheduled for this month yet' : 'Nothing spent this month'}>
+              Purchases and bills with a price show up here.
+            </Empty>
+          )}
+        </Panel>
+
+        <Panel
+          className="scroll-mt-20"
+          style={area('bills', 1)}
+          flush
+          id="bills"
+          title="Rent and utilities"
+          note="Settled with direct payments"
+          tools={data.bills.length ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onAddBill}><Plus size={15} strokeWidth={2} /> Add bill</button> : undefined}
+        >
+          <div className="sl-rows pb-1.5">
+            {data.bills.map(bill => {
+              const period = selectedPeriods.find(item => item.billId === bill.id)
+              const amount = period?.amountCents
+              const pending = amount == null
+              const breakdown = billBreakdown(bill, period, data.members, me.id)
+              const payeeId = period?.payeeMemberId ?? bill.payeeMemberId
+              const payee = memberById(payeeId)
+              const expanded = expandedBillId === bill.id
+              const toggle = () => setExpandedBillId(expanded ? null : bill.id)
+              const myShare = payeeId === me.id ? 0 : breakdown.mine?.owedCents
+              return (
+                <div key={bill.id}>
+                  <div
+                    className="sl-row grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`View payment breakdown for ${bill.name}`}
+                    aria-expanded={expanded}
+                    onClick={event => {
+                      if ((event.target as HTMLElement).closest('button')) return
+                      toggle()
+                    }}
+                    onKeyDown={event => {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault()
+                        toggle()
+                      }
+                    }}
+                  >
+                    <Tile tone={bill.category === 'rent' ? 'brass' : 'steel'}><BillIcon category={bill.category} /></Tile>
+                    <div className="min-w-0">
+                      <span className="sl-cell-main">{bill.name}</span>
+                      <span className="sl-cell-sub">
+                        Due {period ? shortDay.format(new Date(period.dueAt)) : `day ${bill.dueDay}`}, owed to {payeeId === me.id ? 'you' : payee?.displayName ?? 'the bill payer'}
+                      </span>
+                    </div>
+                    <div className="sl-row-figure">
+                      <span className={cn('sl-num text-(length:--sl-fs-row) font-[600]', pending && 'text-(--sl-muted)')}>
+                        {pending ? (bill.requiresMonthlyPrice || period ? 'Pending' : 'No price') : formatMoney(amount)}
+                      </span>
+                      {/* "Owed to you" is already in the detail, so only a share needs saying. */}
+                      {!pending && myShare != null && payeeId !== me.id && (
+                        <span className="sl-cell-sub sl-num mt-0.5">Yours {formatMoney(myShare)}</span>
+                      )}
+                    </div>
+                    <div className="-mr-1 flex items-center gap-1">
+                      {isOwner && (
+                        <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" aria-label={`Edit ${bill.name}`} onClick={() => onEditBill(bill.id)}>
+                          <Pencil size={16} strokeWidth={1.75} />
+                        </button>
+                      )}
+                      {/* The whole row opens it; on a phone the chevron would only crowd the name. */}
+                      <ChevronDown size={18} strokeWidth={1.75} className={cn('text-(--sl-muted) transition-transform max-sm:hidden', expanded && 'rotate-180')} aria-hidden="true" />
+                    </div>
+                  </div>
+                  {expanded && (
+                    <div className="px-(--sl-pad) pb-3">
+                      <div className="sl-well grid px-4 py-3" aria-label={`${bill.name} payment breakdown`}>
+                        <p className="sl-meta pb-2.5 leading-normal">
+                          {pending
+                            ? 'The price for this month has not been entered yet.'
+                            : `Record a direct payment to ${payeeId === me.id ? 'yourself' : payee?.displayName ?? 'the bill payer'} with Settle up. Confirmed payments lower your balance.`}
+                        </p>
+                        {breakdown.shares.map(share => (
+                          <div className="flex min-h-12 items-center gap-2.5 border-t border-(--sl-line)" key={share.member.id}>
+                            <Face member={share.member} size={28} />
+                            <span className="min-w-0 flex-1">
+                              <span className="sl-cell-main font-[500]!">{share.member.displayName}</span>
+                              <span className="sl-cell-sub mt-0!">{share.member.id === payeeId ? 'Pays the bill' : 'Owes their share'}</span>
+                            </span>
+                            <span className="sl-num text-right font-[600]">
+                              {pending ? 'Pending' : formatMoney(share.member.id === payeeId ? 0 : share.owedCents)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {!data.bills.length && (
+            <Empty
+              icon={<Receipt size={22} strokeWidth={1.75} />}
+              tone="brass"
+              title="No monthly bills yet"
+              action={<button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onAddBill}><Plus size={15} strokeWidth={2} /> Add bill</button>}
+            >
+              Add rent or a utility and each roommate’s share is worked out every month.
+            </Empty>
+          )}
+        </Panel>
+
+          </div>
+
+          <div className="sl-col" style={area('month-right')}>
+        <Panel
+          style={area('where', 3)}
+          title="Where it went"
+          note={category ? 'Showing one category. Tap it again to clear.' : 'Tap a category to see what is in it'}
+        >
+          <div className="sl-cats" role="group" aria-label="Spending categories">
+            {spending.categories.map(item => (
+              <button
+                type="button"
+                key={item.category}
+                className={cn('sl-cat', toneClass(categoryTone(item.category)))}
+                data-dim={(category && category !== item.category) || undefined}
+                aria-pressed={category === item.category}
+                onClick={() => setCategory(category === item.category ? null : item.category)}
+              >
+                <span className="sl-cat-label">{item.label}<span>{Math.round(item.share * 100)}%</span></span>
+                <span className="sl-cat-amount">{formatMoney(item.amountCents)}</span>
+                <span className="sl-cat-track" aria-hidden="true">
+                  <i style={{ '--value': `${item.share * 100}%` } as CSSProperties} />
+                </span>
+              </button>
+            ))}
+          </div>
+          {!spending.categories.length && <Empty title="No spending to break down" />}
+          {listed.length > 0 && (
+            <h3 className="sl-subhead mt-4 px-0!">{category ? 'In this category' : 'Largest this month'}</h3>
+          )}
+          {listed.length > 0 && (
+            <ul className="border-t border-(--sl-line)" aria-live="polite">
+              {listed.slice(0, 6).map(entry => (
+                <li key={entry.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-(--sl-line) py-2.5">
+                  <span className="min-w-0">
+                    <span className="sl-cell-main font-[500]!">{entry.title}</span>
+                    <span className="sl-cell-sub">
+                      {dueDayByEntry.has(entry.id) ? 'Bill, due ' : ''}
+                      {shortDay.format(new Date(`${dueDayByEntry.get(entry.id) ?? entry.date}T12:00:00`))}
+                    </span>
+                  </span>
+                  <span className="sl-num sl-strong">{formatMoney(entry.amountCents)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
+          <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
+        </Panel>
+          </div>
+
+        </div>
+
       </div>
     </>
+  )
+}
+
+/** A row's less common actions, such as its receipt or deleting it, behind one button. */
+function RowMenu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
+  return (
+    <Popover
+      trigger={({ open, toggle }) => (
+        <button
+          type="button"
+          className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label={`More for ${label}`}
+          onClick={event => { event.stopPropagation(); toggle() }}
+          onKeyDown={event => event.stopPropagation()}
+        >
+          <Ellipsis size={18} strokeWidth={1.75} />
+        </button>
+      )}
+    >
+      {close => <div role="menu" aria-label={`More for ${label}`} onClick={event => event.stopPropagation()}>{children(close)}</div>}
+    </Popover>
   )
 }

@@ -258,7 +258,7 @@ describe('the slate design', () => {
     const balances = await screen.findByRole('region', { name: 'Balances' })
     const row = within(balances).getByRole('row', { name: /Maya/ })
     expect(within(row).getAllByRole('cell').length).toBeGreaterThan(1)
-    expect(within(row).getByText('-$828.34')).toBeInTheDocument()
+    expect(within(row).getByText('−$828.34')).toBeInTheDocument()
 
     await user.click(within(row).getByRole('button', { name: 'View balance for Maya' }))
     expect(screen.getByRole('dialog', { name: 'Maya\'s balance' })).toBeInTheDocument()
@@ -268,7 +268,8 @@ describe('the slate design', () => {
     const user = userEvent.setup()
     renderInHouse('/money', <MoneyPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete charge Kitchen spices' }))
+    await user.click(await screen.findByRole('button', { name: 'More for Kitchen spices' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete charge Kitchen spices' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Kitchen spices?' })
     const confirm = within(dialog).getByRole('button', { name: 'Delete charge' })
     expect(confirm).toBeDisabled()
@@ -280,7 +281,8 @@ describe('the slate design', () => {
   it('opens the overview with one sentence about the house', () => {
     renderInHouse('/', <OverviewPage />)
     expect(document.querySelector('.sl-lede')?.textContent).toMatch(
-      /^Good (morning|afternoon|evening), Brandon\. You have 1 chore (today|tonight), 3 votes to cast and a payment to confirm, and the house owes you \$2,485\.$/,
+      // The balance has its own card beside the sentence, so the sentence leaves it out.
+      /^Good (morning|afternoon|evening), Brandon\. You have 1 chore (today|tonight), 3 votes to cast and a payment to confirm\.$/,
     )
   })
 
@@ -325,9 +327,9 @@ describe('the slate design', () => {
 
     const turn = await screen.findByRole('region', { name: 'Your turn: Stove & counters' })
     expect(within(turn).getByRole('heading', { name: 'Stove & counters' })).toBeInTheDocument()
-    // The same chore in the list says it is your turn rather than offering a second button.
+    // The list under it carries on from the card rather than repeating the chore.
     expect(screen.getAllByRole('button', { name: 'Mark done: Stove & counters' })).toHaveLength(1)
-    expect(within(screen.getByRole('region', { name: 'Coming up' })).getByText('Your turn')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Coming up' })).queryByText('Stove & counters')).not.toBeInTheDocument()
 
     await user.click(within(turn).getByRole('button', { name: 'Mark done: Stove & counters' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Task checked off')

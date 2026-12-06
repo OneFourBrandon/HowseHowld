@@ -2,6 +2,26 @@ import { createContext, useContext, useMemo } from 'react'
 import { attentionCounts, attentionItems, moneyByMember, todayKey } from '../lib/insights'
 import { useAppData } from '../state/AppDataContext'
 import { useNow } from './hooks'
+import type { Member } from '../types'
+
+/**
+ * What each roommate's avatar shows when they have no photo. One letter reads
+ * as a monogram; two letters from a single name ("No", "Ma") read as words.
+ * Roommates who share a first letter get their first two letters instead.
+ */
+export function monograms(members: Array<Pick<Member, 'id' | 'displayName' | 'initials'>>) {
+  const first = (member: Pick<Member, 'displayName' | 'initials'>) =>
+    (member.displayName.trim()[0] ?? member.initials[0] ?? '?').toUpperCase()
+  const counts = new Map<string, number>()
+  for (const member of members) counts.set(first(member), (counts.get(first(member)) ?? 0) + 1)
+  return new Map(members.map(member => {
+    const letter = first(member)
+    if ((counts.get(letter) ?? 0) < 2) return [member.id, letter]
+    const words = member.displayName.trim().split(/\s+/)
+    const two = words.length > 1 ? `${letter}${words[words.length - 1][0]?.toUpperCase() ?? ''}` : `${letter}${words[0].slice(1, 2).toLowerCase()}`
+    return [member.id, two]
+  }))
+}
 
 /** The signed-in member's view of the house: who they are, what they owe, what is waiting on them. */
 export function useHouseValue() {
@@ -16,7 +36,9 @@ export function useHouseValue() {
   const counts = useMemo(() => attentionCounts(attention), [attention])
   const me = data.members.find(member => member.id === data.household.currentMemberId) ?? data.members[0]
   const today = todayKey(data, now)
+  const marks = useMemo(() => monograms(data.members), [data.members])
   return useMemo(() => ({
+    monograms: marks,
     now,
     today,
     me,
@@ -26,7 +48,7 @@ export function useHouseValue() {
     attention,
     counts,
     actionCount: attention.filter(item => item.level === 'action').length,
-  }), [attention, balances, counts, me, money, now, today])
+  }), [attention, balances, counts, marks, me, money, now, today])
 }
 
 export type House = ReturnType<typeof useHouseValue>

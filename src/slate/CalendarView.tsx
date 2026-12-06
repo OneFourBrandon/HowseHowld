@@ -27,7 +27,7 @@ import { clock, dayNote, dayTitle } from './words'
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const longDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const MAX_LABELS = 3
+const MAX_LABELS = 2
 
 /** What can be shown on the calendar, grouped the way people think about it. */
 type Layer = 'event' | 'class' | 'chore' | 'bill' | 'exit'
@@ -91,7 +91,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
   // shared timetable runs the full width under them.
   const layout = columnsLayout({
     left: [['month']],
-    right: hasCourses ? [['day'], ['imported']] : [['day']],
+    right: [['side']],
     bottom: hasCourses ? [['schedule']] : [],
     split: 8,
   })
@@ -106,38 +106,21 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         />
       )}
 
-      {(features.includes('courses') || features.includes('calendar')) && (
-        <div className="sl-toolbar justify-end">
-          <div className="sl-toolbar-group">
-            {features.includes('courses') && (
-              <button type="button" className="sl-btn sl-btn-secondary" onClick={onImport}>
-                <FileUp size={16} strokeWidth={1.75} /> Import .ics
-              </button>
-            )}
-            {features.includes('calendar') && (
-              <button type="button" className="sl-btn sl-btn-secondary" onClick={onAddEvent}>
-                <Plus size={16} strokeWidth={2} /> Add event
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="sl-grid sl-areas sl-enter" style={layout}>
         <Panel
           style={area('month')}
           flush
           title={monthTitle.format(dateFromKey(`${month}-01`))}
-          note={(
-            <>
-              <span className="lg:hidden">Dots show what’s on each day. Hollow ones are still ahead.</span>
-              <span className="max-lg:hidden">Hollow marks are still ahead.</span>
-            </>
-          )}
+          note="Hollow marks are still ahead"
           tools={(
             <>
               {(selected !== today || month !== today.slice(0, 7)) && (
-                <button type="button" className="sl-link mr-1" onClick={() => choose(today)}>Back to today</button>
+                <button type="button" className="sl-link mr-1" onClick={() => choose(today)}>Today</button>
+              )}
+              {features.includes('calendar') && (
+                <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm mr-1 max-sm:hidden" onClick={onAddEvent}>
+                  <Plus size={15} strokeWidth={2} /> Add event
+                </button>
               )}
               <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
                 <ChevronLeft size={19} strokeWidth={1.75} />
@@ -148,7 +131,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
             </>
           )}
         >
-          <div className="flex flex-wrap gap-2 px-(--sl-pad) pt-1 pb-4" role="group" aria-label="Show on the calendar">
+          <div className="sl-layers" role="group" aria-label="Show on the calendar">
             {available.map(layer => {
               const shown = !hidden.has(layer)
               const tone = kindTone[layer === 'class' ? 'class' : layer]
@@ -218,8 +201,8 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           </div>
         </Panel>
 
+        <div className="sl-col" style={area('side')}>
         <Panel
-          style={area('day')}
           flush
           title={dayTitle(selected, today)}
           note={dayNote(selected, today)}
@@ -234,7 +217,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
             </>
           )}
         >
-          <div className="sl-rows pb-1.5">
+          <div className="sl-rows sl-agenda pb-1.5">
             {dayEntries.map(entry => {
               const event = entry.event
               const occurrence = entry.occurrence
@@ -310,48 +293,56 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         </Panel>
 
         {hasCourses && (
+        <Panel
+          flush
+          title="Imported calendars"
+          note="Everyone in the house can see these"
+          tools={(
+            <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onImport}>
+              <FileUp size={15} strokeWidth={1.75} /> Import .ics
+            </button>
+          )}
+        >
+          <div className="sl-courses pb-1.5">
+            {data.courses.map(course => {
+              const owner = memberById(course.ownerMemberId)
+              return (
+                <div className="sl-course" key={course.id}>
+                  <i className="h-9 w-1 rounded-full" style={{ background: course.color } as CSSProperties} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="sl-cell-main">{course.code}</span>
+                    <span className="sl-cell-sub">{course.name}</span>
+                    <span className="sl-cell-sub">{[course.meetingLabel, course.location].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {owner && <Face member={owner} size={28} />}
+                  </span>
+                  <span className="flex w-11 justify-end">
+                    {course.ownerMemberId === me.id && (
+                      <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" aria-label={`Edit ${course.code}`} onClick={() => setEditing(course)}>
+                        <Pencil size={16} strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          {!data.courses.length && (
+            <Empty icon={<FileUp size={22} strokeWidth={1.75} />} title="No calendars imported">
+              Use Import .ics to add your timetable from a file or a link from your school.
+            </Empty>
+          )}
+        </Panel>
+        )}
+        </div>
+
+        {hasCourses && (
           <>
             <Panel className="sl-embed sl-schedule" style={area('schedule')}>
               <SharedCourseSchedule />
             </Panel>
 
-            <Panel
-              style={area('imported')}
-              flush
-              title="Imported calendars"
-              note="Everyone in this house can see imported course details"
-            >
-              <div className="sl-courses pb-1.5">
-                {data.courses.map(course => {
-                  const owner = memberById(course.ownerMemberId)
-                  return (
-                    <div className="sl-course" key={course.id}>
-                      <i className="h-9 w-1 rounded-full" style={{ background: course.color } as CSSProperties} aria-hidden="true" />
-                      <span className="min-w-0">
-                        <span className="sl-cell-main">{course.code}</span>
-                        <span className="sl-cell-sub">{course.name}</span>
-                        <span className="sl-cell-sub">{[course.meetingLabel, course.location].filter(Boolean).join(' · ')}</span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        {owner && <Face member={owner} size={28} />}
-                      </span>
-                      <span className="flex w-11 justify-end">
-                        {course.ownerMemberId === me.id && (
-                          <button type="button" className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" aria-label={`Edit ${course.code}`} onClick={() => setEditing(course)}>
-                            <Pencil size={16} strokeWidth={1.75} />
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-              {!data.courses.length && (
-                <Empty icon={<FileUp size={22} strokeWidth={1.75} />} title="No calendars imported">
-                  Use Import .ics above to add your timetable from a file or a link from your school.
-                </Empty>
-              )}
-            </Panel>
           </>
         )}
       </div>

@@ -48,7 +48,9 @@ export function AgendaRow({
   return (
     <div
       className={cn(
-        'sl-row grid-cols-[3.75rem_auto_minmax(0,1fr)_auto] gap-x-3 max-[379px]:grid-cols-[3.5rem_auto_minmax(0,1fr)_auto] max-[379px]:gap-x-2.5',
+        // A narrow list (a phone, or a side column) drops the kind tile so the title keeps
+        // one line; the time already says when. The list is the container (.sl-agenda).
+        'sl-row sl-agenda-row grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-x-3 @min-[30rem]:grid-cols-[3.75rem_auto_minmax(0,1fr)_auto]',
         leaving && 'opacity-40 transition-opacity',
       )}
       data-agenda-item
@@ -71,18 +73,22 @@ export function AgendaRow({
           {timeNote && <span className="sl-num sl-micro mt-0.5 block">{timeNote}</span>}
         </span>
       )}
-      <Tile tone={missed ? 'brick' : kindTone[entry.kind]}>
+      <Tile tone={missed ? 'brick' : kindTone[entry.kind]} className="@max-[30rem]:hidden">
         <KindIcon kind={entry.kind} />
       </Tile>
       <div className="min-w-0">
         <Link className="block rounded-md" to={entry.href}>
           <span className={cn('sl-cell-main', entry.state === 'done' && entry.kind === 'chore' && 'text-(--sl-ink-2)')}>{entry.title}</span>
-          <span className="sl-cell-sub">{keepTime(entry.detail)}</span>
+          <span className="sl-cell-sub">
+            {/* On a phone the amount joins the detail, so the title is not squeezed into a column. */}
+            {entry.amountCents != null && <span className="sl-num sl-strong @min-[30rem]:hidden">{formatMoney(entry.amountCents)} · </span>}
+            {keepTime(entry.detail)}
+          </span>
         </Link>
         {children}
       </div>
       <span className="sl-row-end">
-        {entry.amountCents != null && <span className="sl-num sl-strong text-(length:--sl-fs-row)">{formatMoney(entry.amountCents)}</span>}
+        {entry.amountCents != null && <span className="sl-num sl-strong text-(length:--sl-fs-row) @max-[30rem]:hidden">{formatMoney(entry.amountCents)}</span>}
         {entry.kind === 'chore' && entry.state === 'done' && <Chip tone="moss"><Check size={13} strokeWidth={2.2} />Done</Chip>}
         {entry.kind === 'exam' && <Chip tone="brick">Exam</Chip>}
         {missed && <Chip tone="brick">Missed</Chip>}

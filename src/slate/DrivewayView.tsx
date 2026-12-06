@@ -49,7 +49,7 @@ export function DrivewayView({
   return (
     <div
       className="sl-grid sl-areas sl-enter"
-      style={columnsLayout({ top: [['wayout']], left: [['board']], right: [['exits'], ['vehicles']], split: 7 })}
+      style={columnsLayout({ top: [['wayout']], left: [['board']], right: [['side']], split: 6 })}
     >
       <Panel
         style={area('wayout')}
@@ -117,7 +117,8 @@ export function DrivewayView({
         <DrivewayBoard />
       </Panel>
 
-        <Panel style={area('exits')} flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
+      <div className="sl-col" style={area('side')}>
+        <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
           <div className="sl-rows pb-1.5">
             {exits.map(departure => {
               const vehicle = vehicleById(departure.vehicleId)!
@@ -161,7 +162,6 @@ export function DrivewayView({
         </Panel>
 
         <Panel
-          style={area('vehicles')}
           flush
           title="Vehicles"
           tools={!noVehicles ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onManageVehicles}>Manage vehicles</button> : undefined}
@@ -193,6 +193,7 @@ export function DrivewayView({
             />
           )}
         </Panel>
+      </div>
     </div>
   )
 }

@@ -68,7 +68,8 @@ function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: 
           onClick={finish.start}
         >
           <DrawnCheck size={15} />
-          {quick.label}
+          {/* The title already says what it does; on a phone the check alone keeps it to one line. */}
+          <span className="max-sm:sr-only">{quick.label}</span>
         </button>
       ) : (
         <Link className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" to={item.href} onClick={onNavigate} aria-label={`Open ${item.title}`}>

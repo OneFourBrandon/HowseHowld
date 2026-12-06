@@ -27,7 +27,7 @@ import { balanceTone, standing } from './tone'
 import { Bar, Chip, Empty, Face, Faces, Panel, ToggleChip, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate } from './words'
+import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate, signedMoney } from './words'
 
 const shortMonthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (value: number | null) => (value === null ? 'No record' : `${Math.round(value * 100)}%`)
@@ -95,15 +95,17 @@ export function OverviewPage() {
   const myBlockers = myParked ? blockingVehicles(slots, myParked.id) : []
 
   const hour = new Date(now).getHours()
-  const lede = buildLede({ name: firstName(me.displayName), hour, attention, balanceCents: hasMoney ? myBalance : null })
+  // The balance has its own card beside the sentence, so the sentence leaves money out.
+  const lede = buildLede({ name: firstName(me.displayName), hour, attention, balanceCents: null })
 
   // The small widgets sit two up. One alone takes the whole row.
   const smallWidgets = [hasDriveway && 'wayout', hasMoney && 'bill'].filter(Boolean) as string[]
-  // On a desktop, what needs you stacks on the left beside the day on the right.
+  // On a desktop, what needs you stacks on the left beside the day on the right. On a
+  // phone: the sentence, what needs you, money and the way out, the day, then the rest.
   const layout = columnsLayout({
     top: [hasMoney ? [['lede', 8], ['balance', 4]] : ['lede']],
-    left: [['needs'], ...(hasChores ? [['chores']] : []), ...(smallWidgets.length ? [smallWidgets] : [])],
-    right: [['today']],
+    left: [['left']],
+    right: [['right']],
     bottom: hasChores || hasMoney ? [['mates']] : [],
   })
 
@@ -117,10 +119,31 @@ export function OverviewPage() {
         </p>
       </div>
 
+      {hasMoney && (
+        <Widget
+          style={area('balance', 2)}
+          to="/money"
+          tone={balanceTone(myBalance)}
+          size="display"
+          eyebrow={mySide === 'owed' ? 'The house owes you' : mySide === 'owes' ? 'You owe the house' : 'All settled'}
+          value={formatMoney(Math.abs(myBalance))}
+          label={mySide === 'settled' ? 'Your money: you are settled up'
+            : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
+          // When you owe or are owed but nobody is on the other side (they left), say nothing rather than "Nobody owes anybody".
+          note={(mySide === 'settled' || others.length > 0) && (
+            <span className="mt-1.5 flex items-center gap-2.5">
+              <Faces members={others.map(other => other.member)} size={28} />
+              <span>{counterpartLine(myBalance, others)}</span>
+            </span>
+          )}
+        />
+      )}
+
+      <div className="sl-col" style={area('left')}>
       <Panel
         id="needs-you"
         className="scroll-mt-20"
-        style={area('needs')}
+        style={area('needs', 1)}
         flush
         title="Needs you"
         note={attention.length ? 'Most urgent first' : undefined}
@@ -138,32 +161,11 @@ export function OverviewPage() {
         )}
       </Panel>
 
-      {(hasMoney || smallWidgets.length > 0) && (
-        <div className="sl-widgets lg:contents">
-          {hasMoney && (
-            <Widget
-              className="sl-span-2"
-              style={area('balance')}
-              to="/money"
-              tone={balanceTone(myBalance)}
-              size="display"
-              eyebrow={mySide === 'owed' ? 'The house owes you' : mySide === 'owes' ? 'You owe the house' : 'All settled'}
-              value={formatMoney(Math.abs(myBalance))}
-              label={mySide === 'settled' ? 'Your money: you are settled up'
-                : `Your money: ${mySide === 'owed' ? 'the house owes you' : 'you owe the house'} ${formatMoney(Math.abs(myBalance))}`}
-              // When you owe or are owed but nobody is on the other side (they left), say nothing rather than "Nobody owes anybody".
-              note={(mySide === 'settled' || others.length > 0) && (
-                <span className="mt-1.5 flex items-center gap-2.5">
-                  <Faces members={others.map(other => other.member)} size={28} />
-                  <span>{counterpartLine(myBalance, others)}</span>
-                </span>
-              )}
-            />
-          )}
+      {smallWidgets.length > 0 && (
+        <div className="sl-widgets" style={area('widgets', 3)}>
           {hasDriveway && (
             <Widget
               className={cn(smallWidgets.length === 1 && 'sl-span-2')}
-              style={area('wayout')}
               to="/driveway"
               tone={myBlockers.length ? 'brass' : myParked ? 'moss' : undefined}
               eyebrow="Your way out"
@@ -191,9 +193,8 @@ export function OverviewPage() {
           {hasMoney && (
             <Widget
               className={cn(smallWidgets.length === 1 && 'sl-span-2')}
-              style={area('bill')}
               to="/money#bills"
-              eyebrow={nextBill && bill ? `${bill.name} · due ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
+              eyebrow={nextBill && bill ? `${bill.name} · ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
               value={!nextBill ? 'None' : billPeriod?.amountCents == null ? 'Pending' : formatMoney(billPeriod.amountCents)}
               note={!nextBill ? 'No bills due soon'
                 : billPeriod?.amountCents == null ? 'Price not entered yet'
@@ -207,59 +208,9 @@ export function OverviewPage() {
         </div>
       )}
 
-      <Panel
-        style={area('today')}
-        flush
-        title={dayTitle(selected, today)}
-        note={dayNote(selected, today)}
-        tools={(
-          <>
-            {selected !== today && (
-              <button type="button" className="sl-link" onClick={() => setSelected(today)}>Back to today</button>
-            )}
-            <ToggleChip pressed={mineOnly} onChange={setMineOnly}>Just mine</ToggleChip>
-          </>
-        )}
-      >
-        <WeekStrip selected={selected} today={today} entries={scoped} onSelect={setSelected} />
-        <div className="sl-rows border-t border-(--sl-line)">
-          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
-        </div>
-        {!dayEntries.length && (
-          <Empty
-            icon={<CalendarPlus size={22} strokeWidth={1.75} />}
-            tone="steel"
-            title={mineOnly ? 'Nothing of yours on this day' : 'Nothing on this day'}
-            action={hasCalendar ? (
-              <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={() => navigate('/calendar', intentState('new-event'))}>
-                Add event
-              </button>
-            ) : undefined}
-          >
-            {hasCalendar ? 'Pick another day above, or add an event.' : 'Pick another day above.'}
-          </Empty>
-        )}
-        {laterThisWeek.length > 0 && (
-          <>
-            <h3 className="sl-subhead border-t border-(--sl-line)">Later this week</h3>
-            <div className="sl-rows pb-1.5">
-              {laterThisWeek.map(entry => (
-                <AgendaRow
-                  key={`later-${entry.id}`}
-                  entry={entry}
-                  person={memberById(entry.memberId)}
-                  when={shortDate(entry.dateKey)}
-                  onPick={() => setSelected(entry.dateKey)}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </Panel>
-
       {hasChores && (
         <Panel
-          style={area('chores')}
+          style={area('chores', 5)}
           title="Chores this week"
           note={`${shortMonthDay.format(dateFromKey(week.start))} – ${shortMonthDay.format(dateFromKey(week.end))}`}
           tools={(
@@ -279,8 +230,63 @@ export function OverviewPage() {
         </Panel>
       )}
 
+      </div>
+
+      <div className="sl-col" style={area('right')}>
+      <Panel
+        style={area('today', 4)}
+        flush
+        title={dayTitle(selected, today)}
+        note={dayNote(selected, today)}
+        tools={(
+          <>
+            {selected !== today && (
+              <button type="button" className="sl-link" onClick={() => setSelected(today)}>Back to today</button>
+            )}
+            <ToggleChip pressed={mineOnly} onChange={setMineOnly}>Just mine</ToggleChip>
+          </>
+        )}
+      >
+        <WeekStrip selected={selected} today={today} entries={scoped} onSelect={setSelected} />
+        <div className="sl-rows sl-agenda border-t border-(--sl-line)">
+          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
+        </div>
+        {!dayEntries.length && (
+          <Empty
+            icon={<CalendarPlus size={22} strokeWidth={1.75} />}
+            tone="steel"
+            title={mineOnly ? 'Nothing of yours on this day' : 'Nothing on this day'}
+            action={hasCalendar ? (
+              <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={() => navigate('/calendar', intentState('new-event'))}>
+                Add event
+              </button>
+            ) : undefined}
+          >
+            {hasCalendar ? 'Pick another day above, or add an event.' : 'Pick another day above.'}
+          </Empty>
+        )}
+        {laterThisWeek.length > 0 && (
+          <>
+            <h3 className="sl-subhead border-t border-(--sl-line)">Later this week</h3>
+            <div className="sl-rows sl-agenda pb-1.5">
+              {laterThisWeek.map(entry => (
+                <AgendaRow
+                  key={`later-${entry.id}`}
+                  entry={entry}
+                  person={memberById(entry.memberId)}
+                  when={shortDate(entry.dateKey)}
+                  onPick={() => setSelected(entry.dateKey)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </Panel>
+
+      </div>
+
       {(hasChores || hasMoney) && (
-        <Panel style={area('mates')} flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
+        <Panel style={area('mates', 6)} flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
           <div
             className="sl-mates"
             data-chores={hasChores || undefined}
@@ -334,7 +340,7 @@ export function OverviewPage() {
                   {hasMoney && (
                     <span className="sl-row-figure">
                       <span className={cn('sl-num text-(length:--sl-fs-row) font-[600]', balance < 0 ? 'text-(--sl-brick)' : balance > 0 ? 'text-(--sl-moss)' : 'text-(--sl-muted)')}>
-                        {balance === 0 ? '$0.00' : formatMoney(balance, true)}
+                        {balance === 0 ? '$0.00' : signedMoney(balance)}
                       </span>
                       <span className="sl-cell-sub mt-0!">{balance < 0 ? 'owes' : balance > 0 ? 'is owed' : 'settled'}</span>
                     </span>

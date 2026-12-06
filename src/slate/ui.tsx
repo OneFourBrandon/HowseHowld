@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type Ref,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -21,6 +22,7 @@ import { readableOn } from './color'
 import { useDismiss } from './hooks'
 import { fit } from './layout'
 import { type Tone, toneClass } from './tone'
+import { HouseContext } from './useHouse'
 
 export function Panel({
   title,
@@ -158,20 +160,23 @@ export function Face({
   size = 28,
   className,
 }: {
-  member: Pick<Member, 'initials' | 'color' | 'avatarUrl' | 'displayName'>
+  member: Pick<Member, 'initials' | 'color' | 'avatarUrl' | 'displayName'> & { id?: string }
   size?: number
   className?: string
 }) {
+  const marks = useContext(HouseContext)?.monograms
+  const mark = (member.id ? marks?.get(member.id) : undefined)
+    ?? (member.displayName.trim()[0] ?? member.initials[0] ?? '?').toUpperCase()
   return (
     <span
       className={cn('sl-face', className)}
-      // Initials are never smaller than 11px.
-      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * .4)}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
+      // A single letter sits a little larger; it is never smaller than 11px.
+      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * (mark.length > 1 ? .4 : .46))}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
       role="img"
       aria-label={member.displayName}
       title={member.displayName}
     >
-      {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : member.initials}
+      {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : mark}
     </span>
   )
 }

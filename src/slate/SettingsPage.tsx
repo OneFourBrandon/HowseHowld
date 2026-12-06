@@ -82,6 +82,7 @@ function CodeBox({ code, note }: { code: string; note: string }) {
 }
 
 export function SettingsPage() {
+  const current = useCurrentSection()
   const {
     data,
     busy,
@@ -170,6 +171,7 @@ export function SettingsPage() {
             <a
               key={section.id}
               href={`#${section.id}`}
+              aria-current={current === section.id ? 'true' : undefined}
               onClick={event => {
                 event.preventDefault()
                 const target = document.getElementById(section.id)
@@ -479,7 +481,7 @@ export function SettingsPage() {
         {features.includes('chores') && isOwner && (
           <>
             <Panel className="sl-embed sl-grace"><GracePeriodSettings /></Panel>
-            <Panel className="sl-embed"><PenaltySettings /></Panel>
+            <Panel className="sl-embed sl-penalties"><PenaltySettings /></Panel>
           </>
         )}
 
@@ -529,4 +531,30 @@ function HealthRow({ label, ready, value }: { label: string; ready: boolean; val
       <span className="sl-meta">{value ?? (ready ? 'Yes' : 'Not yet')}</span>
     </li>
   )
+}
+
+/** The settings section being read: the last one whose heading has scrolled past the top third. */
+function useCurrentSection() {
+  const [current, setCurrent] = useState<string>(sections[0].id)
+  useEffect(() => {
+    const update = () => {
+      const line = window.innerHeight / 3
+      let found: string = sections[0].id
+      for (const section of sections) {
+        const heading = document.getElementById(section.id)
+        if (heading && heading.getBoundingClientRect().top <= line) found = section.id
+      }
+      // At the very bottom the last section is the one in view, however short it is.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) found = sections[sections.length - 1].id
+      setCurrent(found)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+  return current
 }
