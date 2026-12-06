@@ -133,19 +133,19 @@ export function SharedPurchaseModal({
             <div className="grid content-start gap-4">
               <label className="grid gap-2 text-[1rem] font-[720] text-(--ink)">
                 Amount
-                <span className="grid min-h-12 grid-cols-[118px_minmax(0,1fr)] overflow-hidden rounded-[10px] border border-(--line-strong) bg-(--surface-strong)">
+                <span className="grid min-h-12 grid-cols-[118px_minmax(0,1fr)] overflow-hidden rounded-[10px] border border-(--line-strong) bg-(--field)">
                   <select
-                    className="mt-0! h-full rounded-none! border-0! border-r! border-r-(--line)! bg-(--surface-strong) px-4 text-[.95rem] font-[650] shadow-none! focus:border-r! focus:border-r-(--line)! focus:shadow-none!"
+                    className="mt-0! h-full rounded-none! border-0! border-r! border-r-(--line)! bg-transparent! px-4 text-[.95rem] font-[650] shadow-none! focus:border-r! focus:border-r-(--line)! focus:shadow-none!"
                     aria-label="Currency"
                     value="CAD"
                     disabled
                   >
                     <option>CAD</option>
                   </select>
-                  <span className="flex min-w-0 items-center bg-(--surface-strong) px-4">
+                  <span className="flex min-w-0 items-center px-4">
                     <span className="shrink-0 font-sans text-[1rem] text-(--ink)" aria-hidden="true">$</span>
                     <input
-                      className="mt-0! min-w-0 flex-1 rounded-none! border-0! bg-transparent px-1.5 text-[1rem] shadow-none! focus:border-0! focus:shadow-none!"
+                      className="mt-0! min-w-0 flex-1 rounded-none! border-0! bg-transparent! px-1.5 text-[1rem] shadow-none! focus:border-0! focus:shadow-none!"
                       type="text"
                       inputMode="decimal"
                       autoComplete="off"

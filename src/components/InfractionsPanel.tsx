@@ -343,7 +343,7 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
                 <ListFilter size={18} />
                 <span className="sr-only">Filter by roommate</span>
                 <select
-                  className="mt-0! min-h-0 appearance-none border-0 bg-transparent py-1 pr-8! pl-4! text-[.8rem] shadow-none"
+                  className="mt-0! min-h-0 appearance-none border-0 bg-transparent! py-1 pr-8! pl-4! text-[.8rem] shadow-none"
                   value={memberFilter}
                   onChange={event => { setMemberFilter(event.target.value); setHistoryPage(0); setExpandedId(null) }}
                 >

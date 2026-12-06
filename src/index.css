@@ -14,6 +14,8 @@
   --paper: #f7f8f5;
   --surface: #f7f8f5;
   --surface-strong: #ffffff;
+  /* Background for form fields. */
+  --field: var(--surface-strong);
   --forest: #1d2e18;
   --forest-2: #568742;
   --sage: #dce8d7;
@@ -155,7 +157,7 @@ textarea {
   border-radius: 10px;
   outline: none;
   color: var(--ink);
-  background: #fff;
+  background: var(--field);
 }
 
 input:focus,
@@ -229,4 +231,4 @@ input[type="file"] {
 :root[data-theme="dark"] .mobile-nav { background: #15161a; }
 :root[data-theme="dark"] input,
 :root[data-theme="dark"] select,
-:root[data-theme="dark"] textarea { color: var(--ink); background-color: var(--surface-strong); }
+:root[data-theme="dark"] textarea { color: var(--ink); background-color: var(--field); }
