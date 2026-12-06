@@ -115,6 +115,10 @@ export function SettingsPage() {
   const [morning, setMorning] = useState(() => defaults.includes('09:00'))
   const [evening, setEvening] = useState(() => defaults.includes('18:00'))
   const [lastCall, setLastCall] = useState(() => defaults.includes('22:00') || defaults.includes('23:30'))
+  // Every Save in Settings waits for a change, as the grace period and penalties do.
+  const remindersChanged = morning !== defaults.includes('09:00') || evening !== defaults.includes('18:00')
+    || lastCall !== (defaults.includes('22:00') || defaults.includes('23:30'))
+  const profileChanged = profileName.trim() !== me.displayName || profileAvatar !== undefined || removeAvatar
 
   const [shareCode, setShareCode] = useState(() => sessionStorage.getItem('howsehowld:last-share-code') ?? '')
   const [myRecoveryCode, setMyRecoveryCode] = useState('')
@@ -132,7 +136,7 @@ export function SettingsPage() {
   const hasPicture = Boolean(me.avatarUrl || profileAvatar) && !removeAvatar
 
   const houseDetails = (
-    <Panel title="House details">
+    <Panel title="House details" note="Where the house is and how it keeps time">
       <dl className="divide-y divide-(--sl-line)">
         {[
           ['Address', `${data.household.address.line1}, ${data.household.address.city}, ${data.household.address.region}`],
@@ -306,7 +310,7 @@ export function SettingsPage() {
                 <span className="sl-micro">JPG, PNG or WebP up to 5 MB</span>
               </div>
               {profileError && <p className="text-(--sl-brick)" role="alert">{profileError}</p>}
-              <button type="submit" className="sl-btn sl-btn-primary justify-self-start" disabled={busy === 'profile:update'}>
+              <button type="submit" className="sl-btn sl-btn-primary justify-self-start" disabled={!profileChanged || busy === 'profile:update'}>
                 {busy === 'profile:update' ? 'Saving…' : 'Save profile'}
               </button>
             </div>
@@ -465,7 +469,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 className="sl-btn sl-btn-primary sl-btn-sm mt-3"
-                disabled={busy === 'household:task-reminders'}
+                disabled={!remindersChanged || busy === 'household:task-reminders'}
                 onClick={() => void updateHouseholdTaskReminders([
                   ...(morning ? ['09:00'] : []),
                   ...(evening ? ['18:00'] : []),
@@ -496,7 +500,7 @@ export function SettingsPage() {
               return (
                 <div className="sl-row grid-cols-[minmax(0,1fr)_auto]" key={event.id}>
                   <div className="min-w-0">
-                    <span className="sl-cell-main font-[500]!">{event.summary}</span>
+                    <span className="sl-cell-main">{event.summary}</span>
                     <span className="sl-cell-sub">{keepTime(formatDateTime(event.createdAt))}</span>
                   </div>
                   {actor && <Face member={actor} size={28} />}

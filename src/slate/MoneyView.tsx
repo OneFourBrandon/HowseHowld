@@ -182,7 +182,8 @@ export function MoneyView({
 
   // On a desktop your balance and everyone's sit beside the activity and the penalty account;
   // the month's spending, bills and categories sit together underneath.
-  // On a phone: your balance, the activity, the month, then everyone's balances and the penalty account.
+  // On a phone: your balance, the activity, everyone's balances and the penalty account (all
+  // time), then the month under its own header.
   const pageLayout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['month']], split: 5 })
   // The month keeps the page's 5/7 gutter: where it went on the left, the chart and bills on the right.
   const monthLayout = columnsLayout({ top: [['head']], left: [['month-left']], right: [['month-right']], split: 5 })
@@ -239,7 +240,6 @@ export function MoneyView({
           tone={balanceTone(netCents)}
           eyebrowTitle
           title="Your balance"
-          note="Across every month"
         >
           <p className={cn('text-[1.0625rem] font-[610] tracking-[-.01em]', side === 'settled' ? 'text-(--sl-ink-2)' : cn(toneClass(balanceTone(netCents)), 'text-(--tone)'))}>
             {side === 'owed' ? 'The house owes you' : side === 'owes' ? 'You owe the house' : 'You’re settled up'}
@@ -294,7 +294,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          style={area('balances', 4)}
+          style={area('balances', 3)}
           flush
           title="Balances"
           note="Tap a roommate to see how it adds up"
@@ -514,7 +514,7 @@ export function MoneyView({
         </Panel>
 
         <Panel
-          style={area('penalty', 5)}
+          style={area('penalty', 4)}
           flush
           title="Penalty account"
           note="Fines from missed chores, kept apart from purchases"
@@ -561,7 +561,7 @@ export function MoneyView({
         </div>
 
         {/* Everything for one month, under the switch that picks it. */}
-        <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month', 3), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
+        <div className="sl-month-group sl-grid sl-areas" style={{ ...area('month', 5), ...monthLayout }} role="group" aria-labelledby={monthHeadingId}>
           <div className="sl-month-switch" style={area('head')}>
             <div className="min-w-0">
               <p className="sl-eyebrow">Spending and bills for</p>

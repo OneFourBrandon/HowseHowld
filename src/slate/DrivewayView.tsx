@@ -49,11 +49,19 @@ export function DrivewayView({
   return (
     <div
       className="sl-grid sl-areas sl-enter"
-      // Your way out leads the left column over the board; exits and vehicles sit beside them.
-      style={columnsLayout({ left: [['main']], right: [['side']], split: 5 })}
+      // On a desktop the board, the page's main object, takes the wide column; your way out,
+      // exits and vehicles stack beside it. On a phone: your way out, the board, then the rest.
+      style={columnsLayout({ left: [['side']], right: [['main']], split: 5 })}
     >
       <div className="sl-col" style={area('main')}>
+      <Panel className="sl-embed sl-board" style={area('board', 2)}>
+        <DrivewayBoard />
+      </Panel>
+      </div>
+
+      <div className="sl-col" style={area('side')}>
       <Panel
+        style={area('wayout', 1)}
         tone={state === 'blocked' ? 'brass' : state === 'clear' ? 'moss' : undefined}
         eyebrowTitle
         title="Your way out"
@@ -114,13 +122,7 @@ export function DrivewayView({
         </div>
       </Panel>
 
-      <Panel className="sl-embed sl-board">
-        <DrivewayBoard />
-      </Panel>
-      </div>
-
-      <div className="sl-col" style={area('side')}>
-        <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
+        <Panel flush style={area('exits', 3)} title="Upcoming exits" note="Cars parked in the way are warned ahead of time">
           <div className="sl-rows pb-1.5">
             {exits.map(departure => {
               const vehicle = vehicleById(departure.vehicleId)!
@@ -165,6 +167,7 @@ export function DrivewayView({
 
         <Panel
           flush
+          style={area('vehicles', 4)}
           title="Vehicles"
           tools={!noVehicles ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onManageVehicles}>Manage vehicles</button> : undefined}
         >

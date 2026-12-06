@@ -81,7 +81,7 @@ export function AgendaRow({
       </Tile>
       <div className="min-w-0">
         <Link className="block rounded-md" to={entry.href}>
-          <span className={cn('sl-cell-main', (past || (entry.state === 'done' && entry.kind === 'chore')) && 'text-(--sl-ink-2)', past && 'font-[500]!')}>{entry.title}</span>
+          <span className={cn('sl-cell-main', entry.state === 'done' && entry.kind === 'chore' && 'text-(--sl-ink-2)', past && 'font-[500]! text-(--sl-muted)')}>{entry.title}</span>
           <span className="sl-cell-sub">
             {/* On a phone the amount joins the detail, so the title is not squeezed into a column. */}
             {entry.amountCents != null && <span className="sl-num sl-strong @min-[30rem]:hidden">{formatMoney(entry.amountCents)} · </span>}

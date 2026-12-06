@@ -1115,7 +1115,7 @@
     height: 6px;
     overflow: hidden;
     border-radius: 3px;
-    background: var(--sl-well);
+    background: var(--sl-raise);
   }
 
   .sl-bar > i {
@@ -2943,6 +2943,16 @@
   line-height: 1.45;
 }
 
+/* Colour keeps its meanings: reviews waiting on your vote are yours to do (ember),
+   and a reward is an amount, so it is set in ink like every other amount. */
+:root[data-design="slate"] .sl-infractions p.mb-2.font-semibold[class*="text-[#8b6522]"] {
+  color: var(--sl-ember-text);
+}
+
+:root[data-design="slate"] .sl-embed .grab-card strong[class*="text-[#8b6522]"] {
+  color: var(--sl-ink);
+}
+
 /* Penalty tiers are rows on the card, not boxes inside it. */
 :root[data-design="slate"] .sl-penalties fieldset {
   gap: 0;
@@ -3384,8 +3394,13 @@
   }
 
   @media (min-width: 1024px) {
+    /* The standing chips end on the table's right edge, after the balance. */
+    .sl-mates-row > :last-child.sl-desktop-only {
+      justify-self: end;
+    }
+
     .sl-mates[data-chores][data-money] .sl-mates-row {
-      grid-template-columns: 36px minmax(0, 1fr) 11rem minmax(0, 1fr) 8.5rem 9.5rem;
+      grid-template-columns: 36px minmax(0, 1.1fr) 11rem minmax(0, .9fr) 8.5rem 9.5rem;
       gap: 16px;
       min-height: 56px;
     }

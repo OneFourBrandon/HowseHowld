@@ -127,7 +127,7 @@ export function ChoresView({
                     {next ? (
                       // Who the rotation goes to next, which is not always who has the chore now.
                       <span className={cn('flex items-center gap-2', !task.active && 'opacity-60')}>
-                        <span className="sl-meta max-sm:hidden">Next</span>
+                        <span className="sl-meta">Next</span>
                         <Face member={next.id === me.id ? { ...next, displayName: 'You' } : next} size={28} />
                         <span className="sl-desktop-only sl-meta" aria-hidden="true">{next.id === me.id ? 'You' : next.displayName}</span>
                       </span>

@@ -315,7 +315,7 @@ export function OverviewPage() {
               {hasChores && <span>On time</span>}
               {hasChores && <span>Next up</span>}
               {hasMoney && <span className="text-right">Balance</span>}
-              {hasChores && <span>Standing</span>}
+              {hasChores && <span className="justify-self-end">Standing</span>}
             </div>
             {stats.map(stat => {
               const decided = stat.counts.done + stat.counts.missed

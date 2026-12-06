@@ -436,7 +436,7 @@
     height: 10px;
     border: 2.5px solid var(--sl-panel);
     border-radius: 50%;
-    background: var(--sl-ember);
+    background: var(--sl-ink);
     box-sizing: content-box;
     translate: -50% -50%;
   }
@@ -470,8 +470,9 @@
   .sl-chart-x > span[data-edge="start"] { translate: 0 0; }
   .sl-chart-x > span[data-edge="end"] { translate: -100% 0; }
 
+  /* Ember means "yours to do now"; on a chart, today is a place in time, so it takes ink. */
   .sl-chart-x > span[data-today] {
-    color: var(--sl-ember-text);
+    color: var(--sl-ink);
     font-weight: 620;
   }
 
