@@ -1,5 +1,5 @@
 import { type CSSProperties, useMemo, useState } from 'react'
-import { CalendarPlus, CarFront, Check, ChevronLeft, ChevronRight, FileUp, Pencil, Plus } from 'lucide-react'
+import { CalendarPlus, CarFront, Check, ChevronDown, ChevronLeft, ChevronRight, FileUp, Pencil, Plus } from 'lucide-react'
 import { SharedCourseSchedule } from '../components/SharedCourseSchedule'
 import { Button, Modal } from '../components/ui'
 import { addDateKeyDays, graceMinutesOf } from '../lib/chores'
@@ -21,6 +21,7 @@ import { kindLabel, kindTone } from './kinds'
 import { area, columnsLayout } from './layout'
 import { toneClass } from './tone'
 import { Empty, Face, Meta, Panel } from './ui'
+import { useMedia } from './hooks'
 import { useHouse } from './useHouse'
 import { clock, dayNote, dayTitle, isPast } from './words'
 
@@ -55,6 +56,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
   const [selected, setSelected] = useState(today)
   const [month, setMonth] = useState(today.slice(0, 7))
   const [editing, setEditing] = useState<Course | null>(null)
+  // A phone opens on the picked day's week, so the day's plans are on the first screen.
+  const phone = useMedia('(max-width: 639px)')
+  const [wholeMonth, setWholeMonth] = useState(false)
+  const weekOnly = phone && !wholeMonth
   const graceMinutes = graceMinutesOf(data.household)
   const memberById = (id?: string) => data.members.find(member => member.id === id)
   const myVehicle = data.vehicles.find(vehicle => vehicle.ownerMemberId === me.id)
@@ -79,7 +84,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
     return Array.from({ length: 42 }, (_, index) => addDateKeyDays(first, index - offset))
   }, [month])
   // Drop a trailing week that belongs entirely to the next month.
-  const visibleCells = cells[35].slice(0, 7) === month ? cells : cells.slice(0, 35)
+  const monthCells = cells[35].slice(0, 7) === month ? cells : cells.slice(0, 35)
+  const pickedRow = Math.floor(Math.max(0, monthCells.indexOf(selected)) / 7)
+  const visibleCells = weekOnly ? monthCells.slice(pickedRow * 7, pickedRow * 7 + 7) : monthCells
+  const step = (by: number) => (weekOnly ? choose(addDateKeyDays(selected, by * 7)) : setMonth(shiftMonth(month, by)))
 
   const choose = (dateKey: string) => {
     setSelected(dateKey)
@@ -132,10 +140,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                   <Plus size={15} strokeWidth={2} /> Add event
                 </button>
               )}
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => step(-1)} aria-label={weekOnly ? 'Previous week' : 'Previous month'}>
                 <ChevronLeft size={19} strokeWidth={1.75} />
               </button>
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" onClick={() => step(1)} aria-label={weekOnly ? 'Next week' : 'Next month'}>
                 <ChevronRight size={19} strokeWidth={1.75} />
               </button>
             </>
@@ -209,6 +217,12 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
               )
             })}
           </div>
+          {phone && (
+            <button type="button" className="sl-month-toggle" aria-expanded={wholeMonth} onClick={() => setWholeMonth(shown => !shown)}>
+              {wholeMonth ? 'Show this week' : 'Show the whole month'}
+              <ChevronDown size={16} strokeWidth={1.75} className={cn('transition-transform', wholeMonth && 'rotate-180')} aria-hidden="true" />
+            </button>
+          )}
         </Panel>
 
         <div className="sl-col" style={area('side')}>

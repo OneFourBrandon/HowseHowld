@@ -6,6 +6,20 @@ import { type RefObject, useEffect, useState } from 'react'
  */
 export const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229
 
+/** Whether a media query matches now, following it as it changes. False where there is no matchMedia. */
+export function useMedia(query: string) {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches))
+  useEffect(() => {
+    const list = window.matchMedia?.(query)
+    if (!list) return
+    const update = () => setMatches(list.matches)
+    update()
+    list.addEventListener('change', update)
+    return () => list.removeEventListener('change', update)
+  }, [query])
+  return matches
+}
+
 /** Close a popover on Escape or a press outside it, saying which it was. */
 export function useDismiss(
   ref: RefObject<HTMLElement | null>,

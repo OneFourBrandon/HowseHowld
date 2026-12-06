@@ -715,6 +715,29 @@
   }
 
   /* A row of page-level controls above the cards. */
+  /* On a phone the calendar opens on the picked week; this opens the whole month. */
+  .sl-month-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: calc(100% - 2 * var(--sl-pad));
+    min-height: 40px;
+    margin: 4px var(--sl-pad) 12px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--sl-ink-2);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--sl-line-strong);
+    font-size: var(--sl-fs-meta);
+    font-weight: 600;
+  }
+
+  /* It is a pill even as the last thing on a flush card, which rounds its last child. */
+  .sl-panel-flush > .sl-month-toggle:last-child {
+    border-radius: 999px;
+  }
+
   /* The calendar's layer filters. They are short, so on a phone they wrap rather than hide. */
   .sl-layers {
     display: flex;
@@ -830,9 +853,12 @@
     grid-row: 2;
   }
 
+  /* The tools centre on the title's line without making that line taller, so the
+     note sits the same distance under every title, with or without tools. */
   .sl-panel-head > .sl-panel-tools {
     grid-column: 2;
     grid-row: 1;
+    margin-block: -10px;
   }
 
   .sl-panel-title {
@@ -873,7 +899,7 @@
     .sl-panel-head > .sl-panel-tools:has(> .sl-seg) {
       grid-column: 1 / -1;
       grid-row: 3;
-      margin-top: 10px;
+      margin: 12px 0 0;
     }
 
     .sl-panel-tools > .sl-seg {
@@ -2935,6 +2961,36 @@
   display: none;
 }
 
+/* A classic header with an action follows slate's header rule: title and action on
+   one row, the description across the full width under them. */
+:root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+:root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) > .grid {
+  display: contents;
+}
+
+:root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) h2 {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) .muted {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: 2px;
+}
+
+:root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) > :last-child {
+  grid-column: 2;
+  grid-row: 1;
+  margin-block: -10px;
+}
+
 /* The last class has no rule under it; the next section brings its own. */
 :root[data-design="slate"] .sl-schedule section > .grid > div.border-b:last-child {
   border-bottom: 0;
@@ -3600,8 +3656,9 @@
 
   @media (min-width: 1024px) {
     /* The index lines up with the page title; the cards take a readable measure beside it. */
+    /* A form page: one readable width for every card. */
     .sl-settings {
-      grid-template-columns: 184px minmax(0, 880px);
+      grid-template-columns: 184px minmax(0, 680px);
       justify-content: start;
     }
 
