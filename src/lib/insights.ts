@@ -386,11 +386,15 @@ export function memberStats(
   })
 }
 
+export type GridChoreState = 'done' | 'missed' | 'open'
+
 export interface GridCell {
   dateKey: string
   done: number
   missed: number
   open: number
+  /** The chores behind the counts, earliest due first. */
+  chores: Array<{ id: UUID; title: string; state: GridChoreState; dueAt: string }>
 }
 
 /** Who did what, day by day: one row per roommate. */
@@ -405,7 +409,7 @@ export function completionGrid(
   const index = new Map(days.map((day, position) => [day, position]))
   const rows = data.members.filter(member => member.active).map(member => ({
     member,
-    cells: days.map((dateKey): GridCell => ({ dateKey, done: 0, missed: 0, open: 0 })),
+    cells: days.map((dateKey): GridCell => ({ dateKey, done: 0, missed: 0, open: 0, chores: [] })),
   }))
   const rowByMember = new Map(rows.map(row => [row.member.id, row]))
   for (const occurrence of data.occurrences) {
@@ -413,9 +417,14 @@ export function completionGrid(
     const row = rowByMember.get(occurrence.assigneeId)
     if (position === undefined || !row) continue
     const cell = row.cells[position]
-    if (occurrence.status === 'completed') cell.done += 1
-    else if (occurrence.status === 'missed') cell.missed += 1
-    else cell.open += 1
+    const state: GridChoreState = occurrence.status === 'completed' ? 'done'
+      : occurrence.status === 'missed' ? 'missed'
+        : 'open'
+    cell[state] += 1
+    cell.chores.push({ id: occurrence.id, title: occurrence.taskTitle, state, dueAt: occurrence.dueAt })
+  }
+  for (const row of rows) {
+    for (const cell of row.cells) cell.chores.sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt))
   }
   return { today, days, rows }
 }

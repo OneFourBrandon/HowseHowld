@@ -176,6 +176,20 @@ describe('the slate design', () => {
     expect(screen.getByRole('combobox', { name: 'Repeats' })).toBeInTheDocument()
   })
 
+  it('names the chores on a day in the who-did-what grid on hover', async () => {
+    const user = userEvent.setup()
+    renderInHouse('/chores', <ChoresPage />)
+    const grid = await screen.findByRole('region', { name: 'Who did what' })
+    const cell = grid.querySelector<HTMLElement>('.sl-wgrid-cell[tabindex]')!
+    expect(cell).not.toBeNull()
+    const title = cell.getAttribute('aria-label')!.split(': ')[1].split(',')[0]
+    await user.hover(cell)
+    const tip = await screen.findByRole('tooltip')
+    expect(within(tip).getByText(title)).toBeInTheDocument()
+    await user.unhover(cell)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+  })
+
   it('says the face on a routine is who it goes to next', async () => {
     renderInHouse('/chores', <ChoresPage />)
     const routines = await screen.findByRole('region', { name: 'Routines' })

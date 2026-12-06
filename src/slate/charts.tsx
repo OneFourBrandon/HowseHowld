@@ -1,4 +1,5 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useRef } from 'react'
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDateKeyDays } from '../lib/chores'
 import { cn } from '../lib/cn'
@@ -159,22 +160,42 @@ export function SegmentBar({ counts, label }: { counts: SegmentCounts; label: st
 
 /**
  * Who did what, a row per roommate and a cell per day. `weeks` holds one or
- * two runs of seven days; the earlier of two is left out on phones.
+ * two runs of seven days; the earlier of two is left out on phones. Hovering,
+ * focusing or tapping a day with chores names them in a small card.
  */
 export function WeekGrid({
   weeks,
   rows,
   today,
   renderLabel,
+  nameOf = member => member.displayName,
 }: {
   weeks: string[][]
   rows: Array<{ member: Member; cells: GridCell[] }>
   today: string
   renderLabel: (member: Member) => ReactNode
+  /** What the card over a day calls the roommate. */
+  nameOf?: (member: Member) => string
 }) {
-  const cellFor = (row: { cells: GridCell[] }, dateKey: string) =>
-    row.cells.find(cell => cell.dateKey === dateKey) ?? { dateKey, done: 0, missed: 0, open: 0 }
+  const [peek, setPeek] = useState<{ key: string; cell: GridCell; who: string; anchor: DOMRect } | null>(null)
+  const cellFor = (row: { cells: GridCell[] }, dateKey: string): GridCell =>
+    row.cells.find(cell => cell.dateKey === dateKey) ?? { dateKey, done: 0, missed: 0, open: 0, chores: [] }
   const earlier = (index: number) => weeks.length > 1 && index < weeks.length - 1
+
+  useEffect(() => {
+    if (!peek) return
+    const close = () => setPeek(null)
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') close() }
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [peek])
+
   return (
     <div className="sl-wgrid" style={{ '--weeks': weeks.length } as CSSProperties}>
       <div className="sl-wgrid-row sl-wgrid-axis" aria-hidden="true">
@@ -195,20 +216,36 @@ export function WeekGrid({
               {week.map(dateKey => {
                 const cell = cellFor(row, dateKey)
                 const state = cell.missed ? 'missed' : cell.open ? 'open' : cell.done ? 'done' : 'none'
-                const total = cell.done + cell.missed + cell.open
+                const total = cell.chores.length || cell.done + cell.missed + cell.open
+                const key = `${row.member.id}:${dateKey}`
                 const label = `${fullDay.format(dateFromKey(dateKey))}: ${
                   total === 0 ? 'no chores'
-                    : [cell.done && `${cell.done} done`, cell.missed && `${cell.missed} missed`, cell.open && `${cell.open} to do`]
-                        .filter(Boolean).join(', ')}`
+                    : cell.chores.length
+                      ? cell.chores.map(chore => `${chore.title}, ${choreStateWords[chore.state]}`).join('; ')
+                      : [cell.done && `${cell.done} done`, cell.missed && `${cell.missed} missed`, cell.open && `${cell.open} to do`]
+                          .filter(Boolean).join(', ')}`
+                const show = (target: HTMLElement) =>
+                  setPeek({ key, cell, who: nameOf(row.member), anchor: target.getBoundingClientRect() })
+                const hide = () => setPeek(current => (current?.key === key ? null : current))
+                const peekable = cell.chores.length > 0
                 return (
                   <i
                     key={dateKey}
                     className="sl-wgrid-cell"
                     data-state={state}
                     data-today={dateKey === today || undefined}
-                    title={label}
+                    data-active={peek?.key === key || undefined}
                     role="img"
                     aria-label={label}
+                    tabIndex={peekable ? 0 : undefined}
+                    onPointerEnter={peekable ? event => { if (event.pointerType === 'mouse') show(event.currentTarget) } : undefined}
+                    onPointerLeave={peekable ? event => { if (event.pointerType === 'mouse') hide() } : undefined}
+                    onFocus={peekable ? event => show(event.currentTarget) : undefined}
+                    onBlur={peekable ? hide : undefined}
+                    onClick={peekable ? event => {
+                      if (peek?.key === key) setPeek(null)
+                      else show(event.currentTarget)
+                    } : undefined}
                   >
                     {total > 1 && <span aria-hidden="true">{total}</span>}
                   </i>
@@ -218,7 +255,53 @@ export function WeekGrid({
           ))}
         </div>
       ))}
+      {peek && <CellPeek cell={peek.cell} who={peek.who} anchor={peek.anchor} />}
     </div>
+  )
+}
+
+const choreStateWords = { done: 'done', missed: 'missed', open: 'to do' } as const
+
+/** The card over a grid day: which chores, and how each went. */
+function CellPeek({ cell, who, anchor }: { cell: GridCell; who: string; anchor: DOMRect }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<{ left: number; top: number; below: boolean } | null>(null)
+
+  useLayoutEffect(() => {
+    const card = ref.current
+    if (!card) return
+    const gap = 8
+    const margin = 12
+    const { width, height } = card.getBoundingClientRect()
+    const centre = anchor.left + anchor.width / 2
+    const left = Math.min(Math.max(centre - width / 2, margin), window.innerWidth - width - margin)
+    const below = anchor.top - gap - height < margin
+    setPlace({ left, top: below ? anchor.bottom + gap : anchor.top - gap - height, below })
+  }, [anchor])
+
+  return createPortal(
+    <div
+      ref={ref}
+      className="sl-wgrid-peek"
+      role="tooltip"
+      data-placement={place?.below ? 'bottom' : 'top'}
+      style={place ? { left: place.left, top: place.top } : { left: 0, top: 0, visibility: 'hidden' }}
+    >
+      <p className="sl-wgrid-peek-head">
+        <span>{fullDay.format(dateFromKey(cell.dateKey))}</span>
+        <span className="sl-wgrid-peek-who">{who}</span>
+      </p>
+      <ul>
+        {cell.chores.map(chore => (
+          <li key={chore.id} data-state={chore.state}>
+            <i aria-hidden="true" />
+            <span className="sl-wgrid-peek-title">{chore.title}</span>
+            <span className="sl-wgrid-peek-state">{choreStateWords[chore.state]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>,
+    document.body,
   )
 }
 

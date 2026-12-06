@@ -197,6 +197,7 @@ export function ChoresView({
             weeks={weeks}
             rows={gridRows}
             today={today}
+            nameOf={member => (member.id === me.id ? 'You' : member.displayName)}
             renderLabel={member => (
               <>
                 <Face member={member} size={24} />
