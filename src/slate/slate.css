@@ -728,22 +728,42 @@
     border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--sl-line-strong);
     font-size: var(--sl-fs-meta);
     font-weight: 600;
   }
 
-  /* It is a pill even as the last thing on a flush card, which rounds its last child. */
-  .sl-panel-flush > .sl-month-toggle:last-child {
+  /* A pill even as the last thing on a flush card, which rounds its last child's bottom corners. */
+  .sl-panel.sl-panel-flush > .sl-month-toggle:last-child {
     border-radius: 999px;
   }
 
-  /* The calendar's layer filters. They are short, so on a phone they wrap rather than hide. */
+  @media (hover: hover) {
+    .sl-month-toggle:hover {
+      color: var(--sl-ink);
+      background: var(--sl-hover);
+    }
+  }
+
+  /* The calendar's layer filters. On a phone they keep to one row that scrolls, with
+     its far edge fading so the rest are clearly there. */
   .sl-layers {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     padding: 4px var(--sl-pad) 16px;
+  }
+
+  @media (max-width: 639px) {
+    .sl-layers {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 80%, transparent);
+    }
+
+    .sl-layers > * {
+      flex: none;
+    }
   }
 
   .sl-toolbar {
@@ -2881,12 +2901,6 @@
   }
 }
 
-@media (min-width: 640px) {
-  :root[data-design="slate"] .sl-penalties fieldset {
-    max-width: 36rem;
-  }
-}
-
 @media (max-width: 639px) {
   :root[data-design="slate"] .sl-setting-control:has(> .sl-seg) {
     flex-basis: 100%;
@@ -2924,7 +2938,6 @@
    header: it sits as close to the title as a slate card's note, on one measure
    with the rows under it. */
 :root[data-design="slate"] .sl-embed .section-header + form > p.text-sm:first-child {
-  max-width: 36rem;
   margin-top: -12px;
   font-size: var(--sl-fs-meta);
   line-height: 1.45;
@@ -2967,7 +2980,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
+  gap: 0 12px;
 }
 
 :root[data-design="slate"] .sl-embed .section-header:has(> .grid + *) > .grid {

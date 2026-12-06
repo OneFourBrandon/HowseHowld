@@ -133,7 +133,7 @@ export function SettingsPage() {
 
   const houseDetails = (
     <Panel title="House details">
-      <dl className="max-w-xl divide-y divide-(--sl-line)">
+      <dl className="divide-y divide-(--sl-line)">
         {[
           ['Address', `${data.household.address.line1}, ${data.household.address.city}, ${data.household.address.region}`],
           ['Time zone', data.household.timezone.replace(/_/g, ' ')],

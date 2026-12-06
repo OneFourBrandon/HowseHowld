@@ -197,6 +197,15 @@
     line-height: 1;
   }
 
+  /* On a wide screen a day is a tile rather than a long bar. */
+  @media (min-width: 1024px) {
+    .sl-wgrid-cell {
+      justify-self: center;
+      width: min(100%, 48px);
+      height: 28px;
+    }
+  }
+
   /* An empty day stays visible on a white card. */
   :root[data-design="slate"][data-theme="light"] .sl-wgrid-cell:not([data-state]) {
     background: var(--sl-raise);

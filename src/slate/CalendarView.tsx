@@ -26,6 +26,7 @@ import { useHouse } from './useHouse'
 import { clock, dayNote, dayTitle, isPast } from './words'
 
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const weekDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const longDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MAX_LABELS = 2
@@ -122,7 +123,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         <Panel
           style={area('month')}
           flush
-          title={monthTitle.format(dateFromKey(`${month}-01`))}
+          // In week view the title names the week the arrows step through.
+          title={weekOnly
+            ? `${weekDay.format(dateFromKey(visibleCells[0]))} – ${weekDay.format(dateFromKey(visibleCells[6]))}`
+            : monthTitle.format(dateFromKey(`${month}-01`))}
           note={(
             <span className="sl-mark-key">
               <span><i data-fill="solid" aria-hidden="true" />Done</span>
