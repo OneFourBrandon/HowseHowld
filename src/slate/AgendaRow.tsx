@@ -68,7 +68,9 @@ export function AgendaRow({
               'sl-num block text-(length:--sl-fs-meta) leading-tight',
               next && entry.mine ? 'font-[620] text-(--sl-ember-text)'
                 : next ? 'font-[620] text-(--sl-ink)'
-                  : entry.state === 'grace' ? 'font-[600] text-(--sl-brass)' : 'text-(--sl-muted)',
+                  : entry.state === 'grace' ? 'font-[600] text-(--sl-brass)'
+                    // Over is muted; still to come is a step brighter.
+                    : past || entry.state === 'done' ? 'text-(--sl-muted)' : 'text-(--sl-ink-2)',
             )}
           >
             {keepTime(entry.timeLabel)}

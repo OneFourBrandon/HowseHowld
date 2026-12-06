@@ -246,7 +246,7 @@ describe('the slate design', () => {
     const user = userEvent.setup()
     renderInHouse('/money', <MoneyPage />)
 
-    expect(await screen.findByRole('region', { name: 'Your balance' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: /^Your balance/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add purchase' }))
     expect(screen.getByRole('dialog', { name: 'Add a shared purchase' })).toBeInTheDocument()
   })
@@ -338,7 +338,7 @@ describe('the slate design', () => {
   it('opens New from the dock with this page’s adds first, then goes to the right dialog', async () => {
     const user = userEvent.setup()
     renderPages('/money')
-    await screen.findByRole('region', { name: 'Your balance' })
+    await screen.findByRole('region', { name: /^Your balance/ })
 
     // One New for phones in the dock and one for desktops in the top bar; CSS shows one at a time.
     expect(screen.getAllByRole('button', { name: 'New' })).toHaveLength(2)
@@ -359,7 +359,7 @@ describe('the slate design', () => {
   it('leads with a purchase, not a payment, when the house owes the member', async () => {
     const user = userEvent.setup()
     renderInHouse('/money', <MoneyPage />)
-    const balance = await screen.findByRole('region', { name: 'Your balance' })
+    const balance = await screen.findByRole('region', { name: /^Your balance/ })
     expect(within(balance).getByText('The house owes you')).toBeInTheDocument()
     expect(within(balance).getByText('Maya, Liam and Noah owe $828.34 each')).toBeInTheDocument()
     // The person paid confirms a payment; they do not record one.
@@ -384,7 +384,7 @@ describe('the slate design', () => {
     it('settles up with whoever is owed most, for what evens it out', async () => {
       const user = userEvent.setup()
       renderInHouse('/money', <MoneyPage />)
-      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      const balance = await screen.findByRole('region', { name: /^Your balance/ })
       expect(within(balance).getByText('You owe the house')).toBeInTheDocument()
       expect(within(balance).getByText('Brandon is owed $2,485.02')).toBeInTheDocument()
 
@@ -397,7 +397,7 @@ describe('the slate design', () => {
     it('does not suggest a payment again while the last one waits to be confirmed', async () => {
       const user = userEvent.setup()
       renderInHouse('/money', <MoneyPage />)
-      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      const balance = await screen.findByRole('region', { name: /^Your balance/ })
       await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
       await user.click(within(screen.getByRole('dialog', { name: 'Record a direct payment' })).getByRole('button', { name: 'Send for confirmation' }))
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -413,7 +413,7 @@ describe('the slate design', () => {
     it('opens the payment sheet clean from New after a filled-in one was cancelled', async () => {
       const user = userEvent.setup()
       renderInHouse('/money', <MoneyPage />)
-      const balance = await screen.findByRole('region', { name: 'Your balance' })
+      const balance = await screen.findByRole('region', { name: /^Your balance/ })
       await user.click(within(balance).getByRole('button', { name: 'Settle up' }))
       const filled = screen.getByRole('dialog', { name: 'Record a direct payment' })
       expect(within(filled).getByRole('spinbutton', { name: 'Amount (CAD)' })).toHaveValue(828.34)

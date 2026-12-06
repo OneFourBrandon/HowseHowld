@@ -239,12 +239,15 @@ export function MoneyView({
           style={area('balance', 1)}
           tone={balanceTone(netCents)}
           eyebrowTitle
-          title="Your balance"
+          // One label over the figure, worded as on the overview. The region still reads "Your balance".
+          title={(
+            <>
+              <span className="sr-only">Your balance: </span>
+              {side === 'owed' ? 'The house owes you' : side === 'owes' ? 'You owe the house' : 'You’re settled up'}
+            </>
+          )}
         >
-          <p className={cn('text-[1.0625rem] font-[610] tracking-[-.01em]', side === 'settled' ? 'text-(--sl-ink-2)' : cn(toneClass(balanceTone(netCents)), 'text-(--tone)'))}>
-            {side === 'owed' ? 'The house owes you' : side === 'owes' ? 'You owe the house' : 'You’re settled up'}
-          </p>
-          <div className="sl-fit-box mt-2">
+          <div className="sl-fit-box mt-1">
             <p className="sl-fig sl-fig-hero sl-fit" style={fit(formatMoney(Math.abs(netCents)))}>{formatMoney(Math.abs(netCents))}</p>
           </div>
           <p className="mt-3 text-(length:--sl-fs-meta) text-(--sl-ink-2)">

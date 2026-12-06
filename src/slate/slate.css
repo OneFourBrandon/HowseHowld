@@ -2930,7 +2930,7 @@
   font-weight: 580;
 }
 
-:root[data-design="slate"] .feature-copy > small {
+:root[data-design="slate"] .sl-embed .feature-copy > small {
   font-size: var(--sl-fs-meta);
 }
 
@@ -3520,11 +3520,20 @@
 
 /* The shared driveway board, reskinned: the grid is an inset and the slots are softer. */
 :root[data-design="slate"] .sl-board [aria-label="Driveway grid"] {
-  /* The pad fills the card, with the slots centred on it. */
-  width: 100%;
   border: 0;
   border-radius: var(--sl-r-inner);
   background: var(--sl-well);
+}
+
+/* Parking, the pad hugs the driveway with a margin round it, centred on the card, so
+   the grey is the driveway rather than an empty tray. Editing, it fills the card to
+   leave room to add and stretch slots. */
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"].w-fit {
+  padding: 12px;
+}
+
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"].w-full {
+  width: 100%;
 }
 
 :root[data-design="slate"] .sl-board [aria-label="Driveway grid"] > .relative {

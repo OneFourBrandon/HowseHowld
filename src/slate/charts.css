@@ -201,8 +201,13 @@
   @media (min-width: 1024px) {
     .sl-wgrid-cell {
       justify-self: center;
-      width: min(100%, 48px);
-      height: 28px;
+      width: min(100%, 44px);
+      height: 22px;
+    }
+
+    /* A day with no chore for that roommate steps back further than a day with one. */
+    .sl-wgrid-cell:not([data-state]) {
+      background: color-mix(in srgb, var(--sl-well) 55%, transparent);
     }
   }
 

@@ -126,8 +126,9 @@ export function ChoresView({
                     </div>
                     {next ? (
                       // Who the rotation goes to next, which is not always who has the chore now.
-                      <span className={cn('flex items-center gap-2', !task.active && 'opacity-60')}>
-                        <span className="sl-meta">Next</span>
+                      // On a phone "Next" sits over the face, so the chore's details keep their width.
+                      <span className={cn('flex items-center gap-2 max-sm:flex-col max-sm:gap-0.5', !task.active && 'opacity-60')}>
+                        <span className="sl-meta max-sm:text-(length:--sl-fs-micro) max-sm:leading-none">Next</span>
                         <Face member={next.id === me.id ? { ...next, displayName: 'You' } : next} size={28} />
                         <span className="sl-desktop-only sl-meta" aria-hidden="true">{next.id === me.id ? 'You' : next.displayName}</span>
                       </span>
