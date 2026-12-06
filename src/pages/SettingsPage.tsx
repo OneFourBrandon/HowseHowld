@@ -182,33 +182,27 @@ export function SettingsPage() {
             </form>
           </section>
 
-          <section>
-            <SectionHeader eyebrow="HOUSEHOLD" title="Features" />
-            <div className="settings-feature-list">
-              <p className="mb-3.5 max-w-155 text-[.84rem] leading-[1.55] text-(--muted)">
-                Choose which tools this household uses. Overview and Settings are
-                always available.
-              </p>
-              <FeatureChecklist
-                enabledFeatures={data.household.enabledFeatures}
-                disabled={
-                  currentMember.role !== 'owner' ||
-                  busy === 'household:features'
-                }
-                onToggle={(feature) => {
-                  const nextFeatures = data.household.enabledFeatures.includes(feature)
-                    ? data.household.enabledFeatures.filter((item) => item !== feature)
-                    : [...data.household.enabledFeatures, feature]
-                  void updateHouseholdFeatures(nextFeatures).catch(() => {})
-                }}
-              />
-              {currentMember.role !== 'owner' && (
-                <p className="settings-note mt-3.5 flex items-center gap-1.5 text-[.75rem] text-(--muted)">
-                  Only the house owner can change available features.
+          {currentMember.role === 'owner' && (
+            <section>
+              <SectionHeader eyebrow="HOUSEHOLD" title="Features" />
+              <div className="settings-feature-list">
+                <p className="mb-3.5 max-w-155 text-[.84rem] leading-[1.55] text-(--muted)">
+                  Choose which tools this household uses. Overview and Settings are
+                  always available.
                 </p>
-              )}
-            </div>
-          </section>
+                <FeatureChecklist
+                  enabledFeatures={data.household.enabledFeatures}
+                  disabled={busy === 'household:features'}
+                  onToggle={(feature) => {
+                    const nextFeatures = data.household.enabledFeatures.includes(feature)
+                      ? data.household.enabledFeatures.filter((item) => item !== feature)
+                      : [...data.household.enabledFeatures, feature]
+                    void updateHouseholdFeatures(nextFeatures).catch(() => {})
+                  }}
+                />
+              </div>
+            </section>
+          )}
 
           {currentMember.role === 'owner' && <EmailRecovery />}
           {currentMember.role !== 'owner' && (

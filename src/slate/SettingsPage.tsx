@@ -441,16 +441,18 @@ export function SettingsPage() {
           )}
         </Panel>
 
-        <Panel className="sl-embed" title="Features" note={isOwner ? 'Choose the tools this house uses. Overview and Settings are always on.' : 'Only the house admin can change these.'}>
-          <FeatureChecklist
-            enabledFeatures={features}
-            disabled={!isOwner || busy === 'household:features'}
-            onToggle={feature => {
-              const next = features.includes(feature) ? features.filter(item => item !== feature) : [...features, feature]
-              void updateHouseholdFeatures(next).catch(() => {})
-            }}
-          />
-        </Panel>
+        {isOwner && (
+          <Panel className="sl-embed" title="Features" note="Choose the tools this house uses. Overview and Settings are always on.">
+            <FeatureChecklist
+              enabledFeatures={features}
+              disabled={busy === 'household:features'}
+              onToggle={feature => {
+                const next = features.includes(feature) ? features.filter(item => item !== feature) : [...features, feature]
+                void updateHouseholdFeatures(next).catch(() => {})
+              }}
+            />
+          </Panel>
+        )}
 
         {features.includes('chores') && (
           <Panel title="Chore reminders" note="House defaults. A single chore can set its own.">
