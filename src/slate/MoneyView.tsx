@@ -37,7 +37,7 @@ import { DrawnCheck } from './finish'
 import { area, columnsLayout, fit } from './layout'
 import { settleSuggestion } from './settle'
 import { type Tone, balanceTone, standing, toneClass } from './tone'
-import { Chip, Empty, Face, Faces, Panel, Popover, Segmented, Tile } from './ui'
+import { Chip, Empty, Face, Faces, Meta, Panel, Popover, Segmented, Tile } from './ui'
 import { useHouse } from './useHouse'
 import { counterpartLine, listPeople, signedMoney } from './words'
 
@@ -406,7 +406,7 @@ export function MoneyView({
                       <div className="min-w-0">
                         <span className="sl-cell-main">{expense.title}{expense.reversed && ' (deleted)'}</span>
                         <span className="sl-cell-sub">
-                          {payers.join(' and ')} paid · {getExpenseCategory(expense.category).label.toLowerCase()}
+                          <Meta parts={[`${payers.join(' and ')} paid`, getExpenseCategory(expense.category).label.toLowerCase()]} />
                         </span>
                       </div>
                       <div className="sl-row-figure">
@@ -603,7 +603,7 @@ export function MoneyView({
                 xLabels={[1, 8, 15, 22, curve.days].map(day => ({ at: day - 1, label: String(day) }))}
               />
               <ul className="sl-legend mt-4" aria-hidden="true">
-                <li><i className="sl-key" style={{ background: 'var(--sl-moss)' }} />So far</li>
+                <li className="sl-tone-moss"><i className="sl-key-line sl-key-solid" />So far</li>
                 {curve.through < curve.days && <li className="sl-tone-moss"><i className="sl-key-line" />Bills still to come</li>}
                 {compare && <li><i className="sl-key-dots" />{monthName.format(monthDate(previous.month))}</li>}
               </ul>
@@ -746,10 +746,11 @@ export function MoneyView({
             ))}
           </div>
           {!spending.categories.length && <Empty title="No spending to break down" />}
-          {listed.length > 0 && (
-            <h3 className="sl-subhead mt-4 px-0!">{category ? 'In this category' : 'Largest this month'}</h3>
+          {/* The bars answer "where did it go"; picking one lists what is in it. */}
+          {category && listed.length > 0 && (
+            <h3 className="sl-subhead mt-4 px-0!">In this category</h3>
           )}
-          {listed.length > 0 && (
+          {category && listed.length > 0 && (
             <ul className="border-t border-(--sl-line)" aria-live="polite">
               {listed.slice(0, 6).map(entry => (
                 <li key={entry.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-(--sl-line) py-2.5">
@@ -765,7 +766,7 @@ export function MoneyView({
               ))}
             </ul>
           )}
-          {listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
+          {category && listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
           <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
         </Panel>
           </div>

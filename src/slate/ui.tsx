@@ -127,6 +127,31 @@ export function Widget({
     : <section className={classes} style={style} aria-label={label}>{body}</section>
 }
 
+/**
+ * A meta line's parts joined by "·". Each short part keeps to one line with the dot
+ * in front of it, so a line can break before a dot but a dot never ends a line.
+ * Pass the parts, or a text already joined with " · ".
+ */
+export function Meta({ parts }: { parts: Array<ReactNode> | string }) {
+  const list = (typeof parts === 'string' ? parts.split(' · ') : parts)
+    .filter(part => part !== undefined && part !== null && part !== false && part !== '')
+  return (
+    <>
+      {list.map((part, index) => {
+        const text = index ? <>· {part}</> : part
+        // A long part may wrap on its own; holding it to one line would push it off the card.
+        const short = typeof part !== 'string' || part.length <= 28
+        return (
+          <span key={index}>
+            {index > 0 && ' '}
+            {short ? <span className="whitespace-nowrap">{text}</span> : text}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 export function Chip({
   tone,
   dot = false,

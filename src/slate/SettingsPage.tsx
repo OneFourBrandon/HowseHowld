@@ -166,7 +166,7 @@ export function SettingsPage() {
       )}
 
       <div className="sl-settings">
-        <nav className="sl-settings-index sl-desktop-only" aria-label="Settings sections">
+        <nav className="sl-settings-index" aria-label="Settings sections">
           {sections.map(section => (
             <a
               key={section.id}
@@ -489,9 +489,9 @@ export function SettingsPage() {
 
         <Band id="settings-history">History</Band>
 
-        <Panel flush title="Recent changes" note="What was changed in the house, and by whom.">
+        <Panel flush title="Recent changes" note="What was changed in the house, and by whom">
           <div className="sl-rows pb-1.5">
-            {data.auditEvents.map(event => {
+            {[...data.auditEvents].sort((left, right) => right.createdAt.localeCompare(left.createdAt)).map(event => {
               const actor = data.members.find(member => member.id === event.actorMemberId)
               return (
                 <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={event.id}>

@@ -6,7 +6,7 @@ import type { AgendaEntry, AgendaKind } from '../lib/insights'
 import { formatMoney } from '../lib/utils'
 import type { Member } from '../types'
 import { kindTone } from './kinds'
-import { Chip, Face, Tile } from './ui'
+import { Chip, Face, Meta, Tile } from './ui'
 import { keepTime } from './words'
 
 function KindIcon({ kind, size = 18 }: { kind: AgendaKind; size?: number }) {
@@ -82,7 +82,7 @@ export function AgendaRow({
           <span className="sl-cell-sub">
             {/* On a phone the amount joins the detail, so the title is not squeezed into a column. */}
             {entry.amountCents != null && <span className="sl-num sl-strong @min-[30rem]:hidden">{formatMoney(entry.amountCents)} · </span>}
-            {keepTime(entry.detail)}
+            <Meta parts={keepTime(entry.detail)} />
           </span>
         </Link>
         {children}

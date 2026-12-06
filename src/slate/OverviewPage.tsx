@@ -24,7 +24,7 @@ import { DrawnCheck } from './finish'
 import { area, columnsLayout } from './layout'
 import { buildLede } from './lede'
 import { balanceTone, standing } from './tone'
-import { Bar, Chip, Empty, Face, Faces, Panel, ToggleChip, Widget } from './ui'
+import { Bar, Chip, Empty, Face, Faces, Meta, Panel, Segmented, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
 import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate, signedMoney } from './words'
@@ -194,11 +194,18 @@ export function OverviewPage() {
             <Widget
               className={cn(smallWidgets.length === 1 && 'sl-span-2')}
               to="/money#bills"
-              eyebrow={nextBill && bill ? `${bill.name} · ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
+              // The eyebrow stays short enough for a phone's half-width card; the bill's name goes underneath.
+              eyebrow={nextBill ? `Due ${nextBill.dateKey === today ? 'today' : shortDate(nextBill.dateKey)}` : 'Next bill'}
               value={!nextBill ? 'None' : billPeriod?.amountCents == null ? 'Pending' : formatMoney(billPeriod.amountCents)}
-              note={!nextBill ? 'No bills due soon'
-                : billPeriod?.amountCents == null ? 'Price not entered yet'
-                  : collects ? 'You collect it' : `Your share ${formatMoney(nextBill.amountCents ?? 0)}`}
+              note={!nextBill ? 'No bills due soon' : (
+                <>
+                  <span className="block">{bill?.name ?? 'Bill'}</span>
+                  <span className="block text-(--sl-muted)">
+                    {billPeriod?.amountCents == null ? 'Price not entered yet'
+                      : collects ? 'You collect it' : `Your share ${formatMoney(nextBill.amountCents ?? 0)}`}
+                  </span>
+                </>
+              )}
               label={nextBill && bill
                 ? `Next bill: ${bill.name}, due ${shortDate(nextBill.dateKey)}, ${billPeriod?.amountCents == null ? 'price pending'
                   : `${formatMoney(billPeriod.amountCents)}, ${collects ? 'you collect it' : `your share ${formatMoney(nextBill.amountCents ?? 0)}`}`}`
@@ -213,20 +220,18 @@ export function OverviewPage() {
           style={area('chores', 5)}
           title="Chores this week"
           note={`${shortMonthDay.format(dateFromKey(week.start))} – ${shortMonthDay.format(dateFromKey(week.end))}`}
-          tools={(
-            <>
-              {rate !== null && <span className="sl-meta">{percent(rate)} on time</span>}
-              <Link className="sl-link" to="/chores">Open chores</Link>
-            </>
-          )}
+          tools={<Link className="sl-link" to="/chores">Open chores</Link>}
         >
           <SegmentBar counts={thisWeek} label="Chores this week" />
-          <ul className="sl-legend mt-3.5" aria-hidden="true">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <ul className="sl-legend" aria-hidden="true">
             <li><i className="sl-key" style={{ background: 'var(--sl-moss-fill)' }} /><b>{thisWeek.done}</b> done</li>
             {thisWeek.grace > 0 && <li><i className="sl-key" style={{ background: 'var(--sl-brass-fill)' }} /><b>{thisWeek.grace}</b> in grace</li>}
             <li><i className="sl-key" data-fill="outline" /><b>{thisWeek.open}</b> to do</li>
             <li><i className="sl-key" style={{ background: 'var(--sl-brick-fill)' }} /><b>{thisWeek.missed}</b> missed</li>
           </ul>
+          {rate !== null && <span className="sl-meta"><b className="sl-num text-(--sl-ink)">{percent(rate)}</b> on time</span>}
+          </div>
         </Panel>
       )}
 
@@ -243,7 +248,12 @@ export function OverviewPage() {
             {selected !== today && (
               <button type="button" className="sl-link" onClick={() => setSelected(today)}>Back to today</button>
             )}
-            <ToggleChip pressed={mineOnly} onChange={setMineOnly}>Just mine</ToggleChip>
+            <Segmented
+              label="Whose plans to show"
+              value={mineOnly ? 'mine' : 'house'}
+              onChange={value => setMineOnly(value === 'mine')}
+              options={[{ value: 'house', label: 'Everyone' }, { value: 'mine', label: 'Just mine' }]}
+            />
           </>
         )}
       >
@@ -286,7 +296,12 @@ export function OverviewPage() {
       </div>
 
       {(hasChores || hasMoney) && (
-        <Panel style={area('mates', 6)} flush title="Roommates" note={hasChores ? 'Chores over the last 30 days' : undefined}>
+        <Panel
+          style={area('mates', 6)}
+          flush
+          title="Roommates"
+          note={hasChores && hasMoney ? 'Chores over the last 30 days, and who owes what' : hasChores ? 'Chores over the last 30 days' : 'Who owes what'}
+        >
           <div
             className="sl-mates"
             data-chores={hasChores || undefined}
@@ -306,16 +321,16 @@ export function OverviewPage() {
               const sub = [
                 stat.member.id === me.id ? 'You' : undefined,
                 hasChores ? (decided ? `${stat.counts.done} of ${decided} on time`
-                  : stat.next ? `Nothing finished yet · next ${dueWhen(stat.next.scheduledDate, today)}`
+                  : stat.next ? `Next ${dueWhen(stat.next.scheduledDate, today)}`
                     : 'No chores yet') : undefined,
                 hasChores && stat.openReviews > 0 ? `${stat.openReviews} under review` : undefined,
-              ].filter(Boolean).join(' · ')
+              ].filter((part): part is string => Boolean(part))
               return (
                 <div className="sl-mates-row" key={stat.member.id}>
                   <Face member={stat.member} size={36} />
                   <span className="min-w-0">
                     <span className="sl-cell-main">{stat.member.displayName}</span>
-                    {sub && <span className="sl-cell-sub">{sub}</span>}
+                    {sub.length > 0 && <span className="sl-cell-sub"><Meta parts={sub} /></span>}
                   </span>
                   {hasChores && (
                     <span className="sl-desktop-only flex items-center gap-2.5">

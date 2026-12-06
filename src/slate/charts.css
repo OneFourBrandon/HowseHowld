@@ -168,6 +168,11 @@
     line-height: 1;
   }
 
+  /* An empty day stays visible on a white card. */
+  :root[data-design="slate"][data-theme="light"] .sl-wgrid-cell:not([data-state]) {
+    background: var(--sl-raise);
+  }
+
   .sl-wgrid-cell[data-state="done"] {
     color: var(--sl-on-tone);
     background: var(--sl-moss-fill);
@@ -325,7 +330,11 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: minmax(0, 1fr) 22px;
     column-gap: 10px;
-    height: 168px;
+    height: 140px;
+  }
+
+  @media (min-width: 1024px) {
+    .sl-chart { height: 180px; }
   }
 
   .sl-chart-plot {
@@ -433,7 +442,8 @@
   .sl-cats {
     display: grid;
     gap: 2px;
-    margin: 0 calc(-1 * var(--sl-pad) + 8px);
+    /* The same inset as each category's own padding, so the labels sit on the card's text edge. */
+    margin: 0 -12px;
   }
 
   .sl-cat {
@@ -538,21 +548,13 @@
     background: transparent;
   }
 
+  /* One ring: brass for a car in your way, ember for yours. */
   .sl-lot-slot[data-highlight] {
-    box-shadow: 0 0 0 2px var(--sl-panel), 0 0 0 4px var(--sl-brass);
+    box-shadow: 0 0 0 2px var(--sl-brass);
   }
 
   .sl-lot-slot[data-mine] {
-    box-shadow: 0 0 0 2px var(--sl-panel), 0 0 0 4px var(--sl-ember);
-  }
-
-  .sl-tinted .sl-lot-slot:is([data-highlight], [data-mine]) {
-    --ring-gap: color-mix(in srgb, var(--tone-tint, var(--tone)) var(--sl-tint), var(--sl-panel));
-    box-shadow: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--sl-brass);
-  }
-
-  .sl-tinted .sl-lot-slot[data-mine] {
-    box-shadow: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--sl-ember);
+    box-shadow: 0 0 0 2px var(--sl-ember);
   }
 
   .sl-street {
@@ -682,6 +684,13 @@
     background: var(--sl-ink);
     box-shadow: none;
     font-weight: 680;
+  }
+
+  /* Today keeps its ember mark when picked, as it does in the week strip. */
+  .sl-month-day[data-today][aria-pressed="true"] > .sl-month-date {
+    color: var(--sl-ember-text);
+    background: var(--sl-ember-soft);
+    box-shadow: inset 0 0 0 1.5px var(--sl-ember);
   }
 
   .sl-month-labels {

@@ -17,7 +17,7 @@ import { cn } from '../lib/cn'
 import type { AttentionItem } from '../lib/insights'
 import { useAppData } from '../state/AppDataContext'
 import { DrawnCheck } from './finish'
-import { Faces, Tile } from './ui'
+import { Faces, Meta, Tile } from './ui'
 import { useFinish } from './useFinish'
 import { keepTime, listPeople } from './words'
 
@@ -52,11 +52,12 @@ function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: 
   })
 
   return (
-    <div className={cn('sl-row', finish.leaving && 'opacity-40 transition-opacity')}>
-      <Tile tone={item.tone}><AttentionIcon item={item} /></Tile>
+    <div className={cn('sl-row max-sm:grid-cols-[minmax(0,1fr)_auto]', finish.leaving && 'opacity-40 transition-opacity')}>
+      {/* On a phone the tile gives its room to the title, so the row stays two lines. */}
+      <Tile tone={item.tone} className="max-sm:hidden"><AttentionIcon item={item} /></Tile>
       <Link className="min-w-0 rounded-md" to={item.href} onClick={onNavigate}>
         <span className="sl-cell-main">{item.title}</span>
-        <span className="sl-cell-sub">{keepTime(item.detail)}</span>
+        <span className="sl-cell-sub"><Meta parts={keepTime(item.detail)} /></span>
       </Link>
       {quick ? (
         <button
@@ -68,8 +69,7 @@ function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: 
           onClick={finish.start}
         >
           <DrawnCheck size={15} />
-          {/* The title already says what it does; on a phone the check alone keeps it to one line. */}
-          <span className="max-sm:sr-only">{quick.label}</span>
+          {quick.label}
         </button>
       ) : (
         <Link className="sl-icon-btn sl-icon-btn-sm sl-icon-btn-quiet" to={item.href} onClick={onNavigate} aria-label={`Open ${item.title}`}>
@@ -112,12 +112,12 @@ export function AttentionList({ items, onNavigate }: { items: AttentionItem[]; o
           <div key="votes">
             <button
               type="button"
-              className="sl-row w-full"
+              className="sl-row w-full max-sm:grid-cols-[minmax(0,1fr)_auto]"
               aria-expanded={open}
               aria-controls={listId}
               onClick={() => setOpen(shown => !shown)}
             >
-              <Tile tone="brass"><Scale size={18} strokeWidth={1.75} /></Tile>
+              <Tile tone="brass" className="max-sm:hidden"><Scale size={18} strokeWidth={1.75} /></Tile>
               <span className="min-w-0">
                 <span className="sl-cell-main">{votes.length} votes to cast</span>
                 <span className="sl-cell-sub">{people.length ? listPeople(people) : 'Missed chores and cover claims'}</span>

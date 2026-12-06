@@ -20,7 +20,7 @@ import { WeekGrid } from './charts'
 import { DrawnCheck } from './finish'
 import { area, columnsLayout } from './layout'
 import { scrollMotion } from './motion'
-import { Chip, Empty, Face, Panel, Popover, Segmented } from './ui'
+import { Chip, Empty, Face, Meta, Panel, Popover, Segmented } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
 import { clock, dayTitle, shortDate } from './words'
@@ -122,7 +122,7 @@ export function ChoresView({
                         {!task.active && <Chip className="ml-2 align-middle">Paused</Chip>}
                       </span>
                       <span className="sl-cell-sub">
-                        {task.area} · {lowerFirst(task.recurrenceLabel)} · {dueTimeLabel(task.dueTime)}
+                        <Meta parts={[task.area, lowerFirst(task.recurrenceLabel), dueTimeLabel(task.dueTime)]} />
                       </span>
                     </div>
                     {next ? (
@@ -429,7 +429,7 @@ function ComingUpRow({
       </span>
       <span className="min-w-0">
         <span className="sl-cell-main">{occurrence.taskTitle}</span>
-        <span className="sl-cell-sub">{mine ? 'You' : member?.displayName ?? 'A roommate'} · {occurrence.area}</span>
+        <span className="sl-cell-sub"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', occurrence.area]} /></span>
       </span>
       <span className="sl-row-end">
         {inGrace && !mine && <Chip tone="brass">Grace period</Chip>}

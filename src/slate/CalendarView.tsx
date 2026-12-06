@@ -20,7 +20,7 @@ import { dayMarks } from './marks'
 import { kindLabel, kindTone } from './kinds'
 import { area, columnsLayout } from './layout'
 import { toneClass } from './tone'
-import { Empty, Face, Panel } from './ui'
+import { Empty, Face, Meta, Panel } from './ui'
 import { useHouse } from './useHouse'
 import { clock, dayNote, dayTitle } from './words'
 
@@ -208,10 +208,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           note={dayNote(selected, today)}
           tools={(
             <>
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" aria-label="Previous day" onClick={() => choose(addDateKeyDays(selected, -1))}>
+              <button type="button" className="sl-icon-btn sl-icon-btn-quiet" aria-label="Previous day" onClick={() => choose(addDateKeyDays(selected, -1))}>
                 <ChevronLeft size={19} strokeWidth={1.75} />
               </button>
-              <button type="button" className="sl-icon-btn sl-icon-btn-filled" aria-label="Next day" onClick={() => choose(addDateKeyDays(selected, 1))}>
+              <button type="button" className="sl-icon-btn sl-icon-btn-quiet" aria-label="Next day" onClick={() => choose(addDateKeyDays(selected, 1))}>
                 <ChevronRight size={19} strokeWidth={1.75} />
               </button>
             </>
@@ -312,7 +312,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                   <span className="min-w-0">
                     <span className="sl-cell-main">{course.code}</span>
                     <span className="sl-cell-sub">{course.name}</span>
-                    <span className="sl-cell-sub">{[course.meetingLabel, course.location].filter(Boolean).join(' · ')}</span>
+                    <span className="sl-cell-sub"><Meta parts={[course.meetingLabel, course.location]} /></span>
                   </span>
                   <span className="flex items-center gap-2">
                     {owner && <Face member={owner} size={28} />}
