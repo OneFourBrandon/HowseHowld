@@ -49,10 +49,11 @@ export function DrivewayView({
   return (
     <div
       className="sl-grid sl-areas sl-enter"
-      style={columnsLayout({ top: [['wayout']], left: [['board']], right: [['side']], split: 6 })}
+      // Your way out leads the left column over the board; exits and vehicles sit beside them.
+      style={columnsLayout({ left: [['main']], right: [['side']], split: 6 })}
     >
+      <div className="sl-col" style={area('main')}>
       <Panel
-        style={area('wayout')}
         tone={state === 'blocked' ? 'brass' : state === 'clear' ? 'moss' : undefined}
         eyebrowTitle
         title="Your way out"
@@ -113,9 +114,10 @@ export function DrivewayView({
         </div>
       </Panel>
 
-      <Panel className="sl-embed sl-board" style={area('board')}>
+      <Panel className="sl-embed sl-board">
         <DrivewayBoard />
       </Panel>
+      </div>
 
       <div className="sl-col" style={area('side')}>
         <Panel flush title="Upcoming exits" note="Cars parked in the way are warned ahead of time">

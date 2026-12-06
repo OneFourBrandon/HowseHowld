@@ -223,11 +223,23 @@
 /* Wide screens read from further away: body and meta text step up a pixel. */
 @media (min-width: 1280px) {
   :root[data-design="slate"] {
+    --sl-fs-title: 1.1875rem;
     --sl-fs-row: 1rem;
     --sl-fs-body: .9375rem;
-    --sl-fs-meta: .859375rem;
-    --sl-fs-micro: .78125rem;
+    --sl-fs-meta: .875rem;
+    --sl-fs-micro: .8125rem;
   }
+}
+
+/* Classic components set their small print at 10–11px. Inside slate it never goes
+   below slate's own small size. */
+:root[data-design="slate"] .sl-embed :is(.text-xs, [class*="text-[10px]"], [class*="text-[.6"], [class*="text-[.7"]) {
+  font-size: var(--sl-fs-micro);
+}
+
+/* A classic header's description sits as close under its title as a slate card's note. */
+:root[data-design="slate"] .section-header > .grid {
+  gap: 2px;
 }
 
 /* index.css colours every link outside the layers; the settings index takes its
@@ -2813,6 +2825,12 @@
   }
 }
 
+@media (min-width: 640px) {
+  :root[data-design="slate"] .sl-penalties fieldset {
+    max-width: 36rem;
+  }
+}
+
 /* Penalty tiers are rows on the card, not boxes inside it. */
 :root[data-design="slate"] .sl-penalties fieldset {
   gap: 0;
@@ -2838,6 +2856,13 @@
   background: var(--sl-hover-strong);
 }
 
+/* A class's Edit button stays near the class on a wide card. */
+@media (min-width: 1024px) {
+  :root[data-design="slate"] .sl-schedule section > .grid > div.border-b {
+    max-width: 44rem;
+  }
+}
+
 /* The last class has no rule under it; the next section brings its own. */
 :root[data-design="slate"] .sl-schedule section > .grid > div.border-b:last-child {
   border-bottom: 0;
@@ -2860,7 +2885,12 @@
   }
 
   :root[data-design="slate"] .sl-schedule .overflow-x-auto:has(> .grid.grid-cols-5) {
-    mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 88%, transparent);
+    scroll-snap-type: x mandatory;
+  }
+
+  :root[data-design="slate"] .sl-schedule .grid.grid-cols-5.min-w-225 > button {
+    scroll-snap-align: start;
   }
 }
 
@@ -2988,6 +3018,17 @@
 
   :root[data-design="slate"] .sl-embed .grab-card .ui-btn-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--sl-ember) 26%, transparent) !important;
+  }
+}
+
+/* On a phone the reviews are rows on the Infractions card rather than cards inside it. */
+@media (max-width: 639px) {
+  :root[data-design="slate"] .sl-infractions .infraction-card {
+    margin: 0;
+    padding: 16px 0;
+    border-top: 1px solid var(--sl-line);
+    border-radius: 0;
+    background: transparent;
   }
 }
 
@@ -3260,13 +3301,7 @@
   }
 
   /* On a desktop the miniature sits beside what it explains, not across the card. */
-  @media (min-width: 1024px) {
-    .sl-wayout {
-      grid-template-columns: minmax(0, 34rem) auto;
-      justify-content: start;
-      gap: 16px 56px;
-    }
-  }
+
 
   .sl-wayout-lot {
     display: grid;

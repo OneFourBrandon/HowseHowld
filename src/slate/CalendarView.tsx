@@ -22,7 +22,7 @@ import { area, columnsLayout } from './layout'
 import { toneClass } from './tone'
 import { Empty, Face, Meta, Panel } from './ui'
 import { useHouse } from './useHouse'
-import { clock, dayNote, dayTitle } from './words'
+import { clock, dayNote, dayTitle, isPast } from './words'
 
 const monthTitle = new Intl.DateTimeFormat('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const longDay = new Intl.DateTimeFormat('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -86,6 +86,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
     setMonth(dateKey.slice(0, 7))
   }
   const dayEntries = byDay.get(selected) ?? []
+  // As on the overview, the next thing still to happen today has its time set in weight.
+  const nextId = selected === today
+    ? dayEntries.find(entry => !entry.allDay && entry.state !== 'done' && entry.state !== 'missed' && entry.sortAt >= now)?.id
+    : undefined
   const hasCourses = features.includes('courses')
   // On a desktop the day and the imported calendars stack beside the month; the
   // shared timetable runs the full width under them.
@@ -111,7 +115,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           style={area('month')}
           flush
           title={monthTitle.format(dateFromKey(`${month}-01`))}
-          note="Hollow marks are still ahead"
+          note="Hollow marks are still to come"
           tools={(
             <>
               {(selected !== today || month !== today.slice(0, 7)) && (
@@ -208,10 +212,10 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
           note={dayNote(selected, today)}
           tools={(
             <>
-              <button type="button" className="sl-icon-btn sl-icon-btn-quiet" aria-label="Previous day" onClick={() => choose(addDateKeyDays(selected, -1))}>
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" aria-label="Previous day" onClick={() => choose(addDateKeyDays(selected, -1))}>
                 <ChevronLeft size={19} strokeWidth={1.75} />
               </button>
-              <button type="button" className="sl-icon-btn sl-icon-btn-quiet" aria-label="Next day" onClick={() => choose(addDateKeyDays(selected, 1))}>
+              <button type="button" className="sl-icon-btn sl-icon-btn-filled" aria-label="Next day" onClick={() => choose(addDateKeyDays(selected, 1))}>
                 <ChevronRight size={19} strokeWidth={1.75} />
               </button>
             </>
@@ -230,6 +234,8 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
                 <AgendaRow
                   key={entry.id}
                   entry={entry}
+                  next={entry.id === nextId}
+                  past={selected === today && isPast(entry, now)}
                   // With Mark done there, the face would only say "you" again.
                   person={canComplete ? undefined : memberById(entry.memberId)}
                   timeNote={event && !event.allDay ? `to ${clock(event.endAt)}` : undefined}

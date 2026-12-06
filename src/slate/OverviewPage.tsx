@@ -27,7 +27,7 @@ import { balanceTone, standing } from './tone'
 import { Bar, Chip, Empty, Face, Faces, Meta, Panel, Segmented, Widget } from './ui'
 import { useFinish } from './useFinish'
 import { useHouse } from './useHouse'
-import { clock, counterpartLine, dayNote, dayTitle, firstName, shortDate, signedMoney } from './words'
+import { clock, counterpartLine, dayNote, dayTitle, firstName, isPast, shortDate, signedMoney } from './words'
 
 const shortMonthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const percent = (value: number | null) => (value === null ? 'No record' : `${Math.round(value * 100)}%`)
@@ -103,9 +103,11 @@ export function OverviewPage() {
   // On a desktop, what needs you stacks on the left beside the day on the right. On a
   // phone: the sentence, what needs you, money and the way out, the day, then the rest.
   const layout = columnsLayout({
-    top: [hasMoney ? [['lede', 8], ['balance', 4]] : ['lede']],
+    // One split for the whole page: the balance sits over the day, on the same gutter.
+    top: [hasMoney ? [['lede', 7], ['balance', 5]] : ['lede']],
     left: [['left']],
     right: [['right']],
+    split: 7,
     bottom: hasChores || hasMoney ? [['mates']] : [],
   })
 
@@ -259,7 +261,7 @@ export function OverviewPage() {
       >
         <WeekStrip selected={selected} today={today} entries={scoped} onSelect={setSelected} />
         <div className="sl-rows sl-agenda border-t border-(--sl-line)">
-          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
+          {dayEntries.map(entry => <TodayRow key={entry.id} entry={entry} next={entry.id === nextId} past={isPast(entry, now)} busy={busy} now={now} complete={completeOccurrence} person={memberById(entry.memberId)} />)}
         </div>
         {!dayEntries.length && (
           <Empty
@@ -382,6 +384,7 @@ export function OverviewPage() {
 function TodayRow({
   entry,
   next,
+  past,
   person,
   busy,
   now,
@@ -389,6 +392,7 @@ function TodayRow({
 }: {
   entry: ReturnType<typeof buildAgenda>[number]
   next: boolean
+  past: boolean
   person?: Member
   busy: string | null
   now: number
@@ -422,5 +426,5 @@ function TodayRow({
     )
   }
   // With Mark done there, the face would only say "you" again.
-  return <AgendaRow entry={entry} person={action ? undefined : person} next={next} action={action} leaving={finish.leaving} />
+  return <AgendaRow entry={entry} person={action ? undefined : person} next={next} past={past} action={action} leaving={finish.leaving} />
 }

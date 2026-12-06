@@ -184,7 +184,8 @@ export function MoneyView({
   // the month's spending, bills and categories sit together underneath.
   // On a phone: your balance, the activity, the month, then everyone's balances and the penalty account.
   const pageLayout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['month']], split: 5 })
-  const monthLayout = columnsLayout({ top: [['head']], left: [['month-left']], right: [['month-right']], split: 7 })
+  // The month keeps the page's 5/7 gutter: where it went on the left, the chart and bills on the right.
+  const monthLayout = columnsLayout({ top: [['head']], left: [['month-left']], right: [['month-right']], split: 5 })
 
   return (
     <>
@@ -581,6 +582,56 @@ export function MoneyView({
 
           <div className="sl-col" style={area('month-left')}>
         <Panel
+          style={area('where', 3)}
+          title="Where it went"
+          note={category ? 'Showing one category. Tap it again to clear.' : 'Tap a category to see what is in it'}
+        >
+          <div className="sl-cats" role="group" aria-label="Spending categories">
+            {spending.categories.map(item => (
+              <button
+                type="button"
+                key={item.category}
+                className={cn('sl-cat', toneClass(categoryTone(item.category)))}
+                data-dim={(category && category !== item.category) || undefined}
+                aria-pressed={category === item.category}
+                onClick={() => setCategory(category === item.category ? null : item.category)}
+              >
+                <span className="sl-cat-label">{item.label}<span>{Math.round(item.share * 100)}%</span></span>
+                <span className="sl-cat-amount">{formatMoney(item.amountCents)}</span>
+                <span className="sl-cat-track" aria-hidden="true">
+                  <i style={{ '--value': `${item.share * 100}%` } as CSSProperties} />
+                </span>
+              </button>
+            ))}
+          </div>
+          {!spending.categories.length && <Empty title="No spending to break down" />}
+          {/* The bars answer "where did it go"; picking one lists what is in it. */}
+          {category && listed.length > 0 && (
+            <h3 className="sl-subhead mt-4 px-0!">In this category</h3>
+          )}
+          {category && listed.length > 0 && (
+            <ul className="border-t border-(--sl-line)" aria-live="polite">
+              {listed.slice(0, 6).map(entry => (
+                <li key={entry.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-(--sl-line) py-2.5">
+                  <span className="min-w-0">
+                    <span className="sl-cell-main font-[500]!">{entry.title}</span>
+                    <span className="sl-cell-sub">
+                      {dueDayByEntry.has(entry.id) ? 'Bill, due ' : ''}
+                      {shortDay.format(new Date(`${dueDayByEntry.get(entry.id) ?? entry.date}T12:00:00`))}
+                    </span>
+                  </span>
+                  <span className="sl-num sl-strong">{formatMoney(entry.amountCents)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {category && listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
+          <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
+        </Panel>
+          </div>
+
+          <div className="sl-col" style={area('month-right')}>
+        <Panel
           style={area('spend', 2)}
           title={`Spending in ${monthName.format(monthDate(selectedMonth))}`}
           note="Shared purchases and bills, as a running total"
@@ -719,56 +770,6 @@ export function MoneyView({
           )}
         </Panel>
 
-          </div>
-
-          <div className="sl-col" style={area('month-right')}>
-        <Panel
-          style={area('where', 3)}
-          title="Where it went"
-          note={category ? 'Showing one category. Tap it again to clear.' : 'Tap a category to see what is in it'}
-        >
-          <div className="sl-cats" role="group" aria-label="Spending categories">
-            {spending.categories.map(item => (
-              <button
-                type="button"
-                key={item.category}
-                className={cn('sl-cat', toneClass(categoryTone(item.category)))}
-                data-dim={(category && category !== item.category) || undefined}
-                aria-pressed={category === item.category}
-                onClick={() => setCategory(category === item.category ? null : item.category)}
-              >
-                <span className="sl-cat-label">{item.label}<span>{Math.round(item.share * 100)}%</span></span>
-                <span className="sl-cat-amount">{formatMoney(item.amountCents)}</span>
-                <span className="sl-cat-track" aria-hidden="true">
-                  <i style={{ '--value': `${item.share * 100}%` } as CSSProperties} />
-                </span>
-              </button>
-            ))}
-          </div>
-          {!spending.categories.length && <Empty title="No spending to break down" />}
-          {/* The bars answer "where did it go"; picking one lists what is in it. */}
-          {category && listed.length > 0 && (
-            <h3 className="sl-subhead mt-4 px-0!">In this category</h3>
-          )}
-          {category && listed.length > 0 && (
-            <ul className="border-t border-(--sl-line)" aria-live="polite">
-              {listed.slice(0, 6).map(entry => (
-                <li key={entry.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-(--sl-line) py-2.5">
-                  <span className="min-w-0">
-                    <span className="sl-cell-main font-[500]!">{entry.title}</span>
-                    <span className="sl-cell-sub">
-                      {dueDayByEntry.has(entry.id) ? 'Bill, due ' : ''}
-                      {shortDay.format(new Date(`${dueDayByEntry.get(entry.id) ?? entry.date}T12:00:00`))}
-                    </span>
-                  </span>
-                  <span className="sl-num sl-strong">{formatMoney(entry.amountCents)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {category && listed.length > 6 && <p className="sl-meta mt-3">And {listed.length - 6} more this month.</p>}
-          <p className="sl-meta mt-3">Leaves out deleted purchases, bills without a price, penalties and transfers.</p>
-        </Panel>
           </div>
 
         </div>

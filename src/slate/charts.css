@@ -557,6 +557,11 @@
     box-shadow: 0 0 0 2px var(--sl-ember);
   }
 
+  /* Light brass is a text colour; as a ring it needs to be brighter to read as gold. */
+  :root[data-design="slate"][data-theme="light"] .sl-lot-slot[data-highlight] {
+    box-shadow: 0 0 0 2px #d4a21a;
+  }
+
   .sl-street {
     color: var(--sl-muted);
     font-size: var(--sl-fs-micro);
@@ -627,10 +632,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
-    min-height: 54px;
-    padding: 6px 2px 8px;
+    min-height: 46px;
+    padding: 4px 2px 6px;
     border: 0;
     border-radius: 14px;
     color: var(--sl-ink);

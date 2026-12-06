@@ -31,7 +31,7 @@ import { formatDateTime } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { AskDialog } from './AskDialog'
 import { scrollMotion } from './motion'
-import { Chip, Empty, Face, Panel, Popover, Segmented, Switch, Tile } from './ui'
+import { Chip, Empty, Face, Panel, Popover, Segmented, Switch } from './ui'
 import { useHouse } from './useHouse'
 import { keepTime } from './words'
 
@@ -133,7 +133,7 @@ export function SettingsPage() {
 
   const houseDetails = (
     <Panel title="House details">
-      <dl className="divide-y divide-(--sl-line)">
+      <dl className="max-w-xl divide-y divide-(--sl-line)">
         {[
           ['Address', `${data.household.address.line1}, ${data.household.address.city}, ${data.household.address.region}`],
           ['Time zone', data.household.timezone.replace(/_/g, ' ')],
@@ -494,8 +494,7 @@ export function SettingsPage() {
             {[...data.auditEvents].sort((left, right) => right.createdAt.localeCompare(left.createdAt)).map(event => {
               const actor = data.members.find(member => member.id === event.actorMemberId)
               return (
-                <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={event.id}>
-                  <Tile><History size={18} strokeWidth={1.75} /></Tile>
+                <div className="sl-row grid-cols-[minmax(0,1fr)_auto]" key={event.id}>
                   <div className="min-w-0">
                     <span className="sl-cell-main font-[500]!">{event.summary}</span>
                     <span className="sl-cell-sub">{keepTime(formatDateTime(event.createdAt))}</span>

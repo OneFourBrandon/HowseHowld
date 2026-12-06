@@ -27,6 +27,7 @@ export function AgendaRow({
   timeNote,
   next = false,
   leaving = false,
+  past = false,
   children,
 }: {
   entry: AgendaEntry
@@ -41,6 +42,8 @@ export function AgendaRow({
   next?: boolean
   /** Dims the row while it is being finished. */
   leaving?: boolean
+  /** Already over today, such as a lecture this morning. Its title steps back. */
+  past?: boolean
   /** Extra controls under the title. */
   children?: ReactNode
 }) {
@@ -78,7 +81,7 @@ export function AgendaRow({
       </Tile>
       <div className="min-w-0">
         <Link className="block rounded-md" to={entry.href}>
-          <span className={cn('sl-cell-main', entry.state === 'done' && entry.kind === 'chore' && 'text-(--sl-ink-2)')}>{entry.title}</span>
+          <span className={cn('sl-cell-main', (past || (entry.state === 'done' && entry.kind === 'chore')) && 'text-(--sl-ink-2)', past && 'font-[500]!')}>{entry.title}</span>
           <span className="sl-cell-sub">
             {/* On a phone the amount joins the detail, so the title is not squeezed into a column. */}
             {entry.amountCents != null && <span className="sl-num sl-strong @min-[30rem]:hidden">{formatMoney(entry.amountCents)} · </span>}
