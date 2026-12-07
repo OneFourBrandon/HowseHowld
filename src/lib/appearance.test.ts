@@ -31,9 +31,11 @@ describe('appearance', () => {
     vi.unstubAllGlobals()
   })
 
-  it('keeps the classic design until the new one is switched on', () => {
+  it('opens the new design until classic is switched on', () => {
+    expect(storedDesign()).toBe('slate')
+    expect(getAppearance().design).toBe('slate')
+    localStorage.setItem(DESIGN_KEY, 'classic')
     expect(storedDesign()).toBe('classic')
-    expect(getAppearance().design).toBe('classic')
   })
 
   it('switches the design on the document and remembers it', () => {
@@ -49,6 +51,7 @@ describe('appearance', () => {
 
   it('opens the new design dark, whatever the classic theme was', () => {
     localStorage.setItem(CLASSIC_THEME_KEY, 'light')
+    root.dataset.design = 'classic'
     root.dataset.theme = 'light'
     setDesign('slate')
     expect(root.dataset.theme).toBe('dark')
@@ -58,6 +61,7 @@ describe('appearance', () => {
 
   it('remembers a theme for each design separately', () => {
     localStorage.setItem(CLASSIC_THEME_KEY, 'light')
+    root.dataset.design = 'classic'
     root.dataset.theme = 'light'
     setDesign('slate')
     setTheme('light')
@@ -88,8 +92,8 @@ describe('appearance', () => {
   })
 
   it('never second-guesses what the document is showing', () => {
-    // index.html sets nothing when storage is blocked, and classic then shows light.
-    // A dark system setting must not flip it once the app starts.
+    // A classic document without a theme shows light. A dark system setting must not flip it once the app starts.
+    root.dataset.design = 'classic'
     systemPrefersDark(true)
     expect(getAppearance()).toEqual({ design: 'classic', theme: 'light' })
     syncAppearance()
@@ -97,7 +101,14 @@ describe('appearance', () => {
     expect(root.dataset.design).toBe('classic')
   })
 
+  it('reads a document without a design as the new design', () => {
+    expect(getAppearance()).toEqual({ design: 'slate', theme: 'dark' })
+    syncAppearance()
+    expect(root.dataset.design).toBe('slate')
+  })
+
   it('treats an unusable theme on the document as the one being shown', () => {
+    root.dataset.design = 'classic'
     root.dataset.theme = 'Dark'
     expect(getAppearance().theme).toBe('light')
 
@@ -115,6 +126,7 @@ describe('appearance', () => {
       throw new Error('blocked')
     })
     systemPrefersDark(true)
+    root.dataset.design = 'classic'
 
     expect(getAppearance()).toEqual({ design: 'classic', theme: 'light' })
     setDesign('slate')
@@ -143,7 +155,7 @@ describe('appearance', () => {
   it('ignores an unknown stored value', () => {
     localStorage.setItem(DESIGN_KEY, 'neon')
     localStorage.setItem(SLATE_THEME_KEY, 'sepia')
-    expect(storedDesign()).toBe('classic')
+    expect(storedDesign()).toBe('slate')
     expect(storedTheme('slate')).toBe('dark')
   })
 

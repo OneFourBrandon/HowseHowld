@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * Appearance is a per-device preference, like the theme always was.
- * `classic` is the original layout and stays the default. `slate` is the newer
- * layout, switched on from Settings.
+ * `slate` is the current layout and the default. `classic` is the original
+ * layout, which a device keeps only once it has been switched on from Settings.
  */
 export type Design = 'classic' | 'slate'
 export type Theme = 'light' | 'dark'
@@ -45,7 +45,7 @@ function prefersDark() {
 }
 
 export function storedDesign(): Design {
-  return stored(DESIGN_KEY) === 'slate' ? 'slate' : 'classic'
+  return stored(DESIGN_KEY) === 'classic' ? 'classic' : 'slate'
 }
 
 /** The theme a design opens with on a fresh page load. */
@@ -61,12 +61,13 @@ export function storedTheme(design: Design): Theme {
 /**
  * index.html applies the stored choice before first paint, so the document is
  * the source of truth and this never second-guesses it. A document without a
- * usable theme is showing light in classic, whose dark styles need
- * data-theme="dark", and dark in slate.
+ * design is showing slate, the default. A document without a usable theme is
+ * showing light in classic, whose dark styles need data-theme="dark", and dark
+ * in slate.
  */
 function fromDocument(): Appearance {
   const { design, theme } = document.documentElement.dataset
-  const resolved: Design = design === 'slate' ? 'slate' : 'classic'
+  const resolved: Design = design === 'classic' ? 'classic' : 'slate'
   return { design: resolved, theme: isTheme(theme) ? theme : resolved === 'slate' ? 'dark' : 'light' }
 }
 

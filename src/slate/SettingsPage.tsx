@@ -194,15 +194,15 @@ export function SettingsPage() {
         <Panel title="Appearance" note="These two choices are saved on this device only.">
           <div className="divide-y divide-(--sl-line)">
             <SettingRow
-              title="New design"
-              hint="The layout you are looking at now. Turn it off to go back to the classic design."
+              title="Classic design"
+              hint="You are on the new design, which is now the default. Turn this on to go back to the original layout."
             >
               <Switch
-                label="New design"
-                checked
+                label="Classic design"
+                checked={false}
                 onChange={on => {
                   setSwitchFailed(false)
-                  void switchDesign(on ? 'slate' : 'classic').catch(() => setSwitchFailed(true))
+                  void switchDesign(on ? 'classic' : 'slate').catch(() => setSwitchFailed(true))
                 }}
               />
             </SettingRow>

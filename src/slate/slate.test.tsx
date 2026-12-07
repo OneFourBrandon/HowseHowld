@@ -66,26 +66,30 @@ function renderInHouse(path: string, page: React.ReactNode) {
 describe('the design switch', () => {
   beforeEach(() => {
     localStorage.clear()
-    delete document.documentElement.dataset.design
+    // The classic Settings page only shows on a device that chose classic.
+    localStorage.setItem('howsehowld:design', 'classic')
+    document.documentElement.dataset.design = 'classic'
     delete document.documentElement.dataset.theme
     stylesheetArrived(true)
     resetAppearanceCache()
   })
 
-  it('is off until someone turns it on, then applies and can be turned back off', async () => {
+  it('is on in the classic design, and turning it off goes to the new design and back', async () => {
     const user = userEvent.setup()
     render(<AppearanceSettings />)
-    const toggle = screen.getByRole('switch', { name: 'New design' })
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    const toggle = screen.getByRole('switch', { name: 'Classic design' })
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
 
     await user.click(toggle)
-    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
     expect(getAppearance()).toEqual({ design: 'slate', theme: 'dark' })
     expect(document.documentElement.dataset.design).toBe('slate')
+    expect(localStorage.getItem('howsehowld:design')).toBe('slate')
 
     await user.click(toggle)
     await waitFor(() => expect(document.documentElement.dataset.design).toBe('classic'))
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(localStorage.getItem('howsehowld:design')).toBe('classic')
   })
 
   it('lands on the new design without ever showing a loading screen', async () => {
@@ -102,7 +106,7 @@ describe('the design switch', () => {
     }
     render(<Switcher />)
 
-    await user.click(screen.getByRole('switch', { name: 'New design' }))
+    await user.click(screen.getByRole('switch', { name: 'Classic design' }))
     expect(await screen.findByText('Slate settings page')).toBeInTheDocument()
     expect(fallbackShown).not.toHaveBeenCalled()
   })
@@ -112,10 +116,10 @@ describe('the design switch', () => {
     const user = userEvent.setup()
     render(<AppearanceSettings />)
 
-    await user.click(screen.getByRole('switch', { name: 'New design' }))
+    await user.click(screen.getByRole('switch', { name: 'Classic design' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
-    expect(document.documentElement.dataset.design).not.toBe('slate')
-    expect(screen.getByRole('switch', { name: 'New design' })).toHaveAttribute('aria-checked', 'false')
+    expect(document.documentElement.dataset.design).toBe('classic')
+    expect(screen.getByRole('switch', { name: 'Classic design' })).toHaveAttribute('aria-checked', 'true')
   })
 })
 

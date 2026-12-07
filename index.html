@@ -7,21 +7,26 @@
     <meta name="theme-color" content="#203f36" />
     <script>
       // Mirrors src/lib/appearance.ts so the chosen design and theme are set before first paint.
-      // Classic is resolved exactly as it always was, including setting nothing when storage is blocked.
+      // The new design (slate) is the default; classic shows only on a device that chose it.
       (function () {
-        try {
-          var root = document.documentElement;
-          if (localStorage.getItem('howsehowld:design') === 'slate') {
-            var theme = localStorage.getItem('howsehowld:slate-theme') === 'light' ? 'light' : 'dark';
-            root.dataset.design = 'slate';
-            root.dataset.theme = theme;
-            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f1ed' : '#121110';
-          } else {
-            root.dataset.theme = localStorage.getItem('howsehowld:theme') ||
-              (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            root.dataset.design = 'classic';
+        function stored(key) {
+          try {
+            return localStorage.getItem(key);
+          } catch (e) {
+            return null;
           }
-        } catch (e) {}
+        }
+        var root = document.documentElement;
+        if (stored('howsehowld:design') === 'classic') {
+          root.dataset.design = 'classic';
+          root.dataset.theme = stored('howsehowld:theme') ||
+            (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        } else {
+          var theme = stored('howsehowld:slate-theme') === 'light' ? 'light' : 'dark';
+          root.dataset.design = 'slate';
+          root.dataset.theme = theme;
+          document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f1ed' : '#121110';
+        }
       })();
     </script>
     <meta name="description" content="A calmer way to run the house together." />

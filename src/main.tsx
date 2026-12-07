@@ -21,8 +21,8 @@ const queryClient = new QueryClient({
 })
 
 async function start() {
-  // The slate design brings its own stylesheet and shell, loaded only for people who switched
-  // it on. If either cannot be loaded, show classic for this visit rather than a broken page.
+  // The slate design brings its own stylesheet and shell, loaded unless this device chose
+  // classic. If either cannot be loaded, show classic for this visit rather than a broken page.
   if (getAppearance().design === 'slate') {
     // The first page can start loading now; the shell shows a placeholder until it is ready.
     void SlateOverviewPage.preload().catch(() => {})
