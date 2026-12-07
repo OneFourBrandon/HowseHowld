@@ -4,37 +4,44 @@ import { expect, test, type Page } from '@playwright/test'
 // On a device in another zone, such as CI in UTC, "today's" sample chore can fall on the
 // household's tomorrow. These tests are about what today shows, so run them in the house's zone.
 test.use({ timezoneId: 'America/Toronto' })
+// playwright.config.ts starts every test on classic. Here a test starts on a fresh device.
+test.use({ storageState: { cookies: [], origins: [] } })
 
 const useSlate = (page: Page) => page.addInitScript(() => {
   localStorage.setItem('howsehowld:design', 'slate')
 })
 
-test('the classic design stays the default', async ({ page }) => {
+test('the new design is the default', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('html')).toHaveAttribute('data-design', 'classic')
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'slate')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   // This can be the first page a cold dev server compiles, so allow for that.
-  await expect(page.getByRole('heading', { name: /Good (morning|afternoon|evening)/ })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible({ timeout: 15_000 })
 })
 
-test('the new design is switched on and off from Settings and survives a reload', async ({ page }) => {
+test('the classic design is switched on and off from Settings and survives a reload', async ({ page }) => {
   await page.goto('/settings')
-  const toggle = page.getByRole('switch', { name: 'New design' })
+  const toggle = page.getByRole('switch', { name: 'Classic design' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await toggle.click()
 
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'classic')
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Classic design' })).toHaveAttribute('aria-checked', 'true')
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-design', 'classic')
+  await expect(page.getByRole('switch', { name: 'Classic design' })).toHaveAttribute('aria-checked', 'true')
+
+  await page.getByRole('switch', { name: 'Classic design' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-design', 'slate')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Appearance' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Classic design' })).toHaveAttribute('aria-checked', 'false')
 
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-design', 'slate')
-  await expect(page.getByRole('region', { name: 'Appearance' })).toBeVisible()
-
-  await page.getByRole('switch', { name: 'New design' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-design', 'classic')
-  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-  await expect(page.getByRole('switch', { name: 'New design' })).toHaveAttribute('aria-checked', 'false')
 })
 
 test('the new design keeps its own theme', async ({ page }) => {

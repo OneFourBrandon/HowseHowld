@@ -13,15 +13,17 @@ const storeSlate = (page: Page) => page.addInitScript(() => {
   localStorage.setItem('howsehowld:design', 'slate')
 })
 
-test('a device that never turned the new design on does not load its stylesheet', async ({ page }) => {
+test('a device that chose classic does not load the new design’s stylesheet', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('howsehowld:design', 'classic')
+  })
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await expect(page.locator('html')).toHaveAttribute('data-design', 'classic')
   expect(await slateStylesheetApplied(page)).toBe(false)
 })
 
-test('a device with the new design stored opens in it, styled, from a cold start', async ({ page }) => {
-  await storeSlate(page)
+test('a fresh device opens in the new design, styled, from a cold start', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await expect(page.locator('html')).toHaveAttribute('data-design', 'slate')
