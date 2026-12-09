@@ -17,11 +17,8 @@ type Gesture = {
   moved: boolean
 }
 
-/** The root font size over 16px. The slate design grows the root on big screens; classic always draws the board at 1. */
-const rootScale = () => {
-  if (typeof document === 'undefined' || document.documentElement.dataset.design === 'classic') return 1
-  return (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16
-}
+/** The root font size over 16px. The slate design grows the root on big screens; classic holds it at 16px, so its board draws at 1. */
+const rootScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16
 
 /** Keeps the board's px geometry in step with the root font size as the window is resized. */
 function useRootScale() {

@@ -240,7 +240,10 @@
  * as a small island in the middle of it. The long side decides, held to 16:9 by the
  * short side, so an ultrawide scales by its height and a monitor turned on its side
  * scales as much as the same panel the usual way round.
- * It grows a little slower than the window does, which leaves browser zoom working.
+ * It grows a little slower than the window does. Browser zoom narrows the window this
+ * is measured from, so zooming in has about a fifth of its usual effect until the
+ * window is back to 1920 wide, and all of it from there. At every zoom level the text
+ * is at least as large as it would be without the scale.
  * Hairlines and media-query widths stay in px.
  */
 @media (min-width: 1921px) and (min-height: 1081px), (min-width: 1081px) and (min-height: 1921px) {
@@ -268,7 +271,8 @@
     }
   }
 
-  :where(:root[data-design="slate"]) select:where(:not([multiple], [size])) {
+  /* One step above the field rule further down, whose padding would otherwise win. */
+  :where(:root[data-design="slate"]) select:not([multiple], [size]) {
     appearance: none;
     padding-right: 2.25rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfc9bf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -277,32 +281,35 @@
     background-size: .875rem;
   }
 
-  :where(:root[data-design="slate"][data-theme="light"]) select:where(:not([multiple], [size])) {
+  :where(:root[data-design="slate"][data-theme="light"]) select:not([multiple], [size]) {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2348433c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 
-/* Icons carry their size as an attribute in px; these put the same sizes on the scale. */
-:root[data-design="slate"] svg.lucide[width="9"] { width: .5625rem; height: .5625rem; }
-:root[data-design="slate"] svg.lucide[width="12"] { width: .75rem; height: .75rem; }
-:root[data-design="slate"] svg.lucide[width="13"] { width: .8125rem; height: .8125rem; }
-:root[data-design="slate"] svg.lucide[width="14"] { width: .875rem; height: .875rem; }
-:root[data-design="slate"] svg.lucide[width="15"] { width: .9375rem; height: .9375rem; }
-:root[data-design="slate"] svg.lucide[width="16"] { width: 1rem; height: 1rem; }
-:root[data-design="slate"] svg.lucide[width="17"] { width: 1.0625rem; height: 1.0625rem; }
-:root[data-design="slate"] svg.lucide[width="18"] { width: 1.125rem; height: 1.125rem; }
-:root[data-design="slate"] svg.lucide[width="19"] { width: 1.1875rem; height: 1.1875rem; }
-:root[data-design="slate"] svg.lucide[width="20"] { width: 1.25rem; height: 1.25rem; }
-:root[data-design="slate"] svg.lucide[width="21"] { width: 1.3125rem; height: 1.3125rem; }
-:root[data-design="slate"] svg.lucide[width="22"] { width: 1.375rem; height: 1.375rem; }
-:root[data-design="slate"] svg.lucide[width="23"] { width: 1.4375rem; height: 1.4375rem; }
-:root[data-design="slate"] svg.lucide[width="24"] { width: 1.5rem; height: 1.5rem; }
-:root[data-design="slate"] svg.lucide[width="26"] { width: 1.625rem; height: 1.625rem; }
-:root[data-design="slate"] svg.lucide[width="28"] { width: 1.75rem; height: 1.75rem; }
-:root[data-design="slate"] svg.lucide[width="32"] { width: 2rem; height: 2rem; }
-:root[data-design="slate"] svg.lucide[width="36"] { width: 2.25rem; height: 2.25rem; }
-:root[data-design="slate"] svg.lucide[width="80"] { width: 5rem; height: 5rem; }
-:root[data-design="slate"] svg.lucide[width="132"] { width: 8.25rem; height: 8.25rem; }
+/* Icons carry their size as an attribute in px; these put the same sizes on the scale.
+   They sit in the base layer so that a size utility on an icon still wins. */
+@layer base {
+  :where(:root[data-design="slate"]) svg.lucide[width="9"] { width: .5625rem; height: .5625rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="12"] { width: .75rem; height: .75rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="13"] { width: .8125rem; height: .8125rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="14"] { width: .875rem; height: .875rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="15"] { width: .9375rem; height: .9375rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="16"] { width: 1rem; height: 1rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="17"] { width: 1.0625rem; height: 1.0625rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="18"] { width: 1.125rem; height: 1.125rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="19"] { width: 1.1875rem; height: 1.1875rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="20"] { width: 1.25rem; height: 1.25rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="21"] { width: 1.3125rem; height: 1.3125rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="22"] { width: 1.375rem; height: 1.375rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="23"] { width: 1.4375rem; height: 1.4375rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="24"] { width: 1.5rem; height: 1.5rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="26"] { width: 1.625rem; height: 1.625rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="28"] { width: 1.75rem; height: 1.75rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="32"] { width: 2rem; height: 2rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="36"] { width: 2.25rem; height: 2.25rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="80"] { width: 5rem; height: 5rem; }
+  :where(:root[data-design="slate"]) svg.lucide[width="132"] { width: 8.25rem; height: 8.25rem; }
+}
 
 /* Classic components set their small print at 10–11px. Inside slate it never goes
    below slate's own small size. */
@@ -3754,7 +3761,7 @@
   font-weight: 600;
 }
 
-:root[data-design="slate"] .sl-board [aria-label="Driveway grid"] span.text-\[.625rem\] {
+:root[data-design="slate"] .sl-board [aria-label="Driveway grid"] span.text-\[\.625rem\] {
   font-size: var(--sl-fs-micro);
 }
 
