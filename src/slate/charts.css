@@ -630,7 +630,7 @@
     height: 2rem;
     padding: 0 .8125rem;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-ink);
     background: var(--sl-raise);
     font-size: var(--sl-fs-meta);

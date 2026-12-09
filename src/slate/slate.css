@@ -564,7 +564,7 @@
     left: .625rem;
     z-index: 100;
     padding: .625rem 1rem;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-on-ink);
     background: var(--sl-ink);
     font-size: var(--sl-fs-body);
@@ -732,7 +732,7 @@
     gap: .5rem;
     min-height: 2.25rem;
     padding: .375rem 1rem;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--tone, var(--sl-muted));
     background: var(--tone-soft, var(--sl-hover));
     font-size: var(--sl-fs-meta);
@@ -764,7 +764,7 @@
     min-height: 2.5rem;
     margin: .25rem var(--sl-pad) .75rem;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
     font-size: var(--sl-fs-meta);
@@ -773,7 +773,7 @@
 
   /* A pill even as the last thing on a flush card, which rounds its last child's bottom corners. */
   .sl-panel.sl-panel-flush > .sl-month-toggle:last-child {
-    border-radius: 62.4375rem;
+    border-radius: 999px;
   }
 
   @media (hover: hover) {
@@ -1126,7 +1126,7 @@
     gap: .3125rem;
     height: 1.5rem;
     padding: 0 .625rem;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--tone, var(--sl-ink-2));
     background: var(--tone-soft, var(--sl-hover-strong));
     font-size: var(--sl-fs-micro);
@@ -1241,7 +1241,7 @@
     height: 2.5rem;
     padding: 0 1.125rem;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
     font-size: .90625rem;
@@ -1376,7 +1376,7 @@
     height: 2.5rem;
     padding: 0;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
     transition: color var(--sl-t) ease, background-color var(--sl-t) ease, transform var(--sl-t-fast) var(--sl-ease);
@@ -1474,7 +1474,7 @@
     height: 2rem;
     padding: 0 .875rem;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-ink-2);
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--sl-line-strong);
@@ -1519,7 +1519,7 @@
     flex: none;
     gap: 2px;
     padding: .1875rem;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     background: var(--sl-well);
     box-shadow: inset 0 0 0 1px var(--sl-line);
   }
@@ -1536,7 +1536,7 @@
     height: 2.125rem;
     padding: 0 .875rem;
     border: 0;
-    border-radius: 62.4375rem;
+    border-radius: 999px;
     color: var(--sl-muted);
     background: transparent;
     font-size: var(--sl-fs-meta);
@@ -2460,7 +2460,7 @@
   min-height: 2.5rem;
   padding: 0 1.125rem;
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   box-shadow: none;
   font-size: .90625rem;
   font-weight: 620;
@@ -2542,7 +2542,7 @@
   display: inline-block;
   height: 1.5rem;
   padding: 0 .625rem;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   color: var(--sl-ink-2);
   background: var(--sl-hover-strong);
   font-size: var(--sl-fs-micro);
@@ -2695,7 +2695,7 @@
   height: 2.5rem;
   flex: none;
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   color: var(--sl-ink-2);
   background: var(--sl-raise);
 }
@@ -2892,7 +2892,7 @@
   width: 2.5rem;
   height: 1.5rem;
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
 }
 
 :root[data-design="slate"] .feature-option .feature-checkbox > svg {
@@ -3180,7 +3180,7 @@
   min-width: 15rem;
   padding: .1875rem;
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--sl-canvas) 50%, var(--sl-well));
   box-shadow: inset 0 0 0 1px var(--sl-line);
 }
@@ -3188,7 +3188,7 @@
 :root[data-design="slate"] .sl-infractions [role="tab"] {
   min-height: 2.125rem;
   padding: 0 1rem;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   font-size: var(--sl-fs-meta);
   font-weight: 620;
 }
@@ -3630,7 +3630,7 @@
 
 :root[data-design="slate"] .sl-board :is(.rounded-lg.border) {
   border-color: var(--sl-line-strong);
-  border-radius: 62.4375rem;
+  border-radius: 999px;
 }
 
 @layer components {
@@ -3657,7 +3657,7 @@
   height: 2.25rem;
   margin-top: 0;
   padding: 0 2rem 0 .75rem;
-  border-radius: 62.4375rem;
+  border-radius: 999px;
   font-size: var(--sl-fs-meta);
 }
 
@@ -3726,7 +3726,7 @@
       flex: none;
       min-height: 2.25rem;
       padding: 0 .875rem;
-      border-radius: 62.4375rem;
+      border-radius: 999px;
       box-shadow: inset 0 0 0 1px var(--sl-line-strong);
       font-size: var(--sl-fs-meta);
     }
