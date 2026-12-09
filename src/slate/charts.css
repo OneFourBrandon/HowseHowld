@@ -88,8 +88,12 @@
     transition: background-color var(--sl-t) ease, box-shadow var(--sl-t) ease;
   }
 
-  .sl-week-day:hover {
-    background: var(--sl-hover);
+  /* Hover only where there is a pointer to hover with: on a touch screen a tapped day,
+     cell or category would otherwise stay lit after it is let go. */
+  @media (hover: hover) {
+    .sl-week-day:hover {
+      background: var(--sl-hover);
+    }
   }
 
   .sl-week-day[aria-pressed="true"] {
@@ -247,9 +251,14 @@
     transition: box-shadow 120ms var(--sl-ease), filter 120ms var(--sl-ease);
   }
 
-  .sl-wgrid-cell[tabindex]:hover,
   .sl-wgrid-cell[data-active] {
     filter: brightness(1.08);
+  }
+
+  @media (hover: hover) {
+    .sl-wgrid-cell[tabindex]:hover {
+      filter: brightness(1.08);
+    }
   }
 
   .sl-wgrid-cell[tabindex]:focus-visible {
@@ -521,8 +530,10 @@
     transition: background-color var(--sl-t) ease, opacity var(--sl-t) ease;
   }
 
-  .sl-cat:hover {
-    background: var(--sl-hover);
+  @media (hover: hover) {
+    .sl-cat:hover {
+      background: var(--sl-hover);
+    }
   }
 
   .sl-cat[aria-pressed="true"] {
@@ -705,8 +716,10 @@
     transition: background-color var(--sl-t) ease;
   }
 
-  .sl-month-day:hover {
-    background: var(--sl-hover);
+  @media (hover: hover) {
+    .sl-month-day:hover {
+      background: var(--sl-hover);
+    }
   }
 
   /* Days from the next or last month stay readable; they are still buttons. */
@@ -724,7 +737,7 @@
 
   .sl-month-day:focus-visible {
     z-index: 1;
-    outline-offset: -2px;
+    outline-offset: min(-2px, -.125rem);
   }
 
   .sl-month-date {

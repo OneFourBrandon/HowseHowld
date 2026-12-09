@@ -475,10 +475,20 @@
     font-weight: 600;
   }
 
+  /* 2px up to 1920 × 1080; on a scaled screen the ring grows with the rest instead of turning hairline. */
   :where(:root[data-design="slate"]) :focus-visible:not(input, select, textarea) {
-    outline: 2px solid var(--sl-focus);
-    outline-offset: 2px;
+    outline: max(2px, .125rem) solid var(--sl-focus);
+    outline-offset: max(2px, .125rem);
   }
+}
+
+/* The shared components draw the same 2px ring with Tailwind utilities; it grows the same way. */
+:root[data-design="slate"] [class*="focus-visible:outline-2"]:focus-visible {
+  outline-width: max(2px, .125rem);
+}
+
+:root[data-design="slate"] [class*="focus-visible:outline-offset-2"]:focus-visible {
+  outline-offset: max(2px, .125rem);
 }
 
 /* ── Classic utilities that are !important ───────────────────────────── */
@@ -558,6 +568,15 @@
   @media (max-width: 639px) {
     :root[data-design="slate"] .modal {
       max-height: calc(100dvh - 4.75rem - env(safe-area-inset-top, 0px)) !important;
+    }
+  }
+
+  /* On a short screen (a small phone on its side) that room would leave the form a
+     line or two, so the sheet keeps it only while a toast is showing, as dialogs do
+     from 640 up. */
+  @media (max-width: 639px) and (max-height: 500px) {
+    :root[data-design="slate"] .sl-app:not(:has(> .sl-toast)) .modal {
+      max-height: calc(100dvh - 1rem - env(safe-area-inset-top, 0px)) !important;
     }
   }
 
@@ -1706,7 +1725,7 @@
   }
 
   .sl-pop-item:focus-visible {
-    outline-offset: -2px;
+    outline-offset: min(-2px, -.125rem);
   }
 
   .sl-pop-item > svg {
@@ -1874,7 +1893,7 @@
   }
 
   .sl-row:focus-visible {
-    outline-offset: -2px;
+    outline-offset: min(-2px, -.125rem);
   }
 
   /* Rows folded under a summary row, such as votes. */
@@ -1898,6 +1917,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+
+  /* In the narrowest lists (phones under 360) Mark done gives up its words, as the dock's
+     tabs do, so the chore beside it keeps its name. Its label still says what it does. */
+  @container (max-width: 20.5rem) {
+    .sl-agenda-row .sl-row-end > .sl-btn-act-soft {
+      gap: 0;
+      aspect-ratio: 1;
+      padding: 0;
+      font-size: 0;
     }
   }
 
@@ -2379,6 +2409,13 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
+
+    /* The New menu opens upward from the dock; on the shortest screens it scrolls
+       rather than running off the top. */
+    .sl-dock .sl-pop {
+      max-height: calc(100dvh - var(--sl-dock-h) - 2.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+    }
   }
 
   /* Narrow phones: tabs give up their labels before anything is squeezed. */
@@ -2834,8 +2871,9 @@
 }
 
 /* Add a shared purchase pins its header and footer. On a short window (a phone on its
-   side) they are trimmed so the form between them keeps room to scroll. */
-@media (min-width: 640px) and (max-height: 500px) {
+   side, or a short window narrow enough for the sheet) they are trimmed so the form
+   between them keeps room to scroll. */
+@media (max-height: 500px) {
   :root[data-design="slate"] .modal[class*="p-0!"] > .modal-header {
     padding-top: 1rem;
     padding-bottom: .75rem;
@@ -3551,6 +3589,14 @@
       min-height: 2.125rem;
     }
   }
+
+  /* On a narrow desktop the fixed columns give their spare room to the names and the
+     next chore, which would otherwise wrap and cut short. */
+  @media (min-width: 1024px) and (max-width: 1151px) {
+    .sl-mates[data-chores][data-money] .sl-mates-row {
+      grid-template-columns: 2.25rem minmax(0, 1.1fr) 8rem minmax(0, .9fr) 6.5rem 7.5rem;
+    }
+  }
 }
 
 @layer components {
@@ -3760,10 +3806,10 @@
     border-top: 1px solid var(--sl-line);
   }
 
-  /* On a narrow desktop a side column would squeeze the day's titles to a few letters,
+  /* Below 1280 a side column would squeeze the day's titles to a few letters beside Mark done,
      so the month takes the full width and the day and imported calendars follow it, as they do below 1024.
      A portrait monitor is narrow for its scale too, and has the height to spare. */
-  @media (min-width: 1024px) and (max-width: 1151px), (min-width: 1024px) and (orientation: portrait) {
+  @media (min-width: 1024px) and (max-width: 1279px), (min-width: 1024px) and (orientation: portrait) {
     .sl-areas.sl-cal {
       grid-template-areas: "month month month month month month month month month month month month" "side side side side side side side side side side side side" "schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule schedule";
       grid-template-rows: none;
@@ -3863,6 +3909,7 @@
     /* A wide tablet window keeps a form's controls within reach of their labels. */
     .sl-settings {
       grid-template-columns: minmax(0, 48rem);
+      justify-content: center;
       gap: .75rem;
     }
 
