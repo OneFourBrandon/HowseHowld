@@ -18,7 +18,7 @@ export function ExpenseCategoryIcon({
   category: ExpenseCategory
   className?: string
 }) {
-  const iconClassName = 'size-[19px]'
+  const iconClassName = 'size-[1.1875rem]'
   const icon = category === 'groceries'
     ? <ShoppingCart className={iconClassName} />
     : category === 'household'

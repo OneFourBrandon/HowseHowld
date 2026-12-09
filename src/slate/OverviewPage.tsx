@@ -241,6 +241,7 @@ export function OverviewPage() {
 
       <div className="sl-col" style={area('right')}>
       <Panel
+        className="sl-today"
         style={area('today', 4)}
         flush
         title={dayTitle(selected, today)}

@@ -112,7 +112,7 @@ export function SharedPurchaseModal({
       onClose={resetAndClose}
       title="Add a shared purchase"
       description="Amounts are stored in cents and posted as an immutable transaction."
-      className="flex h-auto max-h-[calc(100dvh-32px)]! w-[min(840px,100%)] flex-col overflow-hidden! rounded-[16px] border-[#c8ccc8] p-0! shadow-[0_24px_70px_rgba(20,27,23,.24)] max-[640px]:max-h-[calc(100dvh-20px)]! max-[640px]:rounded-xl"
+      className="flex h-auto max-h-[calc(100dvh-2rem)]! w-[min(52.5rem,100%)] flex-col overflow-hidden! rounded-[1rem] border-[#c8ccc8] p-0! shadow-[0_1.5rem_4.375rem_rgba(20,27,23,.24)] max-[640px]:max-h-[calc(100dvh-1.25rem)]! max-[640px]:rounded-xl"
       headerClassName="mb-0 shrink-0 px-9 pt-7 pb-5 max-[640px]:px-5 max-[640px]:pt-5 max-[640px]:pb-4 [&_h2]:text-[1.75rem] max-[640px]:[&_h2]:text-[1.4rem] [&_.muted]:mt-0.5 [&_.muted]:text-[.9rem] max-[640px]:[&_.muted]:text-[.78rem]"
       closeButtonClassName="size-10 border border-(--line-strong) bg-transparent text-(--ink) max-[640px]:size-8.5"
     >
@@ -121,7 +121,7 @@ export function SharedPurchaseModal({
           <label className="grid gap-2 text-[1rem] font-[720] text-(--ink)">
             What did you buy?
             <input
-              className="mt-0! min-h-12 rounded-[10px] border-(--line-strong) px-4 text-[.95rem]"
+              className="mt-0! min-h-12 rounded-[.625rem] border-(--line-strong) px-4 text-[.95rem]"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Toilet paper"
@@ -133,7 +133,7 @@ export function SharedPurchaseModal({
             <div className="grid content-start gap-4">
               <label className="grid gap-2 text-[1rem] font-[720] text-(--ink)">
                 Amount
-                <span className="grid min-h-12 grid-cols-[118px_minmax(0,1fr)] overflow-hidden rounded-[10px] border border-(--line-strong) bg-(--field)">
+                <span className="grid min-h-12 grid-cols-[7.375rem_minmax(0,1fr)] overflow-hidden rounded-[.625rem] border border-(--line-strong) bg-(--field)">
                   <select
                     className="mt-0! h-full rounded-none! border-0! border-r! border-r-(--line)! bg-transparent! px-4 text-[.95rem] font-[650] shadow-none! focus:border-r! focus:border-r-(--line)! focus:shadow-none!"
                     aria-label="Currency"
@@ -161,7 +161,7 @@ export function SharedPurchaseModal({
               <label className="grid gap-2 text-[1rem] font-[720] text-(--ink)">
                 Purchase type
                 <select
-                  className="mt-0! min-h-12 rounded-[10px] border-(--line-strong) bg-(--surface-strong) px-4 text-[.9rem] font-[650]"
+                  className="mt-0! min-h-12 rounded-[.625rem] border-(--line-strong) bg-(--surface-strong) px-4 text-[.9rem] font-[650]"
                   value={category}
                   onChange={(event) => setCategory(event.target.value as ExpenseCategory)}
                 >
@@ -176,7 +176,7 @@ export function SharedPurchaseModal({
               <span className="text-[1rem] font-[720] text-(--ink)">Receipt</span>
               <label
                 className={cn(
-                  'grid min-h-32 cursor-pointer place-content-center justify-items-center gap-1 rounded-[10px] border border-dashed border-(--line-strong) bg-(--surface-strong) px-5 text-center text-(--ink) transition-colors hover:border-(--forest-2) hover:bg-(--sage-2)',
+                  'grid min-h-32 cursor-pointer place-content-center justify-items-center gap-1 rounded-[.625rem] border border-dashed border-(--line-strong) bg-(--surface-strong) px-5 text-center text-(--ink) transition-colors hover:border-(--forest-2) hover:bg-(--sage-2)',
                   receipt && 'border-solid border-(--forest-2) bg-(--sage-2)',
                 )}
                 onDragOver={(event) => event.preventDefault()}
@@ -207,14 +207,14 @@ export function SharedPurchaseModal({
 
           <fieldset className="grid gap-4">
             <legend className="mb-0 text-[1rem] font-[720] text-(--ink)">Who paid?</legend>
-            <div className="grid grid-cols-[minmax(0,1fr)_150px] items-start gap-5 max-[640px]:grid-cols-1 max-[640px]:gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_9.375rem] items-start gap-5 max-[640px]:grid-cols-1 max-[640px]:gap-3">
               <div className="grid gap-2">
                 {data.members.map((member) => {
                   const selected = payers.has(member.id)
                   return (
                     <div
                       className={cn(
-                        'grid min-h-14 grid-cols-[minmax(0,1fr)_128px] items-center gap-3 rounded-[10px] border border-(--line) px-3.5 max-[520px]:grid-cols-1 max-[520px]:gap-2 max-[520px]:py-2.5',
+                        'grid min-h-14 grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 rounded-[.625rem] border border-(--line) px-3.5 max-[520px]:grid-cols-1 max-[520px]:gap-2 max-[520px]:py-2.5',
                         selected && 'border-[#afc2a8] bg-[#f8faf6] dark:bg-(--surface-strong)',
                       )}
                       key={member.id}
@@ -254,7 +254,7 @@ export function SharedPurchaseModal({
                 })}
               </div>
               <select
-                className="mt-0! min-h-12 rounded-[10px] border-(--line-strong) bg-(--surface-strong) px-3.5 text-[.9rem] font-[720]"
+                className="mt-0! min-h-12 rounded-[.625rem] border-(--line-strong) bg-(--surface-strong) px-3.5 text-[.9rem] font-[720]"
                 aria-label="Payer split method"
                 value={customPayers ? 'custom' : 'equal'}
                 onChange={(event) => {
@@ -271,7 +271,7 @@ export function SharedPurchaseModal({
 
           <fieldset className="grid gap-4">
             <legend className="mb-0 text-[1rem] font-[720] text-(--ink)">Who used it?</legend>
-            <div className="grid grid-cols-2 overflow-hidden rounded-[10px] border border-(--line-strong) bg-(--surface-strong)">
+            <div className="grid grid-cols-2 overflow-hidden rounded-[.625rem] border border-(--line-strong) bg-(--surface-strong)">
               <button
                 className={cn(
                   'inline-flex min-h-12 items-center justify-center gap-2 border-0 bg-(--surface-strong) px-4 text-[.88rem] font-[650] text-(--ink)',
@@ -303,7 +303,7 @@ export function SharedPurchaseModal({
                 return (
                   <div
                     className={cn(
-                      'grid min-h-14 grid-cols-[minmax(0,1fr)_128px] items-center gap-3 rounded-[10px] border border-(--line) px-3.5 max-[520px]:grid-cols-1 max-[520px]:gap-2 max-[520px]:py-2.5',
+                      'grid min-h-14 grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 rounded-[.625rem] border border-(--line) px-3.5 max-[520px]:grid-cols-1 max-[520px]:gap-2 max-[520px]:py-2.5',
                       selected && 'border-[#afc2a8] bg-[#f8faf6] dark:bg-(--surface-strong)',
                     )}
                     key={member.id}
@@ -346,7 +346,7 @@ export function SharedPurchaseModal({
 
           <section className="grid gap-3" aria-labelledby="split-summary-heading">
             <h3 className="text-[1rem] font-[720]" id="split-summary-heading">Split summary</h3>
-            <div className="rounded-[10px] border border-(--line-strong) bg-(--surface-strong) px-4">
+            <div className="rounded-[.625rem] border border-(--line-strong) bg-(--surface-strong) px-4">
               {beneficiaryPreview.map((share) => {
                 const member = data.members.find((item) => item.id === share.memberId)!
                 return (

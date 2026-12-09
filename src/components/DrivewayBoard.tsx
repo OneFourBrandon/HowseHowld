@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowDown, CarFront, Grip, House, Minus, Plus, Settings2, Trash2 } from 'lucide-react'
 import { useAppData } from '../state/AppDataContext'
 import { assignVehicle, nextSlotPosition, slotsFor, validSlot } from '../lib/driveway'
@@ -15,6 +15,21 @@ type Gesture = {
   canvasY: number
   original: DrivewaySlot[]
   moved: boolean
+}
+
+/** The root font size over 16px. The slate design grows the root on big screens; classic holds it at 16px, so its board draws at 1. */
+const rootScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16
+
+/** Keeps the board's px geometry in step with the root font size as the window is resized. */
+function useRootScale() {
+  const [scale, setScale] = useState(rootScale)
+  useEffect(() => {
+    const update = () => setScale(rootScale())
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return scale
 }
 
 export function DrivewayBoard() {
@@ -36,8 +51,11 @@ export function DrivewayBoard() {
   const canvas = useRef<HTMLDivElement>(null)
   const slots = draft ?? saved
   const editing = draft !== null
-  const cellWidth = 152 * zoom
-  const cellHeight = 172 * zoom
+  const scale = useRootScale()
+  const cellWidth = 152 * zoom * scale
+  const cellHeight = 172 * zoom * scale
+  const inset = 6 * scale
+  const carSize = Math.max(22, 34 * zoom)
   const showGrid = editing
   const columns = editing ? editSize.columns : Math.max(1, ...slots.map(slot => slot.x + slot.width))
   const rows = editing ? editSize.rows : Math.max(1, ...slots.map(slot => slot.y + slot.height))
@@ -87,10 +105,11 @@ export function DrivewayBoard() {
     if (Math.hypot(event.clientX - g.startX, event.clientY - g.startY) < 5 && !g.moved) return
     g.moved = true; suppressClick.current = true; setDragging(g.id)
     const bounds = scroll.getBoundingClientRect()
-    if (event.clientX > bounds.right - 32) scroll.scrollLeft += 18
-    if (event.clientX < bounds.left + 32) scroll.scrollLeft -= 18
-    if (event.clientY > bounds.bottom - 32) scroll.scrollTop += 18
-    if (event.clientY < bounds.top + 32) scroll.scrollTop -= 18
+    const edge = 32 * scale, step = 18 * scale
+    if (event.clientX > bounds.right - edge) scroll.scrollLeft += step
+    if (event.clientX < bounds.left + edge) scroll.scrollLeft -= step
+    if (event.clientY > bounds.bottom - edge) scroll.scrollTop += step
+    if (event.clientY < bounds.top + edge) scroll.scrollTop -= step
     if (g.mode === 'car') {
       const rect = canvas.current.getBoundingClientRect()
       const x = (event.clientX - rect.left) / cellWidth, y = (event.clientY - rect.top) / cellHeight
@@ -155,15 +174,15 @@ export function DrivewayBoard() {
             onPointerDown={event => { if (editing) start(event, 'move', slot.id); else if (vehicle) start(event, 'car', vehicle.id) }}
             onClick={() => { if (suppressClick.current || saving) return; setSelected(slot.id) }}
             className={cn('absolute rounded-xl border-2 p-3 transition-colors', (editing || vehicle) && 'touch-none select-none cursor-grab active:cursor-grabbing', garage ? 'border-(--muted) bg-(--sage-2)' : 'border-(--line-strong) bg-(--surface-strong)', dragging === slot.id && 'z-10 shadow-lg', dropId === slot.id && 'border-(--green)! bg-(--green-soft)!')}
-            style={{ left: slot.x * cellWidth + 6, top: slot.y * cellHeight + 6, width: slot.width * cellWidth - 12, height: slot.height * cellHeight - 12 }}>
+            style={{ left: slot.x * cellWidth + inset, top: slot.y * cellHeight + inset, width: slot.width * cellWidth - inset * 2, height: slot.height * cellHeight - inset * 2 }}>
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-[10px] font-bold uppercase tracking-wide text-(--muted)">{garage ? 'Garage' : 'Slot'} {index + 1}</span>
+              <span className="truncate text-[.625rem] font-bold uppercase tracking-wide text-(--muted)">{garage ? 'Garage' : 'Slot'} {index + 1}</span>
               {editing ? <button type="button" className="grid size-7 shrink-0 cursor-grab touch-none place-items-center rounded-md hover:bg-(--sage-2)" aria-label={`Move slot ${index + 1}`} onPointerDown={event => start(event, 'move', slot.id)}><Grip size={15} /></button> : garage ? <House size={15} className="shrink-0 text-(--muted)" /> : null}
             </div>
-            <button type="button" disabled={saving} className={cn('flex h-[calc(100%-28px)] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg text-center', !editing && vehicle && 'cursor-grab touch-none active:cursor-grabbing')}
+            <button type="button" disabled={saving} className={cn('flex h-[calc(100%-1.75rem)] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg text-center', !editing && vehicle && 'cursor-grab touch-none active:cursor-grabbing')}
               aria-label={`${editing ? 'Properties for' : 'Park in'} slot ${index + 1}${vehicle ? `: ${vehicle.label}` : ': empty'}`}
               >
-              {vehicle ? <><CarFront className="shrink-0 text-(--forest-2)" size={Math.max(22, 34 * zoom)} /><strong className="w-full truncate text-xs">{vehicle.label}</strong><span className="w-full truncate text-[10px] text-(--muted)">{member?.displayName}</span></> : <><Plus className="text-(--muted)" size={22} /><span className="text-xs text-(--muted)">{editing ? 'Slot properties' : 'Park here'}</span></>}
+              {vehicle ? <><CarFront className="shrink-0 text-(--forest-2)" size={carSize} style={{ width: carSize * scale, height: carSize * scale }} /><strong className="w-full truncate text-xs">{vehicle.label}</strong><span className="w-full truncate text-[.625rem] text-(--muted)">{member?.displayName}</span></> : <><Plus className="text-(--muted)" size={22} /><span className="text-xs text-(--muted)">{editing ? 'Slot properties' : 'Park here'}</span></>}
             </button>
             {editing && (['left', 'right', 'top', 'bottom'] as const).map(edge => <button type="button" key={edge}
               aria-label={`Resize slot ${index + 1} ${edge}`}

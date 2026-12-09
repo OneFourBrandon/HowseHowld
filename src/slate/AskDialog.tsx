@@ -43,7 +43,7 @@ export function AskDialog({
 
   return (
     // `sl-ask` tells the shell this dialog handles Escape itself.
-    <Modal open onClose={close} title={title} className="sl-ask w-[min(480px,100%)]">
+    <Modal open onClose={close} title={title} className="sl-ask w-[min(30rem,100%)]">
       <form
         className="grid gap-4"
         onSubmit={async event => {

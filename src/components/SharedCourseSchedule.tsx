@@ -255,7 +255,7 @@ export function SharedCourseSchedule() {
                     return next
                   })}
                 />
-                <span className={cn('grid h-4.5 w-4.5 place-items-center rounded-[4px] border border-(--line-strong) bg-(--surface-strong) text-transparent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--forest)', checked && 'border-(--forest)! bg-(--forest)! text-white!')}><Check size={12} strokeWidth={3} /></span>
+                <span className={cn('grid h-4.5 w-4.5 place-items-center rounded-[.25rem] border border-(--line-strong) bg-(--surface-strong) text-transparent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--forest)', checked && 'border-(--forest)! bg-(--forest)! text-white!')}><Check size={12} strokeWidth={3} /></span>
                 <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" />
                 <span className="text-[.78rem] font-bold">{member.displayName}</span>
               </label>
@@ -277,7 +277,7 @@ export function SharedCourseSchedule() {
                   <span className="mb-3 block text-[.72rem] font-extrabold uppercase tracking-[.08em] text-(--muted)">{day.label}</span>
                   <span className="grid gap-2">
                     {dayMeetings.map((meeting) => (
-                      <span className="grid gap-1 rounded-[5px] border-l-[3px] bg-(--surface-strong) p-2.5 shadow-[0_5px_16px_rgba(30,48,40,.06)]" style={{ borderLeftColor: meeting.course.color }} key={`${meeting.course.id}-${meeting.kind}-${meeting.startTime}-${meeting.location}`}>
+                      <span className="grid gap-1 rounded-[.3125rem] border-l-[.1875rem] bg-(--surface-strong) p-2.5 shadow-[0_.3125rem_1rem_rgba(30,48,40,.06)]" style={{ borderLeftColor: meeting.course.color }} key={`${meeting.course.id}-${meeting.kind}-${meeting.startTime}-${meeting.location}`}>
                         <strong className="text-[.75rem]">{formatTime(meeting.startTime)} · {meeting.course.code}</strong>
                         <span className="text-[.68rem] capitalize text-(--muted)">{meeting.kind} · {meeting.durationMinutes} min</span>
                         <span className="flex items-center">
@@ -306,7 +306,7 @@ export function SharedCourseSchedule() {
           </div>
           <div className="grid">
             {selectedDayMeetings.map((meeting) => (
-              <div className="grid min-h-22 grid-cols-[84px_1fr_auto] items-center gap-4 border-b border-(--line) py-3" key={`day-${meeting.course.id}-${meeting.kind}-${meeting.startTime}-${meeting.location}`}>
+              <div className="grid min-h-22 grid-cols-[5.25rem_1fr_auto] items-center gap-4 border-b border-(--line) py-3" key={`day-${meeting.course.id}-${meeting.kind}-${meeting.startTime}-${meeting.location}`}>
                 <strong className="font-sans text-[.84rem] tabular-nums">{formatTime(meeting.startTime)}</strong>
                 <div>
                   <div className="flex items-center gap-2"><strong className="text-[.88rem]">{meeting.course.code}</strong><Badge tone={meeting.kind === 'lab' ? 'blue' : 'green'}>{meeting.kind}</Badge></div>
@@ -332,7 +332,7 @@ export function SharedCourseSchedule() {
             </div>
             <div className="grid">
               {upcomingAssessments.map(({ course, assessment, memberIds }) => (
-                <div className="grid min-h-22 grid-cols-[120px_1fr_auto] items-center gap-4 border-b border-(--line) py-3 max-[560px]:grid-cols-[1fr_auto]" key={`${course.id}-${assessment.kind}-${assessment.startsAt}-${assessment.title}`}>
+                <div className="grid min-h-22 grid-cols-[7.5rem_1fr_auto] items-center gap-4 border-b border-(--line) py-3 max-[560px]:grid-cols-[1fr_auto]" key={`${course.id}-${assessment.kind}-${assessment.startsAt}-${assessment.title}`}>
                   <strong className="font-sans text-[.8rem] tabular-nums max-[560px]:col-span-2">{formatAssessmentDate(assessment.startsAt)}</strong>
                   <div>
                     <div className="flex flex-wrap items-center gap-2"><strong className="text-[.88rem]">{course.code} · {assessment.title}</strong><Badge tone={assessment.kind === 'exam' ? 'blue' : 'green'}>{assessment.kind}</Badge></div>
@@ -366,12 +366,12 @@ export function SharedCourseSchedule() {
               <div className="mt-3 grid grid-cols-5 gap-2">
                 {weekdays.map((day) => {
                   const active = meetings.some((meeting) => meeting.kind === kind && meeting.weekday === day.value)
-                  return <button aria-pressed={active} className={cn('min-h-10 rounded-[7px] border border-(--line) bg-transparent text-[.76rem] font-bold text-(--muted)', active && 'border-(--forest)! bg-(--forest)! text-white!')} type="button" key={day.value} onClick={() => toggleMeetingDay(kind, day.value)}>{day.short}</button>
+                  return <button aria-pressed={active} className={cn('min-h-10 rounded-[.4375rem] border border-(--line) bg-transparent text-[.76rem] font-bold text-(--muted)', active && 'border-(--forest)! bg-(--forest)! text-white!')} type="button" key={day.value} onClick={() => toggleMeetingDay(kind, day.value)}>{day.short}</button>
                 })}
               </div>
               <div className="mt-3 grid gap-3">
                 {meetings.filter((meeting) => meeting.kind === kind).sort((a, b) => a.weekday - b.weekday).map((meeting) => (
-                  <div className="grid grid-cols-[90px_1fr_110px_1fr] items-end gap-3 border-b border-(--line) pb-3 max-[640px]:grid-cols-2" key={`${kind}-${meeting.weekday}`}>
+                  <div className="grid grid-cols-[5.625rem_1fr_6.875rem_1fr] items-end gap-3 border-b border-(--line) pb-3 max-[640px]:grid-cols-2" key={`${kind}-${meeting.weekday}`}>
                     <strong className="self-center text-[.78rem]">{weekdays.find((day) => day.value === meeting.weekday)!.label}</strong>
                     <label>Starts<input type="time" value={meeting.startTime} onChange={(event) => updateMeeting(kind, meeting.weekday, { startTime: event.target.value })} required /></label>
                     <label>Minutes<input type="number" min="5" max="720" step="5" value={meeting.durationMinutes} onChange={(event) => updateMeeting(kind, meeting.weekday, { durationMinutes: Number(event.target.value) })} required /></label>
@@ -389,7 +389,7 @@ export function SharedCourseSchedule() {
             </div>
             <div className="mt-3 grid gap-3">
               {assessments.map((assessment) => (
-                <div className="grid grid-cols-[110px_1fr_1.1fr_100px_1fr] gap-2 border-b border-(--line) pb-3 max-[760px]:grid-cols-2" key={assessment.key}>
+                <div className="grid grid-cols-[6.875rem_1fr_1.1fr_6.25rem_1fr] gap-2 border-b border-(--line) pb-3 max-[760px]:grid-cols-2" key={assessment.key}>
                   <label>Type<select value={assessment.kind} onChange={(event) => setAssessments((current) => current.map((item) => item.key === assessment.key ? { ...item, kind: event.target.value as SharedCourseAssessmentKind } : item))}><option value="midterm">Midterm</option><option value="exam">Exam</option></select></label>
                   <label>Title<input value={assessment.title} onChange={(event) => setAssessments((current) => current.map((item) => item.key === assessment.key ? { ...item, title: event.target.value } : item))} required /></label>
                   <label>Date & time<input type="datetime-local" value={assessment.startsAt} onChange={(event) => setAssessments((current) => current.map((item) => item.key === assessment.key ? { ...item, startsAt: event.target.value } : item))} required /></label>

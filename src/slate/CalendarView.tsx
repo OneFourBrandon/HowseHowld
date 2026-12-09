@@ -121,7 +121,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         />
       )}
 
-      <div className="sl-grid sl-areas sl-enter" style={layout}>
+      <div className="sl-grid sl-areas sl-cal sl-enter" style={layout}>
         <Panel
           style={area('month')}
           flush
@@ -399,7 +399,7 @@ function CourseDialog({
   const [name, setName] = useState(course.name)
   const [color, setColor] = useState(course.color)
   return (
-    <Modal open onClose={onClose} title={`Edit ${course.code}`} className="w-[min(480px,100%)]">
+    <Modal open onClose={onClose} title={`Edit ${course.code}`} className="w-[min(30rem,100%)]">
       <form
         className="grid gap-4"
         onSubmit={async event => {

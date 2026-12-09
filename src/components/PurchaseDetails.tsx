@@ -104,7 +104,7 @@ export function PurchaseDetails({ expense, onClose }: { expense: Expense; onClos
         <div className="grid gap-2">
           {data.members.map(member => {
             const selected = beneficiaries.has(member.id)
-            return <div className={cn('grid min-h-12 grid-cols-[minmax(0,1fr)_112px] items-center gap-2 rounded-lg border border-(--line) bg-(--surface-strong) px-3 max-[480px]:grid-cols-1 max-[480px]:py-2', selected && 'border-(--line-strong)')} key={member.id}>
+            return <div className={cn('grid min-h-12 grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 rounded-lg border border-(--line) bg-(--surface-strong) px-3 max-[480px]:grid-cols-1 max-[480px]:py-2', selected && 'border-(--line-strong)')} key={member.id}>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-(--ink)">
                 <input type="checkbox" checked={selected} onChange={event => setBeneficiaries(current => { const next = new Set(current); if (event.target.checked) next.add(member.id); else next.delete(member.id); return next })} />
                 <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" />

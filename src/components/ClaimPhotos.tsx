@@ -65,7 +65,7 @@ export function ClaimPhotoPair({ beforePath, afterPath, afterPlaceholder = 'Afte
           )
         })}
       </div>
-      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Chore photos" className="w-[min(860px,100%)]">
+      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Chore photos" className="w-[min(53.75rem,100%)]">
         {viewing && (
           <div className="grid gap-3">
             {viewable.length > 1 && (
@@ -141,7 +141,7 @@ export function PhotoCapture({ label, hint, caption, file, onChange, disabled, c
             disabled={disabled}
             onClick={open}
             aria-label={`Retake: ${label.toLowerCase()}`}
-            className="absolute right-2 bottom-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border-0 bg-(--surface-strong) px-3 text-[.76rem] font-[750] text-(--ink) shadow-[0_4px_14px_rgba(18,32,28,.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest) disabled:opacity-56"
+            className="absolute right-2 bottom-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border-0 bg-(--surface-strong) px-3 text-[.76rem] font-[750] text-(--ink) shadow-[0_.25rem_.875rem_rgba(18,32,28,.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest) disabled:opacity-56"
           >
             <RefreshCw size={14} /> Retake
           </button>
@@ -151,7 +151,7 @@ export function PhotoCapture({ label, hint, caption, file, onChange, disabled, c
           type="button"
           disabled={disabled}
           onClick={open}
-          className="grid aspect-[4/3] max-h-[min(40vh,300px)] w-full content-center justify-items-center gap-2 rounded-xl border-2 border-dashed border-(--line-strong) bg-(--surface) px-3 text-center font-sans text-(--muted) transition-colors hover:border-(--forest-2) hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest) disabled:opacity-56"
+          className="grid aspect-[4/3] max-h-[min(40vh,18.75rem)] w-full content-center justify-items-center gap-2 rounded-xl border-2 border-dashed border-(--line-strong) bg-(--surface) px-3 text-center font-sans text-(--muted) transition-colors hover:border-(--forest-2) hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest) disabled:opacity-56"
         >
           <span className={cn('grid place-items-center rounded-full bg-(--green-soft) text-(--green)', compact ? 'size-9' : 'size-11')}><Camera size={compact ? 18 : 20} /></span>
           <strong className="text-[.84rem] leading-snug text-(--ink)">{label}</strong>

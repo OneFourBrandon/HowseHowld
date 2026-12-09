@@ -54,7 +54,7 @@ export function AuditHistory() {
                 const actor = data.members.find(member => member.id === entry.actorMemberId)
                 return (
                   <div className="audit-row grid min-h-16 grid-cols-[auto_1fr_auto] items-center gap-2.25 border-t border-(--line) px-1 first-of-type:border-t-0" key={entry.key}>
-                    <div className="audit-icon grid h-7.75 w-7.75 place-items-center rounded-[7px] bg-[#efeee8] text-(--muted) dark:bg-(--sage-2)"><History size={16} /></div>
+                    <div className="audit-icon grid h-7.75 w-7.75 place-items-center rounded-[.4375rem] bg-[#efeee8] text-(--muted) dark:bg-(--sage-2)"><History size={16} /></div>
                     <div className="min-w-0">
                       <strong className="block text-sm leading-snug font-semibold">{entry.title}</strong>
                       <span className="mt-1 block text-xs leading-relaxed text-(--muted)">{historyDetail(entry, data.members, history.timeZone)}</span>

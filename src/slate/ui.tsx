@@ -195,8 +195,8 @@ export function Face({
   return (
     <span
       className={cn('sl-face', className)}
-      // A single letter sits a little larger; it is never smaller than 11px.
-      style={{ '--face': `${size}px`, fontSize: `${Math.max(11, size * (mark.length > 1 ? .4 : .46))}px`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
+      // A single letter sits a little larger; it is never smaller than 11px at the usual scale.
+      style={{ '--face': `${size / 16}rem`, fontSize: `${Math.max(11, size * (mark.length > 1 ? .4 : .46)) / 16}rem`, backgroundColor: member.color, color: readableOn(member.color) } as CSSProperties}
       role="img"
       aria-label={member.displayName}
       title={member.displayName}
@@ -356,9 +356,12 @@ export function Popover({
     const box = popover.current?.getBoundingClientRect()
     const from = anchor.current?.getBoundingClientRect()
     if (!box || !from || placement !== 'bottom') return
+    // Margins in rem, so they keep pace with the interface on a large screen.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const dock = document.querySelector<HTMLElement>('.sl-dock')
-    const floor = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().top - 8 : window.innerHeight - 8
-    if (box.bottom > floor && from.top - box.height - 10 > 0) setFlipped(true)
+    const floor = (dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().top : window.innerHeight) - rem / 2
+    // Opened upward it sits .625rem above the button (see the classes below).
+    if (box.bottom > floor && from.top - box.height - rem * .625 > 0) setFlipped(true)
   }, [open, placement])
   const dismiss = useCallback((reason: 'escape' | 'outside' | 'chosen') => {
     setOpen(false)
@@ -395,7 +398,7 @@ export function Popover({
           ref={popover}
           className={cn(
             'sl-pop',
-            side === 'top' ? 'bottom-[calc(100%+10px)]' : 'top-[calc(100%+8px)]',
+            side === 'top' ? 'bottom-[calc(100%+.625rem)]' : 'top-[calc(100%+.5rem)]',
             align === 'end' ? 'right-0' : 'left-0',
             className,
           )}

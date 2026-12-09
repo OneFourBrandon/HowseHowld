@@ -302,6 +302,7 @@ export function MoneyView({
           title="Balances"
           note="Tap a roommate to see how it adds up"
         >
+          <div className="sl-balances">
           <table className="sl-table mb-1.5">
             <thead className="max-sm:sr-only">
               <tr>
@@ -358,6 +359,7 @@ export function MoneyView({
               })}
             </tbody>
           </table>
+          </div>
         </Panel>
 
         </div>
@@ -406,7 +408,7 @@ export function MoneyView({
                         }
                       }}
                     >
-                      <ExpenseCategoryIcon category={expense.category} className="size-9! rounded-[11px]! max-sm:hidden! [&_svg]:size-[18px]!" />
+                      <ExpenseCategoryIcon category={expense.category} className="size-9! rounded-[.6875rem]! max-sm:hidden! [&_svg]:size-[1.125rem]!" />
                       <div className="min-w-0">
                         <span className="sl-cell-main">{expense.title}{expense.reversed && ' (deleted)'}</span>
                         <span className="sl-cell-sub">

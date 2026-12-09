@@ -19,13 +19,13 @@ export function ShareBar({
     return (
       <div
         className={cn('rounded-full bg-(--sage-2)', className)}
-        style={{ height }}
+        style={{ height: `${height / 16}rem` }}
         aria-hidden="true"
       />
     )
   }
   return (
-    <div className={cn('flex gap-0.5 overflow-hidden rounded-full', className)} style={{ height }}>
+    <div className={cn('flex gap-0.5 overflow-hidden rounded-full', className)} style={{ height: `${height / 16}rem` }}>
       {owed.map((share) => (
         <span
           key={share.member.id}
@@ -72,8 +72,9 @@ export function ShareDonut({
   })
 
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    // In rem, so the donut scales with the type around it; the drawing scales with its box.
+    <div className="relative shrink-0" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }}>
+      <svg className="size-full" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
           <circle
             cx={size / 2}
@@ -186,7 +187,7 @@ export function SharePeek({
   return (
     <div
       className={cn(
-        'border border-(--line) bg-(--surface-strong) w-72 rounded-2xl p-3.5 shadow-[0_28px_60px_-18px_rgba(0,0,0,.85)]',
+        'border border-(--line) bg-(--surface-strong) w-72 rounded-2xl p-3.5 shadow-[0_1.75rem_3.75rem_-1.125rem_rgba(0,0,0,.85)]',
         className,
       )}
       role="tooltip"

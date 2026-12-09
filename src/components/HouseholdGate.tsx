@@ -31,7 +31,7 @@ export function HouseholdGate({ children }: PropsWithChildren) {
   if (bootstrapError) {
     return (
       <div className={"gate-page min-h-screen grid place-items-center p-5 bg-[radial-gradient(circle_at_50%_0,#e8eadf,var(--paper)_45%)]"}>
-        <Card className="gate-card w-[min(460px,100%)] border-l-[3px] border-l-(--gold) bg-transparent p-8 text-center">
+        <Card className="gate-card w-[min(28.75rem,100%)] border-l-[.1875rem] border-l-(--gold) bg-transparent p-8 text-center">
           <h2>We couldn’t open the house.</h2>
           <p>{bootstrapError}</p>
           <Button onClick={() => window.location.reload()}>Try again</Button>
@@ -73,15 +73,15 @@ export function HouseholdGate({ children }: PropsWithChildren) {
   }
 
   return (
-    <div className={"gate-page household-setup-page min-h-screen block p-[clamp(28px,4vw,64px)] bg-(--paper) max-[640px]:p-[22px_18px_36px]"}>
-      <main className={"household-setup-shell w-[min(1240px,100%)] mx-auto"}>
-        <header className="household-setup-header border-b border-b-(--line) pb-[clamp(28px,4vw,52px)]">
-          <div className="brand gate-brand mb-[clamp(32px,5vw,64px)] flex items-center justify-start gap-3 max-[640px]:mb-8.5">
+    <div className={"gate-page household-setup-page min-h-screen block p-[clamp(1.75rem,4vw,4rem)] bg-(--paper) max-[640px]:p-[1.375rem_1.125rem_2.25rem]"}>
+      <main className={"household-setup-shell w-[min(77.5rem,100%)] mx-auto"}>
+        <header className="household-setup-header border-b border-b-(--line) pb-[clamp(1.75rem,4vw,3.25rem)]">
+          <div className="brand gate-brand mb-[clamp(2rem,5vw,4rem)] flex items-center justify-start gap-3 max-[640px]:mb-8.5">
             <div className={"brand-mark w-9.5 h-9.5 grid place-items-center rounded-xl text-(--forest) bg-[#f1d799] font-display text-[1.3rem] font-bold"}>H</div>
             <strong className="block font-display text-[1.18rem] tracking-[-.02em] text-(--ink)">HowseHowld</strong>
           </div>
-          <div className="setup-intro grid grid-cols-[56px_minmax(0,720px)] items-start gap-5.5 max-[640px]:grid-cols-1 max-[640px]:gap-4">
-            <div className="gate-icon m-0 grid h-13 w-13 place-items-center justify-center rounded-[10px] bg-(--sage) text-(--forest) max-[640px]:h-10.5 max-[640px]:w-10.5" aria-hidden="true"><Home className="m-0 block" /></div>
+          <div className="setup-intro grid grid-cols-[3.5rem_minmax(0,45rem)] items-start gap-5.5 max-[640px]:grid-cols-1 max-[640px]:gap-4">
+            <div className="gate-icon m-0 grid h-13 w-13 place-items-center justify-center rounded-[.625rem] bg-(--sage) text-(--forest) max-[640px]:h-10.5 max-[640px]:w-10.5" aria-hidden="true"><Home className="m-0 block" /></div>
             <div>
               <p className={"eyebrow text-(--gold) font-sans text-[.75rem] font-extrabold leading-[1.3] tracking-[.11em] max-[640px]:text-[.75rem]"}>SET UP YOUR HOUSE</p>
               <h1 className="mt-1.5 text-[clamp(2.4rem,4.4vw,4.6rem)] leading-[.98] max-[640px]:text-[2.25rem] max-[640px]:leading-[1.02]">Create your private household.</h1>
@@ -93,7 +93,7 @@ export function HouseholdGate({ children }: PropsWithChildren) {
           </div>
         </header>
 
-        <form className="household-setup-form grid grid-cols-[minmax(0,1.35fr)_minmax(330px,.85fr)] gap-x-[clamp(56px,8vw,120px)] gap-y-7 pt-[clamp(34px,5vw,64px)] max-[980px]:grid-cols-1 max-[980px]:gap-11.5 max-[640px]:gap-9.5 max-[640px]:pt-8.5" onSubmit={submit}>
+        <form className="household-setup-form grid grid-cols-[minmax(0,1.35fr)_minmax(20.625rem,.85fr)] gap-x-[clamp(3.5rem,8vw,7.5rem)] gap-y-7 pt-[clamp(2.125rem,5vw,4rem)] max-[980px]:grid-cols-1 max-[980px]:gap-11.5 max-[640px]:gap-9.5 max-[640px]:pt-8.5" onSubmit={submit}>
           <div className="form-section grid grid-cols-2 content-start gap-4.5 max-[640px]:grid-cols-1">
             <h2 className="col-span-full mb-2 text-[1.35rem] font-[750]">House details</h2>
             <label className="col-span-full text-[.76rem]">
