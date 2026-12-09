@@ -88,7 +88,7 @@ function MonthNavigator({
 
   return (
     <div className="relative w-52 shrink-0">
-      <div className="grid h-12 grid-cols-[44px_minmax(0,1fr)_44px] items-stretch overflow-hidden rounded-xl border border-(--line) bg-(--surface-strong)">
+      <div className="grid h-12 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-stretch overflow-hidden rounded-xl border border-(--line) bg-(--surface-strong)">
         <button className="grid place-items-center border-0 bg-transparent text-(--muted) hover:bg-(--sage-2) hover:text-(--forest)" type="button" onClick={() => moveMonth(-1)} aria-label="Previous month">
           <ChevronLeft size={15} />
         </button>
@@ -102,8 +102,8 @@ function MonthNavigator({
       </div>
 
       {open && (
-        <div className="absolute left-0 top-[calc(100%+8px)] z-20 grid w-64 max-w-[calc(100vw-4rem)] gap-3 rounded-[10px] border border-(--line-strong) bg-(--surface-strong) p-3 shadow-[0_12px_35px_rgba(20,35,28,.16)]" role="dialog" aria-label="Choose month and year">
-          <div className="grid grid-cols-[1fr_92px] gap-2">
+        <div className="absolute left-0 top-[calc(100%+.5rem)] z-20 grid w-64 max-w-[calc(100vw-4rem)] gap-3 rounded-[.625rem] border border-(--line-strong) bg-(--surface-strong) p-3 shadow-[0_.75rem_2.1875rem_rgba(20,35,28,.16)]" role="dialog" aria-label="Choose month and year">
+          <div className="grid grid-cols-[1fr_5.75rem] gap-2">
             <label className="grid gap-1 text-[.7rem] font-semibold text-(--muted)">
               Month
               <select className="mt-0! min-h-10 px-2.5 py-1.5 text-[.78rem]" value={selectedMonth} onChange={(event) => setMonth(selectedYear, Number(event.target.value))}>
@@ -221,7 +221,7 @@ export function MoneyDashboard({
         </div>
       </header>
 
-      <section className="grid min-h-46 grid-cols-[minmax(0,.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)] gap-3 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[1120px]:grid-cols-[280px_minmax(0,1fr)] max-[760px]:grid-cols-1">
+      <section className="grid min-h-46 grid-cols-[minmax(0,.8fr)_minmax(0,1.1fr)_minmax(0,1.2fr)] gap-3 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[1120px]:grid-cols-[17.5rem_minmax(0,1fr)] max-[760px]:grid-cols-1">
         <div className="flex min-w-0 items-center rounded-2xl bg-(--surface) px-6 py-6 max-[760px]:px-5 max-[760px]:py-5">
           <div>
             <p className="text-[.73rem] font-extrabold tracking-[.06em] text-(--gold)">HOUSE SPEND</p>
@@ -297,7 +297,7 @@ export function MoneyDashboard({
                   <div key={`expense-${expense.id}`}>
                     {showDate && <p className="pt-3 pb-1 text-[.72rem] font-semibold text-(--muted)">{activityDate.format(new Date(activity.date))}</p>}
                     <div
-                      className={cn('grid min-h-15 cursor-pointer grid-cols-[42px_minmax(0,1.15fr)_minmax(135px,.8fr)_auto] items-center gap-3 rounded-xl border-b border-(--line) px-2 py-2.5 transition-colors hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green) max-[620px]:grid-cols-[40px_1fr_auto]', expense.reversed && 'opacity-50')}
+                      className={cn('grid min-h-15 cursor-pointer grid-cols-[2.625rem_minmax(0,1.15fr)_minmax(8.4375rem,.8fr)_auto] items-center gap-3 rounded-xl border-b border-(--line) px-2 py-2.5 transition-colors hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--green) max-[620px]:grid-cols-[2.5rem_1fr_auto]', expense.reversed && 'opacity-50')}
                       role="button"
                       tabIndex={0}
                       aria-label={`View breakdown for ${expense.title}`}
@@ -339,7 +339,7 @@ export function MoneyDashboard({
               return (
                 <div key={`settlement-${settlement.id}`}>
                   {showDate && <p className="pt-3 pb-1 text-[.72rem] font-semibold text-(--muted)">{activityDate.format(new Date(activity.date))}</p>}
-                  <div className="grid min-h-15 grid-cols-[42px_minmax(0,1.15fr)_minmax(135px,.8fr)_auto] items-center gap-3 border-b border-(--line) py-2.5 max-[620px]:grid-cols-[40px_minmax(0,1fr)]">
+                  <div className="grid min-h-15 grid-cols-[2.625rem_minmax(0,1.15fr)_minmax(8.4375rem,.8fr)_auto] items-center gap-3 border-b border-(--line) py-2.5 max-[620px]:grid-cols-[2.5rem_minmax(0,1fr)]">
                     <div className="grid size-10 place-items-center rounded-full bg-(--gold-soft) text-[#8b6413] dark:text-(--gold)"><ArrowUpRight size={19} /></div>
                     <div className="min-w-0"><strong className="block truncate text-[.86rem]">{settlement.toMemberId === currentMemberId ? `Payment from ${from.displayName}` : `Payment to ${to.displayName}`}</strong><span className="block truncate text-[.73rem] text-(--muted)">{settlement.note || 'Shared expenses'}</span></div>
                     <div className="flex min-w-0 items-center gap-2 max-[620px]:hidden"><Avatar initials={from.initials} color={from.color} imageUrl={from.avatarUrl} size="sm" /><span className="truncate text-[.76rem] text-(--muted)">{from.displayName} paid</span></div>
@@ -382,8 +382,8 @@ export function MoneyDashboard({
                 const payee = data.members.find(member => member.id === payeeId)
                 return (
                   <div key={bill.id} className="border-b border-(--line)">
-                  <div className="grid min-h-15 cursor-pointer grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-2.5 transition-colors hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-(--forest) max-[520px]:gap-2" role="button" tabIndex={0} aria-label={`View payment breakdown for ${bill.name}`} aria-expanded={expandedBillId === bill.id} onClick={event => { if ((event.target as HTMLElement).closest('button, label, input')) return; setExpandedBillId(expandedBillId === bill.id ? null : bill.id) }} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setExpandedBillId(expandedBillId === bill.id ? null : bill.id) } }}>
-                    <div className={cn('grid size-10 place-items-center rounded-[9px] bg-(--sage) text-(--forest)', bill.category === 'electricity' && 'bg-(--gold-soft) text-[#8b6413] dark:text-(--gold)', bill.category === 'gas' && 'bg-[#fbe8dd] dark:bg-(--coral-soft) text-[#a34e28] dark:text-(--coral)')}><BillIcon category={bill.category} /></div>
+                  <div className="grid min-h-15 cursor-pointer grid-cols-[2.625rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-2.5 transition-colors hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-(--forest) max-[520px]:gap-2" role="button" tabIndex={0} aria-label={`View payment breakdown for ${bill.name}`} aria-expanded={expandedBillId === bill.id} onClick={event => { if ((event.target as HTMLElement).closest('button, label, input')) return; setExpandedBillId(expandedBillId === bill.id ? null : bill.id) }} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setExpandedBillId(expandedBillId === bill.id ? null : bill.id) } }}>
+                    <div className={cn('grid size-10 place-items-center rounded-[.5625rem] bg-(--sage) text-(--forest)', bill.category === 'electricity' && 'bg-(--gold-soft) text-[#8b6413] dark:text-(--gold)', bill.category === 'gas' && 'bg-[#fbe8dd] dark:bg-(--coral-soft) text-[#a34e28] dark:text-(--coral)')}><BillIcon category={bill.category} /></div>
                     <div className="min-w-0"><div className="flex min-w-0 items-center gap-1"><strong className="min-w-0 truncate text-[.83rem]">{bill.name}</strong>{currentMember.role === 'owner' && <button type="button" className="grid size-8 shrink-0 place-items-center rounded-md border-0 bg-transparent text-(--muted) transition-colors hover:bg-(--sage-2) hover:text-(--forest) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest)" aria-label={`Edit ${bill.name}`} title={`Edit ${bill.name}`} onClick={() => onEditBill(bill.id)}><Pencil size={14} aria-hidden="true" /></button>}</div><span className="block text-[.71rem] text-(--muted)">Due {period ? dueDate.format(new Date(period.dueAt)) : `day ${bill.dueDay}`} · Owed to {payee?.displayName ?? 'bill payer'}</span></div>
                     <div className="text-right"><strong className={cn('block font-sans text-[.82rem] tabular-nums', pending && 'text-(--muted)')}>{pending ? bill.requiresMonthlyPrice || period ? 'Pending' : '—' : formatMoney(amount)}</strong><span className="block truncate text-[.7rem] text-(--muted)">Total</span></div>
 
@@ -413,7 +413,7 @@ export function MoneyDashboard({
             <div className="rounded-xl bg-(--surface) px-4 py-3">
             <h2 className="text-[1.18rem]! leading-tight!">Penalty account</h2>
             <div className="mt-3 flex min-h-13 items-center gap-3 border-t border-(--line) pt-3">
-              <div className="grid size-10 place-items-center rounded-[9px] bg-(--sage) text-(--forest)"><ArrowDownLeft size={19} /></div>
+              <div className="grid size-10 place-items-center rounded-[.5625rem] bg-(--sage) text-(--forest)"><ArrowDownLeft size={19} /></div>
               <div><strong className="block text-[.82rem]">{formatMoney(totalFundOwed)} outstanding</strong><span className="block text-[.7rem] text-(--muted)">Kept separate from shared purchase balances</span></div>
               {myFundOwed > 0 ? <Button className="ml-auto" size="sm" variant="ghost" onClick={() => { const amount = window.prompt('How much did you pay into the household fund?'); const amountCents = Math.round(Number(amount) * 100); if (amountCents > 0) void proposeFundPayment(amountCents) }}>Record payment</Button> : <ChevronRight className="ml-auto text-(--muted)" size={17} />}
             </div>

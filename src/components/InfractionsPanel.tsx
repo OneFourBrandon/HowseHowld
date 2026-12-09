@@ -323,7 +323,7 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
           })}
           {!openItems.length && (
             <div className="grid justify-items-center gap-2 rounded-xl bg-(--surface) px-4 py-8 text-center">
-              <CheckCircle2 className="h-10 w-10 rounded-[7px] bg-(--green-soft) p-2 text-(--green)" />
+              <CheckCircle2 className="h-10 w-10 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green)" />
               <strong className="text-[.92rem]">Nothing to review</strong>
               <p className="max-w-64 text-[.78rem] text-(--muted)">Missed chores land here for a one-week house vote.</p>
               {closedItems.length > 0 && (

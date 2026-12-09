@@ -7,13 +7,13 @@
   .sl-dots {
     display: flex;
     justify-content: center;
-    gap: 3px;
-    min-height: 6px;
+    gap: .1875rem;
+    min-height: .375rem;
   }
 
   .sl-mark-dot {
-    width: 6px;
-    height: 6px;
+    width: .375rem;
+    height: .375rem;
     border-radius: 50%;
     background: var(--tone, var(--sl-ink-2));
   }
@@ -27,18 +27,18 @@
   .sl-mark-key {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 4px 14px;
+    gap: .25rem .875rem;
   }
 
   .sl-mark-key > span {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: .375rem;
   }
 
   .sl-mark-key i {
-    width: 8px;
-    height: 8px;
+    width: .5rem;
+    height: .5rem;
     border-radius: 50%;
     background: var(--sl-ink-2);
   }
@@ -59,7 +59,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 2px;
-    margin: 0 calc(var(--sl-pad) - 10px) 6px;
+    margin: 0 calc(var(--sl-pad) - .625rem) .375rem;
   }
 
   .sl-week-days {
@@ -73,12 +73,12 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 4px;
+    gap: .25rem;
     min-width: 0;
-    min-height: 72px;
-    padding: 8px 0 9px;
+    min-height: 4.5rem;
+    padding: .5rem 0 .5625rem;
     border: 0;
-    border-radius: 16px;
+    border-radius: 1rem;
     color: var(--sl-ink);
     background: transparent;
     transition: background-color var(--sl-t) ease, box-shadow var(--sl-t) ease;
@@ -122,14 +122,14 @@
 
   .sl-segments {
     display: flex;
-    gap: 4px;
-    height: 12px;
+    gap: .25rem;
+    height: .75rem;
   }
 
   .sl-segments > i {
     flex: 1;
     min-width: 0;
-    border-radius: 6px;
+    border-radius: .375rem;
   }
 
   .sl-segments-stacked {
@@ -138,11 +138,11 @@
 
   .sl-segments-stacked > i {
     flex-basis: 0;
-    border-radius: 3px;
+    border-radius: .1875rem;
   }
 
-  .sl-segments-stacked > i:first-child { border-radius: 6px 3px 3px 6px; }
-  .sl-segments-stacked > i:last-child { border-radius: 3px 6px 6px 3px; }
+  .sl-segments-stacked > i:first-child { border-radius: .375rem .1875rem .1875rem .375rem; }
+  .sl-segments-stacked > i:last-child { border-radius: .1875rem .375rem .375rem .1875rem; }
 
   .sl-segments > i[data-state="done"] { background: var(--sl-moss-fill); }
   .sl-segments > i[data-state="grace"] { background: var(--sl-brass-fill); }
@@ -158,26 +158,26 @@
 
   .sl-wgrid {
     display: grid;
-    gap: 6px;
+    gap: .375rem;
   }
 
   .sl-wgrid-row {
     display: grid;
-    grid-template-columns: minmax(84px, 140px) repeat(var(--weeks, 1), minmax(0, 1fr));
+    grid-template-columns: minmax(5.25rem, 8.75rem) repeat(var(--weeks, 1), minmax(0, 1fr));
     align-items: center;
-    gap: 12px;
+    gap: .75rem;
   }
 
   .sl-wgrid-week {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
+    gap: .3125rem;
   }
 
   .sl-wgrid-label {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: .5625rem;
     min-width: 0;
     color: var(--sl-ink);
     font-size: var(--sl-fs-row);
@@ -188,8 +188,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    height: 26px;
-    border-radius: 8px;
+    height: 1.625rem;
+    border-radius: .5rem;
     background: var(--sl-well);
     font-size: var(--sl-fs-micro);
     font-style: normal;
@@ -206,8 +206,8 @@
 
     .sl-wgrid-cell {
       justify-self: center;
-      width: min(100%, 44px);
-      height: 22px;
+      width: min(100%, 2.75rem);
+      height: 1.375rem;
     }
 
     /* A day with no chore for that roommate steps back further than a day with one. */
@@ -249,7 +249,7 @@
   }
 
   .sl-wgrid-cell[tabindex]:focus-visible {
-    box-shadow: 0 0 0 2px var(--sl-panel), 0 0 0 4px var(--sl-ink-2);
+    box-shadow: 0 0 0 2px var(--sl-panel), 0 0 0 .25rem var(--sl-ink-2);
   }
 
   /* The card over a day in the grid */
@@ -257,9 +257,9 @@
   .sl-wgrid-peek {
     position: fixed;
     z-index: 90;
-    min-width: 200px;
-    max-width: min(300px, calc(100vw - 24px));
-    padding: 10px 12px;
+    min-width: 12.5rem;
+    max-width: min(18.75rem, calc(100vw - 1.5rem));
+    padding: .625rem .75rem;
     border-radius: var(--sl-r-inner);
     color: var(--sl-ink);
     background: var(--sl-pop);
@@ -270,15 +270,15 @@
   }
 
   .sl-wgrid-peek[data-placement="bottom"] {
-    --from: -4px;
+    --from: -.25rem;
   }
 
   .sl-wgrid-peek-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
+    gap: .75rem;
+    margin-bottom: .5rem;
     font-size: var(--sl-fs-micro);
     font-weight: 620;
     color: var(--sl-ink-2);
@@ -291,21 +291,21 @@
 
   .sl-wgrid-peek ul {
     display: grid;
-    gap: 6px;
+    gap: .375rem;
   }
 
   .sl-wgrid-peek li {
     display: grid;
-    grid-template-columns: 10px minmax(0, 1fr) auto;
+    grid-template-columns: .625rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
+    gap: .5rem;
     font-size: var(--sl-fs-meta);
   }
 
   .sl-wgrid-peek li > i {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
+    width: .625rem;
+    height: .625rem;
+    border-radius: .1875rem;
   }
 
   .sl-wgrid-peek li[data-state="done"] > i { background: var(--sl-moss-fill); }
@@ -344,8 +344,8 @@
 
   @media (max-width: 1023px) {
     .sl-wgrid-row {
-      grid-template-columns: minmax(0, 92px) minmax(0, 1fr);
-      gap: 10px;
+      grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr);
+      gap: .625rem;
     }
 
     .sl-wgrid-week[data-earlier] {
@@ -355,7 +355,7 @@
 
   @media (max-width: 380px) {
     .sl-wgrid-row {
-      grid-template-columns: 28px minmax(0, 1fr);
+      grid-template-columns: 1.75rem minmax(0, 1fr);
     }
 
     .sl-wgrid-label > :not(.sl-face) {
@@ -367,7 +367,7 @@
     }
 
     .sl-wgrid-week {
-      gap: 4px;
+      gap: .25rem;
     }
   }
 
@@ -376,13 +376,13 @@
   .sl-chart {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(0, 1fr) 22px;
-    column-gap: 10px;
-    height: 140px;
+    grid-template-rows: minmax(0, 1fr) 1.375rem;
+    column-gap: .625rem;
+    height: 8.75rem;
   }
 
   @media (min-width: 1024px) {
-    .sl-chart { height: 180px; }
+    .sl-chart { height: 11.25rem; }
   }
 
   .sl-chart-plot {
@@ -442,9 +442,9 @@
     position: absolute;
     top: var(--at);
     left: 50%;
-    width: 10px;
-    height: 10px;
-    border: 2.5px solid var(--sl-panel);
+    width: .625rem;
+    height: .625rem;
+    border: .15625rem solid var(--sl-panel);
     border-radius: 50%;
     background: var(--sl-ink);
     box-sizing: content-box;
@@ -455,7 +455,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    margin: -8px 0;
+    margin: -.5rem 0;
     color: var(--sl-muted);
     font-size: var(--sl-fs-micro);
     font-variant-numeric: tabular-nums;
@@ -472,7 +472,7 @@
 
   .sl-chart-x > span {
     position: absolute;
-    top: 6px;
+    top: .375rem;
     white-space: nowrap;
     translate: -50% 0;
   }
@@ -492,17 +492,17 @@
     display: grid;
     gap: 2px;
     /* The same inset as each category's own padding, so the labels sit on the card's text edge. */
-    margin: 0 -12px;
+    margin: 0 -.75rem;
   }
 
   .sl-cat {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
+    gap: .5rem .75rem;
     width: 100%;
-    padding: 10px 12px 12px;
+    padding: .625rem .75rem .75rem;
     border: 0;
-    border-radius: 14px;
+    border-radius: .875rem;
     color: var(--sl-ink);
     background: transparent;
     text-align: left;
@@ -527,7 +527,7 @@
   }
 
   .sl-cat-label > span {
-    margin-left: 6px;
+    margin-left: .375rem;
     color: var(--sl-muted);
     font-size: var(--sl-fs-meta);
     font-weight: 450;
@@ -541,9 +541,9 @@
 
   .sl-cat-track {
     grid-column: 1 / -1;
-    height: 8px;
+    height: .5rem;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: .25rem;
     background: var(--sl-well);
   }
 
@@ -554,9 +554,9 @@
   .sl-cat-track > i {
     display: block;
     width: var(--value, 0%);
-    min-width: 8px;
+    min-width: .5rem;
     height: 100%;
-    border-radius: 4px;
+    border-radius: .25rem;
     background: var(--tone, var(--sl-ink-2));
   }
 
@@ -564,31 +564,31 @@
 
   .sl-lot {
     display: grid;
-    grid-template-columns: repeat(var(--cols, 1), 34px);
-    grid-auto-rows: 22px;
-    gap: 5px;
+    grid-template-columns: repeat(var(--cols, 1), 2.125rem);
+    grid-auto-rows: 1.375rem;
+    gap: .3125rem;
   }
 
   .sl-lot[data-size="lg"] {
-    grid-template-columns: repeat(var(--cols, 1), 44px);
-    grid-auto-rows: 28px;
-    gap: 6px;
+    grid-template-columns: repeat(var(--cols, 1), 2.75rem);
+    grid-auto-rows: 1.75rem;
+    gap: .375rem;
   }
 
   .sl-lot-slot {
     display: grid;
     place-items: center;
-    border-radius: 6px;
+    border-radius: .375rem;
     background: var(--car, var(--sl-raise));
-    font-size: 11px;
+    font-size: .6875rem;
     font-weight: 680;
     letter-spacing: -.01em;
     line-height: 1;
   }
 
   .sl-lot[data-size="lg"] .sl-lot-slot {
-    border-radius: 8px;
-    font-size: 12px;
+    border-radius: .5rem;
+    font-size: .75rem;
   }
 
   /* An empty slot is a dashed outline. */
@@ -626,11 +626,11 @@
   .sl-layer {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    height: 32px;
-    padding: 0 13px;
+    gap: .4375rem;
+    height: 2rem;
+    padding: 0 .8125rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: 62.4375rem;
     color: var(--sl-ink);
     background: var(--sl-raise);
     font-size: var(--sl-fs-meta);
@@ -650,21 +650,21 @@
   }
 
   @media (pointer: coarse) {
-    .sl-layer { position: relative; height: 36px; padding: 0 14px; }
-    .sl-layer::after { content: ''; position: absolute; inset: -4px -2px; }
+    .sl-layer { position: relative; height: 2.25rem; padding: 0 .875rem; }
+    .sl-layer::after { content: ''; position: absolute; inset: -.25rem -2px; }
   }
 
   .sl-month-head {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    padding: 0 calc(var(--sl-pad) - 8px);
+    padding: 0 calc(var(--sl-pad) - .5rem);
   }
 
   .sl-month-head > span {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 32px;
+    height: 2rem;
     color: var(--sl-muted);
     font-size: var(--sl-fs-micro);
     font-weight: 600;
@@ -674,7 +674,7 @@
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2px;
-    padding: 0 calc(var(--sl-pad) - 8px) calc(var(--sl-pad) - 6px);
+    padding: 0 calc(var(--sl-pad) - .5rem) calc(var(--sl-pad) - .375rem);
   }
 
   .sl-month-day {
@@ -683,10 +683,10 @@
     align-items: center;
     gap: 2px;
     min-width: 0;
-    min-height: 42px;
-    padding: 3px 2px 4px;
+    min-height: 2.625rem;
+    padding: .1875rem 2px .25rem;
     border: 0;
-    border-radius: 14px;
+    border-radius: .875rem;
     color: var(--sl-ink);
     background: transparent;
     text-align: left;
@@ -718,8 +718,8 @@
   .sl-month-date {
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 1.875rem;
+    height: 1.875rem;
     border-radius: 50%;
     font-size: var(--sl-fs-row);
     font-variant-numeric: tabular-nums;
@@ -743,7 +743,7 @@
   /* The phone's week view picks a day the way the overview's week strip does: the
      whole day is a raised pill, ringed in ember when it is today. */
   .sl-month[data-week] .sl-month-day {
-    border-radius: 16px;
+    border-radius: 1rem;
   }
 
   .sl-month[data-week] .sl-month-day[aria-pressed="true"] {
@@ -786,15 +786,15 @@
   /* Wide screens have room to name what is on each day. */
   @media (min-width: 1024px) {
     .sl-month {
-      gap: 4px;
+      gap: .25rem;
     }
 
     .sl-month-day {
       align-items: stretch;
-      gap: 4px;
-      min-height: 88px;
-      padding: 6px 6px 8px;
-      border-radius: 12px;
+      gap: .25rem;
+      min-height: 5.5rem;
+      padding: .375rem .375rem .5rem;
+      border-radius: .75rem;
       background: color-mix(in srgb, var(--sl-well) 55%, transparent);
     }
 
@@ -807,8 +807,8 @@
     }
 
     .sl-month-date {
-      width: 28px;
-      height: 28px;
+      width: 1.75rem;
+      height: 1.75rem;
       font-size: var(--sl-fs-meta);
     }
 
@@ -818,7 +818,7 @@
 
     .sl-month-labels {
       display: grid;
-      gap: 3px;
+      gap: .1875rem;
       min-width: 0;
     }
 
@@ -826,11 +826,11 @@
     .sl-month-label {
       display: flex;
       align-items: stretch;
-      gap: 5px;
+      gap: .3125rem;
       min-width: 0;
       padding: 0 2px 0 0;
       overflow: hidden;
-      border-radius: 5px;
+      border-radius: .3125rem;
       color: var(--sl-ink-2);
       font-size: var(--sl-fs-micro);
       font-weight: 520;
@@ -841,7 +841,7 @@
       content: '';
       flex: none;
       align-self: stretch;
-      width: 3px;
+      width: .1875rem;
       border-radius: 2px;
       background: var(--tone);
     }
@@ -864,7 +864,7 @@
     }
 
     .sl-month-more {
-      padding-left: 8px;
+      padding-left: .5rem;
     }
   }
 }

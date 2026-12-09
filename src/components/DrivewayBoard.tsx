@@ -157,13 +157,13 @@ export function DrivewayBoard() {
             className={cn('absolute rounded-xl border-2 p-3 transition-colors', (editing || vehicle) && 'touch-none select-none cursor-grab active:cursor-grabbing', garage ? 'border-(--muted) bg-(--sage-2)' : 'border-(--line-strong) bg-(--surface-strong)', dragging === slot.id && 'z-10 shadow-lg', dropId === slot.id && 'border-(--green)! bg-(--green-soft)!')}
             style={{ left: slot.x * cellWidth + 6, top: slot.y * cellHeight + 6, width: slot.width * cellWidth - 12, height: slot.height * cellHeight - 12 }}>
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-[10px] font-bold uppercase tracking-wide text-(--muted)">{garage ? 'Garage' : 'Slot'} {index + 1}</span>
+              <span className="truncate text-[.625rem] font-bold uppercase tracking-wide text-(--muted)">{garage ? 'Garage' : 'Slot'} {index + 1}</span>
               {editing ? <button type="button" className="grid size-7 shrink-0 cursor-grab touch-none place-items-center rounded-md hover:bg-(--sage-2)" aria-label={`Move slot ${index + 1}`} onPointerDown={event => start(event, 'move', slot.id)}><Grip size={15} /></button> : garage ? <House size={15} className="shrink-0 text-(--muted)" /> : null}
             </div>
-            <button type="button" disabled={saving} className={cn('flex h-[calc(100%-28px)] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg text-center', !editing && vehicle && 'cursor-grab touch-none active:cursor-grabbing')}
+            <button type="button" disabled={saving} className={cn('flex h-[calc(100%-1.75rem)] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-lg text-center', !editing && vehicle && 'cursor-grab touch-none active:cursor-grabbing')}
               aria-label={`${editing ? 'Properties for' : 'Park in'} slot ${index + 1}${vehicle ? `: ${vehicle.label}` : ': empty'}`}
               >
-              {vehicle ? <><CarFront className="shrink-0 text-(--forest-2)" size={Math.max(22, 34 * zoom)} /><strong className="w-full truncate text-xs">{vehicle.label}</strong><span className="w-full truncate text-[10px] text-(--muted)">{member?.displayName}</span></> : <><Plus className="text-(--muted)" size={22} /><span className="text-xs text-(--muted)">{editing ? 'Slot properties' : 'Park here'}</span></>}
+              {vehicle ? <><CarFront className="shrink-0 text-(--forest-2)" size={Math.max(22, 34 * zoom)} /><strong className="w-full truncate text-xs">{vehicle.label}</strong><span className="w-full truncate text-[.625rem] text-(--muted)">{member?.displayName}</span></> : <><Plus className="text-(--muted)" size={22} /><span className="text-xs text-(--muted)">{editing ? 'Slot properties' : 'Park here'}</span></>}
             </button>
             {editing && (['left', 'right', 'top', 'bottom'] as const).map(edge => <button type="button" key={edge}
               aria-label={`Resize slot ${index + 1} ${edge}`}

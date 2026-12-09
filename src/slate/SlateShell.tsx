@@ -78,7 +78,7 @@ function NewMenu({ adds, placement, className }: { adds: QuickAdd[]; placement: 
     <Popover
       placement={placement}
       anchorClassName={className}
-      className={dock ? undefined : 'w-[340px]'}
+      className={dock ? undefined : 'w-[21.25rem]'}
       trigger={({ open, toggle }) => (
         <button
           type="button"
@@ -285,7 +285,7 @@ export function SlateShell() {
           ) : (
             <Popover
               anchorClassName="max-sm:static"
-              className="w-[min(400px,calc(100vw-24px))] p-0 max-sm:right-3 max-sm:left-3 max-sm:w-auto"
+              className="w-[min(25rem,calc(100vw-1.5rem))] p-0 max-sm:right-3 max-sm:left-3 max-sm:w-auto"
               trigger={({ open, toggle }) => (
                 <button
                   type="button"
@@ -306,7 +306,7 @@ export function SlateShell() {
                     <strong className="sl-panel-title">Needs you</strong>
                     {actionCount > 0 && <span className="sl-chip sl-tone-ember">{actionCount} to do</span>}
                   </div>
-                  <div className="sl-rows max-h-[min(60dvh,440px)] overflow-y-auto pb-1">
+                  <div className="sl-rows max-h-[min(60dvh,27.5rem)] overflow-y-auto pb-1">
                     <AttentionList items={attention} onNavigate={close} />
                     {!attention.length && (
                       <Empty icon={<Check size={20} strokeWidth={1.75} />} tone="moss" title="You’re all clear">

@@ -73,7 +73,7 @@ export function FeatureChecklist({
           <label
             key={feature.id}
             className={cn(
-              'feature-option grid min-h-16.5 cursor-pointer grid-cols-[28px_minmax(0,1fr)_20px] items-center gap-3 border-0 border-b border-b-(--line) bg-transparent p-[11px_2px]',
+              'feature-option grid min-h-16.5 cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)_1.25rem] items-center gap-3 border-0 border-b border-b-(--line) bg-transparent p-[.6875rem_2px]',
               disabled && 'is-disabled cursor-default opacity-[.64]',
             )}
           >
@@ -90,7 +90,7 @@ export function FeatureChecklist({
               onChange={() => onToggle(feature.id)}
             />
             <span className={cn(
-              "feature-checkbox w-4.75 h-4.75 grid place-items-center border border-[#9aa8a1] rounded-[5px] text-transparent transition-[background_.15s_ease,border-color_.15s_ease,color_.15s_ease] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[rgba(43,75,31,.2)]",
+              "feature-checkbox w-4.75 h-4.75 grid place-items-center border border-[#9aa8a1] rounded-[.3125rem] text-transparent transition-[background_.15s_ease,border-color_.15s_ease,color_.15s_ease] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[rgba(43,75,31,.2)]",
               checked && 'text-white!',
               checked ? 'border-(--forest)! bg-(--forest)!' : 'border-[#9aa8a1] bg-transparent'
             )} aria-hidden="true">

@@ -186,7 +186,7 @@ export function SharePeek({
   return (
     <div
       className={cn(
-        'border border-(--line) bg-(--surface-strong) w-72 rounded-2xl p-3.5 shadow-[0_28px_60px_-18px_rgba(0,0,0,.85)]',
+        'border border-(--line) bg-(--surface-strong) w-72 rounded-2xl p-3.5 shadow-[0_1.75rem_3.75rem_-1.125rem_rgba(0,0,0,.85)]',
         className,
       )}
       role="tooltip"

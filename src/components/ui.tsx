@@ -12,15 +12,15 @@ import * as React from "react";
 const cardClasses = 'card bg-transparent border-0 rounded-none shadow-none'
 const buttonClasses = 'border-0 inline-flex items-center justify-center gap-2 font-[750] transition-[.18s_ease] disabled:cursor-wait disabled:opacity-56 rounded-lg shadow-none'
 const buttonVariants = {
-  primary: 'text-white bg-(--forest) shadow-[0_8px_18px_rgba(43,75,31,.18)] hover:bg-(--forest-2) hover:transform-none',
+  primary: 'text-white bg-(--forest) shadow-[0_.5rem_1.125rem_rgba(43,75,31,.18)] hover:bg-(--forest-2) hover:transform-none',
   secondary: 'text-(--forest) border border-[#d4dfd6] bg-transparent border-(--line-strong) hover:bg-[#edf1ed] dark:bg-(--sage-2)',
   ghost: 'text-(--muted) bg-transparent',
   danger: 'text-[#9a3c2b] dark:text-(--coral) bg-(--coral-soft) border border-[#edc7bd]',
 } as const
 const buttonSizes = {
-  sm: 'p-[0_12px] min-h-9.5 px-3.5 text-[.78rem] max-[640px]:min-h-9.5 max-[640px]:text-[.76rem]',
-  md: 'p-[0_17px] min-h-11.5 px-4.75 text-[.86rem] max-[640px]:min-h-11 max-[640px]:text-[.82rem]',
-  lg: 'p-[0_21px] min-h-13 px-5.75 text-[.92rem]',
+  sm: 'p-[0_.75rem] min-h-9.5 px-3.5 text-[.78rem] max-[640px]:min-h-9.5 max-[640px]:text-[.76rem]',
+  md: 'p-[0_1.0625rem] min-h-11.5 px-4.75 text-[.86rem] max-[640px]:min-h-11 max-[640px]:text-[.82rem]',
+  lg: 'p-[0_1.3125rem] min-h-13 px-5.75 text-[.92rem]',
 } as const
 
 export function Card({
@@ -63,7 +63,7 @@ export function Badge({
 }>) {
   return <span className={cn(
     'ui-badge', `ui-badge-${tone}`,
-    'w-fit inline-flex items-center gap-1 p-[5px_8px] rounded-full text-[#5c6661] bg-[#eeeee8] dark:bg-(--sage-2) font-extrabold uppercase text-[.75rem] tracking-[.035em]',
+    'w-fit inline-flex items-center gap-1 p-[.3125rem_.5rem] rounded-full text-[#5c6661] bg-[#eeeee8] dark:bg-(--sage-2) font-extrabold uppercase text-[.75rem] tracking-[.035em]',
     tone === 'green' && 'bg-(--green-soft)! text-[#28644f] dark:text-(--green)',
     tone === 'amber' && 'bg-(--gold-soft)! text-[#8b6522] dark:text-(--gold)',
     tone === 'red' && 'bg-(--coral-soft)! text-[#99402f] dark:text-(--coral)',
@@ -137,7 +137,7 @@ export function SectionHeader({
   action?: ReactNode
 }) {
   return (
-    <div className={"section-header flex items-end justify-between gap-6 m-0 p-[0_0_12px] border-b border-b-(--line) min-h-16 mb-4.5 max-[640px]:min-h-14.5"}>
+    <div className={"section-header flex items-end justify-between gap-6 m-0 p-[0_0_.75rem] border-b border-b-(--line) min-h-16 mb-4.5 max-[640px]:min-h-14.5"}>
       <div className="grid gap-1.75">
         {eyebrow && <p className={"eyebrow text-(--gold) font-sans text-[.75rem] font-extrabold leading-[1.3] tracking-[.11em] max-[640px]:text-[.75rem]"}>{eyebrow}</p>}
         <h2 className="text-[clamp(1.65rem,2vw,1.95rem)] max-[640px]:text-[1.55rem]">{title}</h2>
@@ -168,10 +168,10 @@ export function Modal({
 }>) {
   if (!open) return null
   return (
-    <div className={"modal-backdrop fixed inset-0 z-[60] grid place-items-center p-5 bg-[rgba(18,32,28,.58)] backdrop-blur-[5px]"} role="presentation" onMouseDown={onClose}>
+    <div className={"modal-backdrop fixed inset-0 z-[60] grid place-items-center p-5 bg-[rgba(18,32,28,.58)] backdrop-blur-[.3125rem]"} role="presentation" onMouseDown={onClose}>
       <section
         className={cn(
-          'modal w-[min(620px,100%)] max-h-[min(850px,92vh)] overflow-auto p-6.25 shadow-[0_30px_100px_rgba(0,0,0,.22)] border border-(--line) rounded-xl bg-(--surface-strong)',
+          'modal w-[min(38.75rem,100%)] max-h-[min(53.125rem,92vh)] overflow-auto p-6.25 shadow-[0_1.875rem_6.25rem_rgba(0,0,0,.22)] border border-(--line) rounded-xl bg-(--surface-strong)',
           className,
         )}
         role="dialog"

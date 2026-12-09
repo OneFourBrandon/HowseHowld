@@ -87,8 +87,8 @@ export function ProfileGate({ children }: PropsWithChildren) {
   }
 
   return (
-    <main className="gate-page profile-gate min-h-screen grid grid-cols-[minmax(320px,.8fr)_minmax(520px,1.2fr)] bg-(--paper) max-[900px]:grid-cols-1">
-      <section className="profile-hero flex flex-col justify-between gap-12 p-[clamp(32px,6vw,88px)] bg-(--forest) text-white max-[900px]:hidden">
+    <main className="gate-page profile-gate min-h-screen grid grid-cols-[minmax(20rem,.8fr)_minmax(32.5rem,1.2fr)] bg-(--paper) max-[900px]:grid-cols-1">
+      <section className="profile-hero flex flex-col justify-between gap-12 p-[clamp(2rem,6vw,5.5rem)] bg-(--forest) text-white max-[900px]:hidden">
         <div className="flex items-center gap-3 font-display text-[1.18rem] font-bold">
           <span className="size-9.5 grid place-items-center rounded-xl bg-[#f1d799] text-(--forest) text-[1.3rem]">H</span>
           HowseHowld
@@ -104,8 +104,8 @@ export function ProfileGate({ children }: PropsWithChildren) {
         <p className="flex items-center gap-2 text-[#cadac4] text-[.8rem]"><UserRound size={18} /> You can edit this later in Settings</p>
       </section>
 
-      <section className="grid content-center p-[clamp(28px,8vw,96px)]">
-        <form className="w-[min(620px,100%)] mx-auto" onSubmit={submit}>
+      <section className="grid content-center p-[clamp(1.75rem,8vw,6rem)]">
+        <form className="w-[min(38.75rem,100%)] mx-auto" onSubmit={submit}>
           <p className="text-(--gold) text-[.75rem] font-extrabold tracking-[.11em]">YOUR PROFILE</p>
           <h2 className="mt-3 text-[clamp(2.5rem,5vw,4.4rem)] leading-[.98]">Choose how housemates see you.</h2>
           <p className="max-w-135 mt-4 text-(--muted) leading-[1.6]">

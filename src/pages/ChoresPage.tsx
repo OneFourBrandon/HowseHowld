@@ -259,14 +259,14 @@ export function ChoresPage() {
           </p>
         ) : (
           <label>Every
-            <div className="input-with-suffix grid grid-cols-[minmax(70px,1fr)_auto] items-center gap-2.5">
+            <div className="input-with-suffix grid grid-cols-[minmax(4.375rem,1fr)_auto] items-center gap-2.5">
               <input type="number" min="1" max="30" {...register('interval', { valueAsNumber: true })} />
               <span>{frequency === 'daily' ? 'days' : frequency === 'weekly' ? 'weeks' : frequency === 'monthly' ? 'months' : 'time'}</span>
             </div>
           </label>
         )}
         {frequency === 'weekly' && (
-          <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[8px_14px] border-0 border-b border-b-(--line)"}>
+          <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[.5rem_.875rem] border-0 border-b border-b-(--line)"}>
             <legend>Weekdays</legend>
             <div className="weekday-picker grid grid-cols-7 gap-2 max-[560px]:gap-1">
               {[
@@ -285,7 +285,7 @@ export function ChoresPage() {
                     aria-pressed={weekdays.includes(day)}
                     className={cn(
                       'min-h-10 rounded-full border border-(--line) bg-transparent font-[inherit] font-bold text-(--muted) transition-[background-color,color,border-color,box-shadow] duration-150 hover:border-(--forest-2) hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--forest)',
-                      weekdays.includes(day) && 'is-selected border-(--forest)! bg-(--forest)! text-white! shadow-[0_5px_14px_rgba(43,75,31,.18)] hover:border-(--forest)! hover:bg-(--forest-2)!',
+                      weekdays.includes(day) && 'is-selected border-(--forest)! bg-(--forest)! text-white! shadow-[0_.3125rem_.875rem_rgba(43,75,31,.18)] hover:border-(--forest)! hover:bg-(--forest-2)!',
                     )}
                     onClick={() => setWeekdays((current) =>
                       current.includes(day)
@@ -317,11 +317,11 @@ export function ChoresPage() {
           </label>
         )}
         {assignmentMode === 'rotation' && (
-          <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[8px_14px] border-0 border-b border-b-(--line)"}>
+          <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[.5rem_.875rem] border-0 border-b border-b-(--line)"}>
             <legend>Rotation order and eligibility</legend>
             <div className={"member-check-grid grid grid-cols-2 gap-2 max-[640px]:grid-cols-1"}>
               {data.members.filter((member) => member.active).map((member) => (
-                <label className="member-check flex items-center gap-1.75 rounded-[10px] border border-(--line) bg-(--surface-strong) p-2.25" key={member.id}>
+                <label className="member-check flex items-center gap-1.75 rounded-[.625rem] border border-(--line) bg-(--surface-strong) p-2.25" key={member.id}>
                   <input
                     type="checkbox"
                     checked={rotationIds.includes(member.id)}
@@ -339,7 +339,7 @@ export function ChoresPage() {
             {errors.assignmentMode && <span className="form-error mt-1.25 text-[.75rem] text-(--coral)">{errors.assignmentMode.message}</span>}
           </fieldset>
         )}
-        <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[8px_14px] border-0 border-b border-b-(--line)"}>
+        <fieldset className={"field-span-2 col-span-full max-[640px]:col-[1] compact-options py-[.5rem_.875rem] border-0 border-b border-b-(--line)"}>
           <legend>Task reminders</legend>
           <div className={"member-check-grid grid grid-cols-2 gap-2 max-[640px]:grid-cols-1"}>
             {[
@@ -348,7 +348,7 @@ export function ChoresPage() {
               ['22:00', '10:00 PM'],
               ['23:30', '11:30 PM'],
             ].map(([time, label]) => (
-              <label className="member-check flex items-center gap-1.75 rounded-[10px] border border-(--line) bg-(--surface-strong) p-2.25" key={time}>
+              <label className="member-check flex items-center gap-1.75 rounded-[.625rem] border border-(--line) bg-(--surface-strong) p-2.25" key={time}>
                 <input
                   type="checkbox"
                   checked={reminderTimes.includes(time)}
@@ -469,15 +469,15 @@ export function ChoresPage() {
 
       <div className="stats-row grid grid-cols-3 gap-3 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[640px]:gap-2 max-[640px]:p-2 [&_.stat-card]:rounded-xl! [&_.stat-card]:border-0! [&_.stat-card]:bg-(--surface)!">
         <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <CheckCircle2 className="h-10 w-10 shrink-0 rounded-[7px] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
+          <CheckCircle2 className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
           <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{completedThisMonth}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Completed this month</span></div>
         </Card>
         <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <RotateCw className="h-10 w-10 shrink-0 rounded-[7px] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
+          <RotateCw className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
           <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{data.tasks.filter((task) => task.active).length}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Active rotations</span></div>
         </Card>
         <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <AlertTriangle className="h-10 w-10 shrink-0 rounded-[7px] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
+          <AlertTriangle className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
           <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{data.infractions.filter((item) => isInfractionReviewOpen(item, reviewNow, claimForInfraction(data.choreClaims, item.id))).length}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Open infractions</span></div>
         </Card>
       </div>
@@ -597,14 +597,14 @@ export function ChoresPage() {
 
       <UpForGrabs now={reviewNow} />
 
-      <div className={"content-grid-two grid grid-cols-[minmax(0,1.12fr)_minmax(300px,.88fr)] gap-6.25 items-start max-[980px]:grid-cols-1 max-[980px]:gap-12.5"}>
+      <div className={"content-grid-two grid grid-cols-[minmax(0,1.12fr)_minmax(18.75rem,.88fr)] gap-6.25 items-start max-[980px]:grid-cols-1 max-[980px]:gap-12.5"}>
         <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 max-[640px]:p-3 [&_.section-header]:mb-3 [&_.section-header]:min-h-0 [&_.section-header]:border-0">
           <SectionHeader eyebrow="ROTATIONS" title="House routines" />
           <Card className="routine-list grid gap-3 p-0">
             {data.tasks.map((task) => {
               const next = data.members.find((member) => member.id === task.nextMemberId)
               return (
-                <div className="routine-row grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 rounded-xl bg-(--surface) px-3 py-2.5 max-[640px]:grid-cols-[48px_minmax(0,1fr)]" key={task.id}>
+                <div className="routine-row grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-(--surface) px-3 py-2.5 max-[640px]:grid-cols-[3rem_minmax(0,1fr)]" key={task.id}>
                   <div className="routine-frequency flex flex-col items-center justify-center gap-2 text-(--forest-2)">
                     <span className="grid h-9 w-9 place-items-center rounded-lg border border-(--line) bg-(--sage-2)" aria-hidden="true"><RotateCw size={18} /></span>
                     <span className="text-[.62rem] font-extrabold uppercase tracking-[.08em]">{routineFrequencyLabel(task.recurrence.frequency)}</span>
