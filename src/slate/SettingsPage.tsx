@@ -358,7 +358,7 @@ export function SettingsPage() {
               const manageable = isOwner && member.role !== 'owner'
               return (
                 <div key={member.id} className="px-(--sl-pad) py-3">
-                  <div className="flex min-h-10 items-center gap-3">
+                  <div className="sl-member flex min-h-10 items-center gap-3">
                     <Face member={member} size={36} />
                     <div className="min-w-0 flex-1">
                       <span className="sl-cell-main">{member.displayName}{member.id === me.id && <span className="font-[450] text-(--sl-muted)"> (you)</span>}</span>
@@ -527,7 +527,10 @@ function useCurrentSection() {
   const [current, setCurrent] = useState<string>(sections[0].id)
   useEffect(() => {
     const update = () => {
-      const line = window.innerHeight / 3
+      // No lower than a 1920 × 1080 window's third (22.5rem), or on a tall portrait
+      // screen the next section's heading counts as read while it is still far down.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const line = Math.min(window.innerHeight / 3, 22.5 * rem)
       let found: string = sections[0].id
       for (const section of sections) {
         const heading = document.getElementById(section.id)

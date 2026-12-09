@@ -79,7 +79,7 @@ export function ChoresView({
   const visible = showAll ? rows : rows.slice(0, PAGE_SIZE)
 
   const week = weekRange(today)
-  // The on-time figure covers the days the grid shows: this week on a phone, two weeks on a desktop.
+  // The on-time figure covers the days the grid shows: this week on a phone, two weeks on anything wider.
   const whose = scope === 'mine' ? me.id : undefined
   const weekRate = onTimeRate(choreCounts(data, week.start, week.end, now, whose))
   const fortnightRate = onTimeRate(choreCounts(data, addDateKeyDays(week.start, -7), week.end, now, whose))
@@ -275,11 +275,11 @@ export function ChoresView({
         <Panel
           style={area('history', 4)}
           title="Who did what"
-          note={<><span className="lg:hidden">This week, day by day</span><span className="max-lg:hidden">The last two weeks, day by day</span></>}
+          note={<><span className="min-[600px]:hidden">This week, day by day</span><span className="max-[600px]:hidden">The last two weeks, day by day</span></>}
           tools={(
             <>
-              {weekRate !== null && <span className="sl-meta lg:hidden">{Math.round(weekRate * 100)}% on time</span>}
-              {fortnightRate !== null && <span className="sl-meta max-lg:hidden">{Math.round(fortnightRate * 100)}% on time</span>}
+              {weekRate !== null && <span className="sl-meta min-[600px]:hidden">{Math.round(weekRate * 100)}% on time</span>}
+              {fortnightRate !== null && <span className="sl-meta max-[600px]:hidden">{Math.round(fortnightRate * 100)}% on time</span>}
             </>
           )}
         >

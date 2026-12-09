@@ -121,7 +121,7 @@ export function CalendarView({ onAddEvent, onImport }: { onAddEvent: () => void;
         />
       )}
 
-      <div className="sl-grid sl-areas sl-enter" style={layout}>
+      <div className="sl-grid sl-areas sl-cal sl-enter" style={layout}>
         <Panel
           style={area('month')}
           flush

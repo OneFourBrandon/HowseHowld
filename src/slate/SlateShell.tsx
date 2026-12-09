@@ -306,7 +306,8 @@ export function SlateShell() {
                     <strong className="sl-panel-title">Needs you</strong>
                     {actionCount > 0 && <span className="sl-chip sl-tone-ember">{actionCount} to do</span>}
                   </div>
-                  <div className="sl-rows max-h-[min(60dvh,27.5rem)] overflow-y-auto pb-1">
+                  {/* With the dock showing, the list also stops short of the dock, which a phone on its side would otherwise reach. */}
+                  <div className="sl-rows max-h-[min(60dvh,27.5rem)] overflow-y-auto pb-1 max-lg:max-h-[min(60dvh,27.5rem,calc(100dvh-var(--sl-topbar-h)-var(--sl-dock-h)-5rem-env(safe-area-inset-bottom,0px)))]">
                     <AttentionList items={attention} onNavigate={close} />
                     {!attention.length && (
                       <Empty icon={<Check size={20} strokeWidth={1.75} />} tone="moss" title="You’re all clear">

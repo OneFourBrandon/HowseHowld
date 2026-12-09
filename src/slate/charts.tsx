@@ -179,6 +179,9 @@ export function WeekGrid({
   nameOf?: (member: Member) => string
 }) {
   const [peek, setPeek] = useState<{ key: string; cell: GridCell; who: string; anchor: DOMRect } | null>(null)
+  // Whether the card was already open when the press began. A tap focuses the day, which
+  // opens the card, before the click arrives, so the click cannot tell from `peek` alone.
+  const openAtPress = useRef(false)
   const cellFor = (row: { cells: GridCell[] }, dateKey: string): GridCell =>
     row.cells.find(cell => cell.dateKey === dateKey) ?? { dateKey, done: 0, missed: 0, open: 0, chores: [] }
   const earlier = (index: number) => weeks.length > 1 && index < weeks.length - 1
@@ -243,8 +246,9 @@ export function WeekGrid({
                     onPointerLeave={peekable ? event => { if (event.pointerType === 'mouse') hide() } : undefined}
                     onFocus={peekable ? event => show(event.currentTarget) : undefined}
                     onBlur={peekable ? hide : undefined}
+                    onPointerDown={peekable ? () => { openAtPress.current = peek?.key === key } : undefined}
                     onClick={peekable ? event => {
-                      if (peek?.key === key) setPeek(null)
+                      if (openAtPress.current) setPeek(null)
                       else show(event.currentTarget)
                     } : undefined}
                   >
@@ -271,8 +275,10 @@ function CellPeek({ cell, who, anchor }: { cell: GridCell; who: string; anchor: 
   useLayoutEffect(() => {
     const card = ref.current
     if (!card) return
-    const gap = 8
-    const margin = 12
+    // .5rem and .75rem, so the card keeps its distance when the page scales up on a large screen.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    const gap = rem / 2
+    const margin = rem * .75
     const { width, height } = card.getBoundingClientRect()
     const centre = anchor.left + anchor.width / 2
     const left = Math.min(Math.max(centre - width / 2, margin), window.innerWidth - width - margin)

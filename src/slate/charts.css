@@ -74,6 +74,10 @@
     justify-items: center;
     align-content: center;
     gap: .25rem;
+    /* On a full-width tablet card the days spread out, but each stays a day-sized pill. */
+    justify-self: center;
+    width: 100%;
+    max-width: 4rem;
     min-width: 0;
     min-height: 4.5rem;
     padding: .5rem 0 .5625rem;
@@ -344,8 +348,15 @@
 
   @media (max-width: 1023px) {
     .sl-wgrid-row {
-      grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 5.75rem) repeat(var(--weeks, 1), minmax(0, 1fr));
       gap: .625rem;
+    }
+  }
+
+  /* A phone has room for one week; from a tablet up, both fit as tiles rather than long bars. */
+  @media (max-width: 599px) {
+    .sl-wgrid-row {
+      grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr);
     }
 
     .sl-wgrid-week[data-earlier] {
@@ -409,23 +420,24 @@
     stroke: var(--tone);
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 2.5;
+    /* In rem, so the line keeps its weight beside the type on a scaled-up screen. */
+    stroke-width: .15625rem;
     vector-effect: non-scaling-stroke;
   }
 
   /* Scheduled but not happened yet: a dashed line, no fill. */
   .sl-chart-line-ahead {
-    stroke-dasharray: 5 5;
+    stroke-dasharray: .3125rem .3125rem;
     stroke-linecap: butt;
-    stroke-width: 2;
+    stroke-width: .125rem;
   }
 
   .sl-chart-compare {
     fill: none;
     stroke: var(--sl-faint);
-    stroke-dasharray: 1 4;
+    stroke-dasharray: .0625rem .25rem;
     stroke-linecap: round;
-    stroke-width: 1.5;
+    stroke-width: .09375rem;
     vector-effect: non-scaling-stroke;
   }
 

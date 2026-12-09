@@ -356,9 +356,12 @@ export function Popover({
     const box = popover.current?.getBoundingClientRect()
     const from = anchor.current?.getBoundingClientRect()
     if (!box || !from || placement !== 'bottom') return
+    // Margins in rem, so they keep pace with the interface on a large screen.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const dock = document.querySelector<HTMLElement>('.sl-dock')
-    const floor = dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().top - 8 : window.innerHeight - 8
-    if (box.bottom > floor && from.top - box.height - 10 > 0) setFlipped(true)
+    const floor = (dock && getComputedStyle(dock).display !== 'none' ? dock.getBoundingClientRect().top : window.innerHeight) - rem / 2
+    // Opened upward it sits .625rem above the button (see the classes below).
+    if (box.bottom > floor && from.top - box.height - rem * .625 > 0) setFlipped(true)
   }, [open, placement])
   const dismiss = useCallback((reason: 'escape' | 'outside' | 'chosen') => {
     setOpen(false)

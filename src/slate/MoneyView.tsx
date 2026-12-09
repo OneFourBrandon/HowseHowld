@@ -302,6 +302,7 @@ export function MoneyView({
           title="Balances"
           note="Tap a roommate to see how it adds up"
         >
+          <div className="sl-balances">
           <table className="sl-table mb-1.5">
             <thead className="max-sm:sr-only">
               <tr>
@@ -358,6 +359,7 @@ export function MoneyView({
               })}
             </tbody>
           </table>
+          </div>
         </Panel>
 
         </div>
