@@ -14,6 +14,7 @@ server-authoritative deadlines.
 - Household calendar, `.ics` file/URL import, full roommate course visibility, and recurring schedule preservation
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings
 - Installable offline app shell, Web Push subscriptions, test delivery, dead-subscription cleanup, notification outbox, Cron processing, audit history, and demo mode
+- A thermostat tab for the house's temperature, mode, fan, rooms, schedule and away setting, running on a simulated backend until the house is wired up
 
 ## Two designs
 
@@ -32,6 +33,24 @@ Classic design, and switched off in the same place.
   `src/slate/slate.css`, so Classic is unaffected by them. (The service
   worker still precaches Slate's files along with the rest of the build.)
 - Slate keeps its own theme, dark by default, separate from the Classic theme.
+
+## Thermostat
+
+The Thermostat tab opens full screen, outside both designs, as a scroll through
+a camp of snow houses drawn with three.js: one dome per room, a glass
+instrument for the temperature, and a chapter for each thing a thermostat does.
+
+- Everything lives in `src/thermo`. `scene/` is the picture, `chapters.tsx` and
+  `controls.tsx` are the words and controls over it, and `story.ts` holds the
+  chapters and where the camera stands for each.
+- Nothing talks to a furnace yet. `src/thermo/api.ts` keeps the settings in
+  `localStorage` per household and runs a small model of the house so that it
+  warms, cools and follows its schedule. `fetchThermostat` and
+  `updateThermostat` are the two functions a real backend replaces.
+- The sky follows the clock. `/thermostat?hour=21.5` pins it to one time of day.
+- The picture is drawn at one of three levels of detail, chosen from the device.
+  A device with no WebGL 2 gets the same controls as a plain page, and reduced
+  motion stops the camera drifting and the weather moving.
 
 ## Local development
 

@@ -26,6 +26,9 @@ const CalendarPage = lazy(() =>
 const DrivewayPage = lazy(() =>
   import('./pages/DrivewayPage').then((module) => ({ default: module.DrivewayPage })),
 )
+const ThermostatPage = lazy(() =>
+  import('./thermo/ThermostatPage').then((module) => ({ default: module.ThermostatPage })),
+)
 function FeatureRoute({
   feature,
   children,
@@ -49,6 +52,8 @@ export default function App() {
           <HouseholdGate>
           <Suspense fallback={<div className={"route-loading min-h-dvh grid place-items-center text-(--muted)"}>Opening your house…</div>}>
             <Routes>
+              {/* The thermostat is its own full-screen world, outside either design's frame. */}
+              <Route path="thermostat" element={<ThermostatPage />} />
               <Route element={slate ? <SlateShell /> : <AppShell />}>
                 <Route index element={slate ? <SlateOverviewPage /> : <TodayPage />} />
                 <Route path="chores" element={<FeatureRoute feature="chores"><ChoresPage /></FeatureRoute>} />

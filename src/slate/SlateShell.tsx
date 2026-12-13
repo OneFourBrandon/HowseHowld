@@ -13,6 +13,7 @@ import {
   Settings,
   ShoppingCart,
   Sun,
+  Thermometer,
   WalletMinimal,
   WifiOff,
   X,
@@ -46,6 +47,8 @@ const destinations: Destination[] = [
   { to: '/money', label: 'Money', title: 'Money', icon: WalletMinimal, feature: 'money', section: 'money' },
   { to: '/calendar', label: 'Calendar', title: 'Calendar', icon: CalendarDays, feature: ['calendar', 'courses'] },
   { to: '/driveway', label: 'Driveway', title: 'Driveway', icon: CarFront, feature: 'driveway', section: 'driveway' },
+  // Opens full screen, outside this frame, and brings its own way back.
+  { to: '/thermostat', label: 'Thermostat', title: 'Thermostat', icon: Thermometer },
 ]
 
 interface QuickAdd {
