@@ -452,8 +452,9 @@ export class World {
     // The first frames compile every shader, and say nothing about the ones after them.
     if (this.drawn <= 3) return
     this.samples.push(elapsed)
-    // Two frames this long are answer enough; no need to sit through three more.
-    const hopeless = this.samples.filter(ms => ms > 700).length >= 2
+    // Three frames this long are answer enough (the middle one will be slow whatever follows); no need
+    // to sit through the rest.
+    const hopeless = this.samples.filter(ms => ms > 700).length >= 3
     if (this.samples.length < 5 && !hopeless) return
     // The middle one, so a single hitch does not condemn a device that is otherwise fine.
     const sorted = [...this.samples].sort((a, b) => a - b)
