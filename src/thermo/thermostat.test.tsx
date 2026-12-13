@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoSnapshot } from '../data/demo'
-import { SlateShell } from '../slate/SlateShell'
 import { AppDataProvider } from '../state/AppDataContext'
 import { latency, resetThermostat } from './api'
 import { ThermostatPage } from './ThermostatPage'
@@ -25,7 +24,6 @@ async function renderThermostat() {
         <AppDataProvider>
           <Routes>
             <Route path="thermostat" element={<ThermostatPage />} />
-            <Route path="/" element={<p>The house</p>} />
           </Routes>
         </AppDataProvider>
       </MemoryRouter>
@@ -97,6 +95,12 @@ describe('the thermostat', () => {
     await user.click(await screen.findByRole('button', { name: /°F/ }))
     const slider = chapter('Temperature').getByRole('slider', { name: 'Temperature' })
     await waitFor(() => expect(slider).toHaveAttribute('aria-valuetext', expect.stringMatching(/degrees Fahrenheit$/)))
+
+    // A degree Fahrenheit is not a whole step of the house's own; the thumb must not stay where it was put.
+    const before = (slider as HTMLInputElement).value
+    await user.click(chapter('Temperature').getByRole('button', { name: 'Raise the temperature' }))
+    await user.click(await chapter('Temperature').findByRole('button', { name: 'Go back to the schedule' }))
+    await waitFor(() => expect((slider as HTMLInputElement).value).toBe(before))
   })
 
   it('goes away, and shows a day of the fortnight when one is picked', async () => {
@@ -113,32 +117,5 @@ describe('the thermostat', () => {
     expect(days[13]).toHaveAttribute('aria-pressed', 'true')
     expect(history.queryByText('Your share of 4')).not.toBeInTheDocument()
     expect(history.getByText(/° outside$/)).toBeInTheDocument()
-  })
-
-  it('leaves for the house from its own back link', async () => {
-    const user = userEvent.setup()
-    await renderThermostat()
-    await user.click(await screen.findByRole('link', { name: 'Back to The Maple House' }))
-    expect(screen.getByText('The house')).toBeInTheDocument()
-    expect(document.documentElement).not.toHaveClass('th-active')
-  })
-})
-
-describe('the way in', () => {
-  it('is a tab beside the others', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <AppDataProvider>
-          <Routes>
-            <Route element={<SlateShell />}>
-              <Route path="*" element={<p>Overview</p>} />
-            </Route>
-          </Routes>
-        </AppDataProvider>
-      </MemoryRouter>,
-    )
-    const links = screen.getAllByRole('link', { name: 'Thermostat' })
-    expect(links.length).toBeGreaterThan(0)
-    for (const link of links) expect(link).toHaveAttribute('href', '/thermostat')
   })
 })

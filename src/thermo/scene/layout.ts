@@ -49,7 +49,7 @@ const ENTRANCE_LENGTH = 1.55
 export const WIND = { x: 0.82, z: 0.57 }
 
 export function layoutCamp(roomIds: string[]): CampLayout {
-  const ids = roomIds.slice(0, MAX_DOMES - 1)
+  const ids = roomIds.slice(0, MAX_DOMES)
   const main: DomeSpec = {
     id: ids[0] ?? 'main',
     x: 0,
@@ -73,7 +73,8 @@ export function layoutCamp(roomIds: string[]): CampLayout {
     const angle = (degrees * Math.PI) / 180
     // The first of them (the kitchen) is a little larger than a bedroom.
     const radius = index === 0 ? 1.95 : 1.62 + ((index * 7) % 3) * 0.09
-    const distance = MAIN_RADIUS + radius + 1.25 + (index % 2) * 0.35
+    // A full camp of seven stands a little further out, or neighbours would run into each other.
+    const distance = MAIN_RADIUS + radius + 1.25 + (index % 2) * 0.35 + (others.length > 6 ? 1.1 : 0)
     const x = Math.sin(angle) * distance
     const z = Math.cos(angle) * distance
     domes.push({

@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../lib/utils'
 import {
+  clamp,
   type Fan,
   historyTotals,
   type Mode,
@@ -11,6 +12,7 @@ import {
   STEP,
   type Thermostat,
   type ThermostatPatch,
+  toStep,
 } from './api'
 import { Choice, Digits, type Option, Stepper, Switch } from './controls'
 import { clock, degrees, spoken, statusLine } from './format'
@@ -65,7 +67,10 @@ function Target({ t, set, go, onDraft, nowMinutes }: ChapterProps) {
   const value = draft ?? t.target
 
   // Dragging sends a change at most a few times a second; the picture follows the thumb the whole time.
-  const commit = (celsius: number, now = false) => {
+  const commit = (asked: number, now = false) => {
+    // Kept to the half degrees the house works in, as the save will be. A degree Fahrenheit lands
+    // between them, and a thumb left there would never be caught up with.
+    const celsius = clamp(toStep(asked), t.limits.min, t.limits.max)
     setDraft(celsius)
     onDraft(celsius)
     pending.current = celsius
@@ -89,6 +94,8 @@ function Target({ t, set, go, onDraft, nowMinutes }: ChapterProps) {
 
   const next = periodAfter(t.schedule.periods, nowMinutes)
   const gap = value - t.indoor
+  // The distance to go, in the unit on show: a difference, so scaled and not shifted by 32.
+  const apart = t.unit === 'f' ? (Math.abs(gap) * 1.8).toFixed(0) : Math.abs(gap).toFixed(1).replace(/\.0$/, '')
   return (
     <>
       <h2 className="th-title">Set the temperature</h2>
@@ -116,7 +123,7 @@ function Target({ t, set, go, onDraft, nowMinutes }: ChapterProps) {
           ? `It is ${degrees(t.indoor, t.unit)}° indoors. Nothing will run until the mode is changed.`
           : Math.abs(gap) < 0.3
             ? `It is ${degrees(t.indoor, t.unit)}° indoors, right where you asked.`
-            : `It is ${degrees(t.indoor, t.unit)}° indoors, ${degrees(Math.abs(gap), 'c').replace(/\.0$/, '')} ${Math.abs(gap) === 1 ? 'degree' : 'degrees'} ${gap > 0 ? 'under' : 'over'}.`}
+            : `It is ${degrees(t.indoor, t.unit)}° indoors, ${apart} ${apart === '1' ? 'degree' : 'degrees'} ${gap > 0 ? 'under' : 'over'}.`}
       </p>
       {t.away.on ? (
         <p className="th-aside">

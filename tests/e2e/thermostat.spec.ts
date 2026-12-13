@@ -20,6 +20,8 @@ async function openChapter(page: Page, name: string) {
 }
 
 async function openThermostat(page: Page) {
+  // The clock stands still, so the schedule cannot move to its next period and drop a hold mid-test.
+  await page.clock.setFixedTime(new Date())
   await page.goto('/')
   // The phone dock and the desktop rail both carry the tab; one of them is showing.
   await page.getByRole('link', { name: 'Thermostat' }).filter({ visible: true }).first().click()

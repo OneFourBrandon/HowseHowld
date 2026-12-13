@@ -297,6 +297,7 @@ export class World {
   }
 
   resize(width: number, height: number) {
+    if (this.disposed) return
     this.width = Math.max(1, width)
     this.height = Math.max(1, height)
     this.applySize()
@@ -507,7 +508,9 @@ export class World {
   /** The place on screen of the top of a dome, for its label. */
   domeAt(index: number, out: { x: number; y: number; visible: boolean }) {
     const dome = this.layout.domes[index]
-    return dome ? this.toScreen(dome.x, dome.height + 0.55, dome.z, out) : out
+    if (dome) return this.toScreen(dome.x, dome.height + 0.55, dome.z, out)
+    out.visible = false
+    return out
   }
 
   /** The place on screen of one day's band in the ice core. */

@@ -204,6 +204,10 @@ export function ThermostatPage() {
     const visible = () => (document.hidden ? scene.stop() : scene.start())
     scene.onFrame = info => place(info.progress)
     scene.onContextLost = () => {
+      // The picture is gone for good (a phone often takes it back while the tab is in the background),
+      // so the world goes too. Left alive, it would start drawing again and hide the plain page's chapters.
+      world.current = null
+      scene.dispose()
       setFlat(true)
       setReady(true)
     }
