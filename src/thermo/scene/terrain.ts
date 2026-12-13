@@ -8,7 +8,7 @@ import {
   Vector4,
 } from 'three'
 import { noiseGlsl } from './glsl'
-import { type CampLayout, MAX_DOMES, toSegment, WIND } from './layout'
+import { type CampLayout, DOMES, toSegment, WIND } from './layout'
 import { clamp, fbm2, noise2, ridged2, smoothstep } from './util'
 
 export type Ground = (x: number, z: number) => number
@@ -133,9 +133,9 @@ varying vec3 vWNormal;
 
 const snowFragmentPars = /* glsl */ `
 uniform float uTime;
-uniform vec4 uDome[${MAX_DOMES}];
-uniform vec3 uDomeColor[${MAX_DOMES}];
-uniform vec4 uWindow[${MAX_DOMES}];
+uniform vec4 uDome[${DOMES}];
+uniform vec3 uDomeColor[${DOMES}];
+uniform vec4 uWindow[${DOMES}];
 uniform vec4 uDoor;
 uniform vec3 uInst;
 uniform vec3 uInstColor;
@@ -195,7 +195,7 @@ const snowLights = /* glsl */ `
 vec3 keyLit = reflectedLight.directDiffuse;
 vec3 pools = vec3(0.0);
 vec3 warmDir = vec3(0.0, 1.0, 0.0);
-for (int i = 0; i < ${MAX_DOMES}; i++) {
+for (int i = 0; i < ${DOMES}; i++) {
   vec4 dome = uDome[i];
   if (dome.w > 0.0) {
     vec2 away = vWPos.xz - dome.xy;
@@ -326,9 +326,9 @@ export function createTerrain(layout: CampLayout, ground: Ground, fineStep: numb
   const entrance = layout.passages[0]
   const uniforms: TerrainUniforms = {
     uTime: { value: 0 },
-    uDome: { value: Array.from({ length: MAX_DOMES }, () => new Vector4()) },
-    uDomeColor: { value: Array.from({ length: MAX_DOMES }, () => new Color()) },
-    uWindow: { value: Array.from({ length: MAX_DOMES }, () => new Vector4()) },
+    uDome: { value: Array.from({ length: DOMES }, () => new Vector4()) },
+    uDomeColor: { value: Array.from({ length: DOMES }, () => new Color()) },
+    uWindow: { value: Array.from({ length: DOMES }, () => new Vector4()) },
     uDoor: { value: new Vector4(entrance.bx, entrance.bz, 1.15, 0) },
     uInst: { value: new Vector3(layout.instrument.x, layout.instrument.z, 0) },
     uInstColor: { value: new Color() },

@@ -11,15 +11,6 @@ export type Fan = 'auto' | 'low' | 'high' | 'circulate'
 export type Running = 'heating' | 'cooling' | 'idle'
 export type Unit = 'c' | 'f'
 
-export interface Room {
-  id: string
-  name: string
-  /** The member whose room this is, or null for a shared room. */
-  memberId: string | null
-  temp: number
-  heated: boolean
-}
-
 export interface Period {
   id: 'wake' | 'day' | 'evening' | 'night'
   name: string
@@ -53,29 +44,26 @@ export interface Thermostat {
   away: { on: boolean; floor: number }
   limits: { min: number; max: number }
   unit: Unit
-  rooms: Room[]
   history: HistoryDay[]
   /** When the model of the house was last moved forward, in epoch milliseconds. */
   updatedAt: number
 }
 
-/** The parts of the house a thermostat is told about when it is first set up. */
+/** The house a thermostat belongs to. */
 export interface HouseSeed {
   householdId: string
-  members: Array<{ id: string; displayName: string }>
 }
 
 export type ThermostatPatch = Partial<Pick<Thermostat, 'target' | 'mode' | 'fan' | 'unit'>> & {
   schedule?: { enabled?: boolean; period?: Pick<Period, 'id'> & Partial<Pick<Period, 'start' | 'target'>> }
   away?: Partial<Thermostat['away']>
-  room?: { id: string; heated: boolean }
   /** Drop a hold and go back to what the schedule says. */
   resume?: true
 }
 
 export const STEP = 0.5
 export const HISTORY_DAYS = 14
-const VERSION = 1
+const VERSION = 2
 const KEY = 'howsehowld:thermostat'
 /** Where an unheated house settles, and the least the heating will ever allow. */
 const UNHEATED = 13.5
@@ -161,22 +149,9 @@ export function seedThermostat(seed: HouseSeed, now: number): Thermostat {
     { id: 'night', name: 'Night', start: 22 * 60 + 30, target: 18.5 },
   ]
   const target = periodAt(periods, minutesOf(now)).target
-  const random = seeded(`rooms-${seed.householdId}`)
-  const shared: Room[] = [
-    { id: 'living', name: 'Living room', memberId: null, temp: 0, heated: true },
-    { id: 'kitchen', name: 'Kitchen', memberId: null, temp: 0, heated: true },
-  ]
-  const bedrooms: Room[] = seed.members.slice(0, 6).map(member => ({
-    id: `room-${member.id}`,
-    name: `${member.displayName}’s room`,
-    memberId: member.id,
-    temp: 0,
-    heated: true,
-  }))
-  const indoor = Math.round((target - 1.1) * 10) / 10
   return {
     target,
-    indoor,
+    indoor: Math.round((target - 1.1) * 10) / 10,
     outdoor: outdoorAt(now),
     humidity: 38,
     mode: 'heat',
@@ -187,7 +162,6 @@ export function seedThermostat(seed: HouseSeed, now: number): Thermostat {
     away: { on: false, floor: 12 },
     limits: { min: 16, max: 26 },
     unit: 'c',
-    rooms: [...shared, ...bedrooms].map(room => ({ ...room, temp: Math.round((indoor + (random() - 0.5) * 1.4) * 10) / 10 })),
     history: buildHistory(seed, now, 20.5),
     updatedAt: now,
   }
@@ -195,12 +169,12 @@ export function seedThermostat(seed: HouseSeed, now: number): Thermostat {
 
 /**
  * Moves the house forward to `now`: the schedule changes the target, the
- * heating switches on and off around it, and every room drifts toward what
+ * heating switches on and off around it, and the house drifts toward what
  * it is being given. Returns a new state and leaves the old one alone.
  */
 export function advance(state: Thermostat, now: number): Thermostat {
   const minutes = clamp((now - state.updatedAt) / 60000, 0, 240)
-  const next: Thermostat = { ...state, rooms: state.rooms.map(room => ({ ...room })), updatedAt: now, outdoor: outdoorAt(now) }
+  const next: Thermostat = { ...state, updatedAt: now, outdoor: outdoorAt(now) }
 
   if (next.schedule.enabled) {
     const period = periodAt(next.schedule.periods, minutesOf(now))
@@ -231,14 +205,6 @@ export function advance(state: Thermostat, now: number): Thermostat {
     (next.running === 'heating' ? Math.min(moved, goal + 0.15) : next.running === 'cooling' ? Math.max(moved, goal - 0.15) : moved) * 100,
   ) / 100
 
-  const even = next.fan === 'circulate' ? 0.5 : next.fan === 'auto' ? 0.16 : 0.3
-  next.rooms.forEach((room, i) => {
-    // Every room sits a little off the hallway reading; one with its vent shut falls toward the cold.
-    const offset = ((i * 37) % 9) / 9 - 0.45
-    const settle = room.heated ? next.indoor + offset * (next.fan === 'circulate' ? 0.25 : 0.8) : Math.max(UNHEATED, next.indoor - 5.5)
-    const share = 1 - Math.exp(-minutes * (room.heated ? even : 0.09))
-    room.temp = Math.round((room.temp + (settle - room.temp) * share) * 100) / 100
-  })
   next.humidity = Math.round(clamp(41 - (next.indoor - 18) * 1.3 + (next.fan === 'circulate' ? 2 : 0), 24, 55))
   return next
 }
@@ -249,7 +215,6 @@ export function applyPatch(state: Thermostat, patch: ThermostatPatch, now: numbe
     ...state,
     schedule: { ...state.schedule, periods: state.schedule.periods.map(period => ({ ...period })) },
     away: { ...state.away },
-    rooms: state.rooms.map(room => ({ ...room })),
   }
   const { min, max } = next.limits
   if (patch.target !== undefined) {
@@ -278,10 +243,6 @@ export function applyPatch(state: Thermostat, patch: ThermostatPatch, now: numbe
   if (patch.resume) next.hold = null
   if (patch.away?.on !== undefined) next.away.on = patch.away.on
   if (patch.away?.floor !== undefined) next.away.floor = clamp(toStep(patch.away.floor), FROST_FLOOR, AWAY_CEILING)
-  if (patch.room) {
-    const room = next.rooms.find(item => item.id === patch.room?.id)
-    if (room) room.heated = patch.room.heated
-  }
   // Run the model once with no time passed, so the schedule and the heating react at once.
   return advance({ ...next, updatedAt: now }, now)
 }
@@ -314,20 +275,14 @@ function read(seed: HouseSeed, now: number): Thermostat {
   if (!state) {
     try {
       const stored = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null') as Stored | null
-      if (stored?.version === VERSION && Array.isArray(stored.state?.rooms)) state = stored.state
+      if (stored?.version === VERSION && stored.state) state = stored.state
     } catch {
       // Unreadable or blocked storage: start from a fresh house.
     }
   }
-  if (!state) state = seedThermostat(seed, now)
-  // The house may have gained or lost a roommate since it was stored.
   const fresh = seedThermostat(seed, now)
-  const rooms = fresh.rooms.map(room => {
-    const known = state.rooms.find(item => item.id === room.id)
-    return known ? { ...known, name: room.name } : { ...room, temp: state.indoor }
-  })
   // History always ends today, whatever day the settings were stored on.
-  return { ...state, rooms, history: fresh.history }
+  return { ...(state ?? fresh), history: fresh.history }
 }
 
 function write(seed: HouseSeed, state: Thermostat) {

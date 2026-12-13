@@ -9,7 +9,7 @@ import {
   Vector3,
   Vector4,
 } from 'three'
-import { MAX_DOMES } from './layout'
+import { DOMES } from './layout'
 import { seeded } from './util'
 
 /** Falling snow in a box that travels with the camera, so it is everywhere without being drawn everywhere. */
@@ -108,12 +108,12 @@ export class Snowfall {
 export class Vapour {
   readonly points: Points<BufferGeometry, ShaderMaterial>
   /** x, y, z of each vent, and how hard it is steaming. */
-  readonly vents: Vector4[] = Array.from({ length: MAX_DOMES }, () => new Vector4())
+  readonly vents: Vector4[] = Array.from({ length: DOMES }, () => new Vector4())
   readonly door = new Vector4()
 
   constructor(perVent: number, domeColors: Color[]) {
     const random = seeded(31337)
-    const total = perVent * (MAX_DOMES + 1)
+    const total = perVent * (DOMES + 1)
     const seeds = new Float32Array(total * 3)
     const source = new Float32Array(total)
     for (let i = 0; i < total; i += 1) {
@@ -140,9 +140,9 @@ export class Vapour {
       vertexShader: /* glsl */ `
         attribute float aSource;
         uniform float uTime;
-        uniform vec4 uVent[${MAX_DOMES}];
+        uniform vec4 uVent[${DOMES}];
         uniform vec4 uDoor;
-        uniform vec3 uDomeColor[${MAX_DOMES}];
+        uniform vec3 uDomeColor[${DOMES}];
         uniform vec3 uSky;
         uniform float uPixels;
         varying vec4 vColor;
@@ -154,7 +154,7 @@ export class Vapour {
           float strength;
           float size;
           vec3 lit;
-          if (index < ${MAX_DOMES}) {
+          if (index < ${DOMES}) {
             vec4 vent = uVent[index];
             strength = vent.w;
             float rise = life * (2.6 + seed.z * 1.6);

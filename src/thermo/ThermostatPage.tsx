@@ -21,7 +21,6 @@ const SIDES: Record<ChapterId, 'left' | 'right'> = {
   target: 'right',
   mode: 'left',
   air: 'left',
-  rooms: 'right',
   day: 'left',
   away: 'left',
   record: 'right',
@@ -57,7 +56,6 @@ function sceneInput(t: Thermostat, hour: number, draft: number | null, picked: n
     running: t.running,
     fan: t.fan,
     away: t.away.on,
-    rooms: t.rooms.map(room => ({ temp: room.temp, heated: room.heated })),
     hour,
     min: t.limits.min,
     max: t.limits.max,
@@ -71,17 +69,12 @@ export function ThermostatPage() {
   const { data } = useAppData()
   const [params] = useSearchParams()
   const members = useMemo(() => data.members.filter(member => member.active), [data.members])
-  const seed = useMemo(
-    () => ({ householdId: data.household.id, members: members.map(({ id, displayName }) => ({ id, displayName })) }),
-    [data.household.id, members],
-  )
-  const { thermostat: t, set, failed } = useThermostat(seed)
+  const { thermostat: t, set, failed } = useThermostat({ householdId: data.household.id })
 
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const firstStop = useRef<HTMLDivElement>(null)
   const sections = useRef<Array<HTMLElement | null>>([])
-  const tags = useRef<Array<HTMLElement | null>>([])
   const dayTag = useRef<HTMLDivElement>(null)
   const fill = useRef<HTMLSpanElement>(null)
   const world = useRef<World | null>(null)
@@ -112,7 +105,6 @@ export function ThermostatPage() {
   const daylight = sunElevationAt(hour) > -2.5
 
   const hasThermostat = Boolean(t)
-  const roomIds = t?.rooms.map(room => room.id).join('|') ?? ''
   const colors = useMemo(() => members.map(member => member.color).join('|'), [members])
 
   const input = useMemo(() => (t ? sceneInput(t, hour, draft, picked) : null), [draft, hour, picked, t])
@@ -138,13 +130,6 @@ export function ThermostatPage() {
 
     const scene = world.current
     const point = { x: 0, y: 0, visible: false }
-    const rooms = presence(progress, chapterIndex('rooms'))
-    tags.current.forEach((tag, i) => {
-      if (!tag) return
-      if (scene && rooms > 0.002) scene.domeAt(i, point)
-      tag.style.opacity = scene && rooms > 0.002 && point.visible ? String(rooms) : '0'
-      tag.style.transform = `translate3d(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px, 0) translate(-50%, -100%)`
-    })
     const record = presence(progress, chapterIndex('record'))
     if (dayTag.current) {
       const day = pickedRef.current
@@ -185,7 +170,6 @@ export function ThermostatPage() {
           canvas: canvas.current,
           tier,
           calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          roomIds: roomIds.split('|'),
           memberColors: colors.split('|').filter(Boolean),
           input: inputRef.current as SceneInput,
         })
@@ -248,7 +232,7 @@ export function ThermostatPage() {
       world.current = null
       scene.dispose()
     }
-  }, [colors, hasThermostat, limit, place, progressNow, roomIds])
+  }, [colors, hasThermostat, limit, place, progressNow])
 
   // Without a picture the chapters are an ordinary column, and all of them can be used at once.
   useEffect(() => {
@@ -373,12 +357,6 @@ export function ThermostatPage() {
 
       {!flat && t && (
         <div className="th-tags" aria-hidden="true">
-          {t.rooms.map((room, i) => (
-            <div key={room.id} ref={element => { tags.current[i] = element }} className="th-tag" data-off={!room.heated || undefined}>
-              <b>{degrees(room.temp, t.unit)}°</b>
-              <span>{room.name}</span>
-            </div>
-          ))}
           <div ref={dayTag} className="th-tag th-tag-day">
             {pickedDay && <><b>{pickedDay.hours} h</b><span>{new Date(`${pickedDay.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></>}
           </div>

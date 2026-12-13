@@ -50,7 +50,7 @@ describe('the thermostat', () => {
   it('lays every chapter out as a plain page when the picture cannot be drawn', async () => {
     const { container } = await renderThermostat()
     expect(container.querySelector('.th-root')).toHaveAttribute('data-flat')
-    for (const name of ['Now', 'Temperature', 'Mode', 'Fan', 'Rooms', 'Schedule', 'Away', 'History', 'Summary']) {
+    for (const name of ['Now', 'Temperature', 'Mode', 'Fan', 'Schedule', 'Away', 'History', 'Summary']) {
       expect(screen.getByRole('region', { name })).not.toHaveAttribute('inert')
     }
     // The story's own navigation only makes sense with the picture.
@@ -73,17 +73,15 @@ describe('the thermostat', () => {
     await waitFor(() => expect(Number((slider as HTMLInputElement).value)).toBe(before))
   })
 
-  it('switches the mode, the fan and a room, and says so in the summary', async () => {
+  it('switches the mode and the fan, and says so in the summary', async () => {
     const user = userEvent.setup()
     await renderThermostat()
     await user.click(chapter('Mode').getByRole('radio', { name: /^Off/ }))
     await user.click(chapter('Fan').getByRole('radio', { name: /^Circulate/ }))
-    await user.click(chapter('Rooms').getByRole('switch', { name: 'Heat the kitchen' }))
 
     const summary = chapter('Summary')
     expect(await summary.findByRole('button', { name: /Mode.*Off/ })).toBeInTheDocument()
     expect(summary.getByRole('button', { name: /Fan.*Circulate/ })).toBeInTheDocument()
-    expect(summary.getByRole('button', { name: /Rooms.*5 of 6 heated/ })).toBeInTheDocument()
     expect(chapter('Now').getByText('Everything is off. Only frost protection is running.')).toBeInTheDocument()
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem(`howsehowld:thermostat:${demoSnapshot.household.id}`) ?? '{}').state?.mode).toBe('off'))

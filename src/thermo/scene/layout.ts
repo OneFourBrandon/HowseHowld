@@ -1,11 +1,11 @@
 /**
  * Where everything stands. The house is drawn as a camp of snow domes: the
- * largest is the living room, and every other room gets a smaller dome joined
- * to it by a covered passage. Distances are metres. The main door faces +Z,
- * which is where the story begins.
+ * largest is the living room, with smaller domes around it, each joined to it
+ * by a covered passage. They are scenery; the thermostat reads the house as a
+ * whole. Distances are metres. The main door faces +Z, which is where the
+ * story begins.
  */
 export interface DomeSpec {
-  id: string
   x: number
   z: number
   /** Outer radius at the ground. */
@@ -42,16 +42,15 @@ export interface CampLayout {
   trails: Array<Array<[number, number]>>
 }
 
-export const MAX_DOMES = 8
+/** Every dome in the camp, the main one included. Shaders size their arrays by it. */
+export const DOMES = 6
 export const MAIN_RADIUS = 2.7
 const ENTRANCE_LENGTH = 1.55
 
 export const WIND = { x: 0.82, z: 0.57 }
 
-export function layoutCamp(roomIds: string[]): CampLayout {
-  const ids = roomIds.slice(0, MAX_DOMES)
+export function layoutCamp(): CampLayout {
   const main: DomeSpec = {
-    id: ids[0] ?? 'main',
     x: 0,
     z: 0,
     radius: MAIN_RADIUS,
@@ -65,20 +64,16 @@ export function layoutCamp(roomIds: string[]): CampLayout {
   const mouth = MAIN_RADIUS + ENTRANCE_LENGTH
   const passages: Passage[] = [{ ax: 0, az: MAIN_RADIUS - 0.75, bx: 0, bz: mouth, half: 0.6, leg: 0.5, wall: 0.3 }]
 
-  const others = ids.slice(1)
-  others.forEach((id, index) => {
+  const others = DOMES - 1
+  for (let index = 0; index < others; index += 1) {
     // Spread around the back and sides, leaving the front open for the door.
-    const spread = others.length > 1 ? index / (others.length - 1) : 0.5
-    const degrees = others.length > 1 ? 82 + spread * 196 : 180
-    const angle = (degrees * Math.PI) / 180
-    // The first of them (the kitchen) is a little larger than a bedroom.
+    const angle = ((82 + (index / (others - 1)) * 196) * Math.PI) / 180
+    // The first of them is a little larger than the rest.
     const radius = index === 0 ? 1.95 : 1.62 + ((index * 7) % 3) * 0.09
-    // A full camp of seven stands a little further out, or neighbours would run into each other.
-    const distance = MAIN_RADIUS + radius + 1.25 + (index % 2) * 0.35 + (others.length > 6 ? 1.1 : 0)
+    const distance = MAIN_RADIUS + radius + 1.25 + (index % 2) * 0.35
     const x = Math.sin(angle) * distance
     const z = Math.cos(angle) * distance
     domes.push({
-      id,
       x,
       z,
       radius,
@@ -100,7 +95,7 @@ export function layoutCamp(roomIds: string[]): CampLayout {
       leg: 0.34,
       wall: 0.24,
     })
-  })
+  }
 
   const instrument = { x: -3.9, z: 5.1 }
   const mast = { x: 5.3, z: 2.6 }

@@ -12,7 +12,7 @@ import {
   type Vector4,
 } from 'three'
 import { noiseGlsl } from './glsl'
-import { type CampLayout, type DomeSpec, MAX_DOMES, type Passage } from './layout'
+import { type CampLayout, type DomeSpec, DOMES, type Passage } from './layout'
 import { noise2, seeded, TAU } from './util'
 
 /**
@@ -416,8 +416,8 @@ const newSink = (): Sink => ({ positions: [], normals: [], block: [], indices: [
 
 const blockVertex = /* glsl */ `
 attribute vec4 aBlock;
-uniform vec4 uDome[${MAX_DOMES}];
-uniform vec3 uDomeColor[${MAX_DOMES}];
+uniform vec4 uDome[${DOMES}];
+uniform vec3 uDomeColor[${DOMES}];
 varying vec4 vBlock;
 varying vec3 vLamp;
 varying vec2 vLampAt;
@@ -560,8 +560,8 @@ export function createCamp(layout: CampLayout, uniforms: CampUniforms, detail: n
     uniforms: { ...UniformsUtils.clone(UniformsLib.fog), ...glowUniforms },
     vertexShader: /* glsl */ `
       attribute vec4 aBlock;
-      uniform vec4 uDome[${MAX_DOMES}];
-      uniform vec3 uDomeColor[${MAX_DOMES}];
+      uniform vec4 uDome[${DOMES}];
+      uniform vec3 uDomeColor[${DOMES}];
       varying vec3 vLamp;
       #include <fog_pars_vertex>
       void main() {
@@ -587,8 +587,8 @@ export function createCamp(layout: CampLayout, uniforms: CampUniforms, detail: n
     uniforms: { ...UniformsUtils.clone(UniformsLib.fog), ...glowUniforms, uSky: uniforms.uKeyColor },
     vertexShader: /* glsl */ `
       attribute vec4 aBlock;
-      uniform vec4 uDome[${MAX_DOMES}];
-      uniform vec3 uDomeColor[${MAX_DOMES}];
+      uniform vec4 uDome[${DOMES}];
+      uniform vec3 uDomeColor[${DOMES}];
       varying vec3 vLamp;
       varying vec3 vWPos;
       varying vec3 vWNormal;

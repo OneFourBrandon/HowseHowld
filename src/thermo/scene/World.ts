@@ -61,8 +61,6 @@ export interface SceneInput {
   running: 'heating' | 'cooling' | 'idle'
   fan: 'auto' | 'low' | 'high' | 'circulate'
   away: boolean
-  /** One per dome, the living room first. */
-  rooms: Array<{ temp: number; heated: boolean }>
   /** The hour the sky is showing, 0..24. */
   hour: number
   /** The lowest and highest temperature the house allows. */
@@ -85,7 +83,6 @@ export interface WorldOptions {
   tier: Tier
   /** Hold everything still: no drift, no falling snow, and the camera cuts between chapters. */
   calm: boolean
-  roomIds: string[]
   /** One colour per person in the house, for the skis by the door. */
   memberColors: string[]
   input: SceneInput
@@ -201,7 +198,7 @@ export class World {
     this.renderer = renderer
     canvas.addEventListener('webglcontextlost', this.handleLost)
 
-    this.layout = layoutCamp(options.roomIds)
+    this.layout = layoutCamp()
     this.ground = createGround(this.layout)
     this.lamps = this.layout.domes.map(() => ({ color: new Color(), power: 0 }))
 
@@ -272,10 +269,10 @@ export class World {
     this.progress = this.goal
     this.hour = this.input.hour
     this.warmth = this.input.target
-    this.layout.domes.forEach((_, i) => {
-      const lamp = this.lampFor(i)
-      this.lamps[i].color.copy(lamp.color)
-      this.lamps[i].power = lamp.power
+    const lamp = this.lamp()
+    this.lamps.forEach(current => {
+      current.color.copy(lamp.color)
+      current.power = lamp.power
     })
   }
 
@@ -349,24 +346,21 @@ export class World {
     this.onContextLost?.()
   }
 
-  /** The colour and strength of the lamp in one dome. */
-  private lampFor(index: number) {
-    const { mode, running, away, rooms, target } = this.input
-    const room = rooms[index] ?? rooms[0]
+  /** The colour and strength of the lamps, the same in every dome. */
+  private lamp() {
+    const { mode, running, away, target } = this.input
     const color = this.scratch
     let power = 1
     if (mode === 'cool') {
       color.copy(coolLamp)
       power = running === 'cooling' ? 0.95 : 0.8
     } else {
-      lampRamp(room.heated ? target : target - 3, color)
+      lampRamp(target, color)
       power = running === 'heating' ? 1.12 : 0.92
     }
     if (mode === 'off') {
       color.copy(emberLamp)
       power = 0.09
-    } else if (!room.heated) {
-      power = 0.1
     } else if (away) {
       power *= 0.3
     }
@@ -392,9 +386,8 @@ export class World {
 
     // Lamps.
     const flicker = 1 + Math.sin(this.time * 7.3) * 0.012 + Math.sin(this.time * 12.7 + 1.1) * 0.009
-    this.layout.domes.forEach((_, i) => {
-      const lamp = this.lampFor(i)
-      const current = this.lamps[i]
+    const lamp = this.lamp()
+    this.lamps.forEach((current, i) => {
       current.color.lerp(lamp.color, 1 - Math.exp(-2.6 * dt))
       current.power = damp(current.power, lamp.power, 2.2, dt)
       this.terrain.uDomeColor.value[i].copy(current.color)
@@ -494,11 +487,10 @@ export class World {
     daylight(snow.uTint.value, atmosphere, 0.75, 0.3)
     snow.uLamp.value.copy(main.color).multiplyScalar(main.power * 1.4)
 
-    // Steam from each vent while its room is being heated, and cold air from the door when the house is cooling.
+    // Steam from every vent while the house is being heated, and cold air from the door when it is cooling.
     const vapour = this.vapour.points.material.uniforms
+    const working = input.mode !== 'off' && !input.away
     this.layout.domes.forEach((dome, i) => {
-      const room = input.rooms[i] ?? input.rooms[0]
-      const working = input.mode !== 'off' && room.heated && !input.away
       const goal = !working ? 0.04 : input.running === 'heating' ? 1 : input.mode === 'cool' ? 0.1 : 0.32
       this.vents[i] = damp(this.vents[i], goal, 1.1, dt)
       this.vapour.vents[i].set(dome.x, dome.height + 0.08, dome.z, this.vents[i])
@@ -525,14 +517,6 @@ export class World {
     daylight(this.flagLight, atmosphere, 0.5, 0.28)
     this.props.update(this.time, lerp(0.35, 1, this.storm), main.color, main.power * flicker, this.flagLight)
     this.core.update(dt, input.history, input.pickedDay, coreRamp)
-  }
-
-  /** The place on screen of the top of a dome, for its label. */
-  domeAt(index: number, out: { x: number; y: number; visible: boolean }) {
-    const dome = this.layout.domes[index]
-    if (dome) return this.toScreen(dome.x, dome.height + 0.55, dome.z, out)
-    out.visible = false
-    return out
   }
 
   /** The place on screen of one day's band in the ice core. */

@@ -172,25 +172,6 @@ function Air({ t, set }: ChapterProps) {
   )
 }
 
-function Rooms({ t, set }: ChapterProps) {
-  return (
-    <>
-      <h2 className="th-title">Room by room</h2>
-      <p className="th-body">Turn the heat off in a room nobody is using, and the others get there sooner.</p>
-      <ul className="th-rooms">
-        {t.rooms.map(room => (
-          <li key={room.id} data-off={!room.heated || undefined}>
-            <span className="th-room-dot" aria-hidden="true" style={{ background: warmthCss(room.temp) }} />
-            <span className="th-room-name">{room.name}</span>
-            <span className="th-room-temp">{degrees(room.temp, t.unit)}°</span>
-            <Switch quiet label={`Heat the ${room.name.replace(/^Living room$/, 'living room').replace(/^Kitchen$/, 'kitchen')}`} on={room.heated} onChange={heated => set({ room: { id: room.id, heated } })} />
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-
 function Day({ t, set, nowMinutes, preview, onPreview }: ChapterProps) {
   const ordered = [...t.schedule.periods].sort((a, b) => a.start - b.start)
   const shown = preview ?? nowMinutes
@@ -335,14 +316,12 @@ function IceRecord({ t, people, picked, onPick }: ChapterProps) {
 }
 
 function Summary({ t, go, nowMinutes }: ChapterProps) {
-  const heated = t.rooms.filter(room => room.heated).length
   const period = periodAt(t.schedule.periods, nowMinutes)
   const next = periodAfter(t.schedule.periods, nowMinutes)
   const rows: Array<{ id: ChapterId; name: string; value: string }> = [
     { id: 'target', name: 'Temperature', value: `${degrees(t.target, t.unit)}°${t.hold ? ', held by hand' : ''}` },
     { id: 'mode', name: 'Mode', value: modeNames[t.mode] },
     { id: 'air', name: 'Fan', value: fanNames[t.fan] },
-    { id: 'rooms', name: 'Rooms', value: heated === t.rooms.length ? `All ${heated} heated` : `${heated} of ${t.rooms.length} heated` },
     { id: 'day', name: 'Schedule', value: t.schedule.enabled ? `${period.name} until ${clock(next.start)}` : 'Not followed' },
     { id: 'away', name: 'Away', value: t.away.on ? `On, holding ${degrees(t.away.floor, t.unit)}°` : 'Off' },
   ]
@@ -370,7 +349,6 @@ const VIEWS: Record<ChapterId, (props: ChapterProps) => ReactNode> = {
   target: Target,
   mode: ModeChapter,
   air: Air,
-  rooms: Rooms,
   day: Day,
   away: Away,
   record: IceRecord,

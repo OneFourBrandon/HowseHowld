@@ -8,10 +8,9 @@ import { applyPatch, fetchThermostat, type HouseSeed, type Thermostat, type Ther
  */
 export function useThermostat(seed: HouseSeed) {
   const client = useQueryClient()
-  const members = seed.members.map(member => `${member.id}:${member.displayName}`).join('|')
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the seed is rebuilt every render; its contents are what matter
-  const stable = useMemo(() => seed, [seed.householdId, members])
-  const key = useMemo(() => ['thermostat', stable.householdId, members] as const, [stable.householdId, members])
+  const { householdId } = seed
+  const stable = useMemo(() => ({ householdId }), [householdId])
+  const key = useMemo(() => ['thermostat', householdId] as const, [householdId])
 
   const query = useQuery({
     queryKey: key,

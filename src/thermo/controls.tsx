@@ -112,21 +112,10 @@ export function Choice<T extends string>({
   )
 }
 
-export function Switch({
-  on,
-  label,
-  onChange,
-  quiet,
-}: {
-  on: boolean
-  label: string
-  onChange: (on: boolean) => void
-  /** Hide the label visually; it is still read out. */
-  quiet?: boolean
-}) {
+export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className="th-switch" onClick={() => onChange(!on)}>
-      <span className={quiet ? 'th-sr' : 'th-switch-label'}>{label}</span>
+      <span className="th-switch-label">{label}</span>
       <span className="th-switch-track" aria-hidden="true"><span className="th-switch-thumb" /></span>
     </button>
   )

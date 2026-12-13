@@ -64,22 +64,21 @@ test('a temperature set by hand holds, shows in the summary and survives a reloa
   await expect(again.getByRole('slider', { name: 'Temperature' })).toHaveValue(String(after))
 })
 
-test('mode, rooms and away are set from their own chapters', async ({ page }) => {
+test('mode, fan and away are set from their own chapters', async ({ page }) => {
   await openThermostat(page)
   const mode = await openChapter(page, 'Mode')
   await mode.getByText('Cool', { exact: true }).click()
   await expect(mode.getByRole('radio', { name: /^Cool/ })).toBeChecked()
 
-  const rooms = await openChapter(page, 'Rooms')
-  const kitchen = rooms.getByRole('switch', { name: 'Heat the kitchen' })
-  await kitchen.click()
-  await expect(kitchen).toHaveAttribute('aria-checked', 'false')
+  const fan = await openChapter(page, 'Fan')
+  await fan.getByText('Circulate', { exact: true }).click()
+  await expect(fan.getByRole('radio', { name: /^Circulate/ })).toBeChecked()
 
   const away = await openChapter(page, 'Away')
   await away.getByRole('switch', { name: 'Away' }).click()
 
   const summary = await openChapter(page, 'Summary')
   await expect(summary.getByRole('button', { name: /Mode.*Cool/ })).toBeVisible()
-  await expect(summary.getByRole('button', { name: /Rooms.*5 of 6 heated/ })).toBeVisible()
+  await expect(summary.getByRole('button', { name: /Fan.*Circulate/ })).toBeVisible()
   await expect(summary.getByRole('button', { name: /Away.*On, holding/ })).toBeVisible()
 })

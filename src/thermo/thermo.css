@@ -711,9 +711,8 @@ html.th-active body {
   margin-top: 0.7rem;
 }
 
-/* -------------------------------------------------------------- rooms */
+/* -------------------------------------------------------------- lists */
 
-.th-rooms,
 .th-periods,
 .th-summary {
   margin: 1.1rem 0 0;
@@ -721,37 +720,7 @@ html.th-active body {
   list-style: none;
 }
 
-.th-rooms li {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 0.8rem;
-  min-height: 3rem;
-  border-top: 1px solid var(--th-line);
-  transition: color 0.3s;
-}
-
-.th-rooms li[data-off] {
-  color: var(--th-faint);
-}
-
-.th-rooms .th-switch {
-  width: auto;
-}
-
-.th-room-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-}
-
-.th-room-temp {
-  font-family: var(--th-display);
-  font-size: 1.2rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Labels that stand on the rooms and the ice core in the picture. */
+/* A label that stands on the ice core in the picture. */
 .th-tags {
   position: fixed;
   inset: 0;
@@ -789,10 +758,6 @@ html.th-active body {
   font-family: var(--th-display);
   font-size: 1.3rem;
   font-weight: 500;
-}
-
-.th-tag[data-off] {
-  color: var(--th-dim);
 }
 
 /* ----------------------------------------------------------- schedule */
@@ -1280,7 +1245,6 @@ html.th-active body {
     font-size: 0.82rem;
   }
 
-  .th-rooms li,
   .th-periods li {
     min-height: 2.9rem;
   }

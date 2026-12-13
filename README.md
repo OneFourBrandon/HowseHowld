@@ -14,7 +14,7 @@ server-authoritative deadlines.
 - Household calendar, `.ics` file/URL import, full roommate course visibility, and recurring schedule preservation
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings
 - Installable offline app shell, Web Push subscriptions, test delivery, dead-subscription cleanup, notification outbox, Cron processing, audit history, and demo mode
-- A thermostat tab for the house's temperature, mode, fan, rooms, schedule and away setting, running on a simulated backend until the house is wired up
+- A thermostat tab for the house's temperature, mode, fan, schedule and away setting, running on a simulated backend until the house is wired up
 
 ## Two designs
 
@@ -37,7 +37,7 @@ Classic design, and switched off in the same place.
 ## Thermostat
 
 The Thermostat tab opens full screen, outside both designs, as a scroll through
-a camp of snow houses drawn with three.js: one dome per room, a glass
+a camp of snow houses drawn with three.js: a ring of lit domes, a glass
 instrument for the temperature, and a chapter for each thing a thermostat does.
 
 - Everything lives in `src/thermo`. `scene/` is the picture, `chapters.tsx` and

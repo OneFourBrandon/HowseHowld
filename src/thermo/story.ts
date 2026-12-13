@@ -9,7 +9,6 @@ export const CHAPTERS = [
   { id: 'target', name: 'Temperature' },
   { id: 'mode', name: 'Mode' },
   { id: 'air', name: 'Fan' },
-  { id: 'rooms', name: 'Rooms' },
   { id: 'day', name: 'Schedule' },
   { id: 'away', name: 'Away' },
   { id: 'record', name: 'History' },
@@ -53,10 +52,6 @@ export const FRAMINGS: Record<ChapterId, Framing> = {
   air: {
     wide: { pos: [-3.3, 5.8, 7.0], look: [0.3, 1.7, -0.6], fov: 44, aperture: 0.006, shift: [0.15, 0] },
     tall: { pos: [2.2, 6.4, 13.4], look: [0, 2.5, 0], fov: 46, aperture: 0, shift: [0, 0.16] },
-  },
-  rooms: {
-    wide: { pos: [1.2, 25.5, 9.2], look: [0, 0, -1.2], fov: 38, aperture: 0, shift: [-0.11, 0.01] },
-    tall: { pos: [0.3, 47, 9], look: [0, 0, -1.6], fov: 50, aperture: 0, shift: [0, 0.25] },
   },
   day: {
     wide: { pos: [-4.2, 0.95, 21.5], look: [3.5, 5.6, -2.3], fov: 46, aperture: 0, shift: [0, 0.1] },

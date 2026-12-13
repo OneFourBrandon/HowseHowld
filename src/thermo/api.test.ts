@@ -17,13 +17,7 @@ import {
 import { activeChapter, CHAPTERS, presence } from './story'
 import { warmthCss, warmthRgb } from './warmth'
 
-const seed = {
-  householdId: 'house-test',
-  members: [
-    { id: 'a', displayName: 'Ada' },
-    { id: 'b', displayName: 'Ben' },
-  ],
-}
+const seed = { householdId: 'house-test' }
 /** A local time on a fixed winter day. */
 const at = (hours: number, minutes = 0) => new Date(2026, 0, 14, hours, minutes).getTime()
 
@@ -117,18 +111,6 @@ describe('the house', () => {
     expect(away.running).toBe('idle')
   })
 
-  it('lets a room with its heat off fall behind the others', () => {
-    let state = applyPatch(seedThermostat(seed, at(12)), { room: { id: 'room-a', heated: false } }, at(12))
-    for (let minute = 5; minute <= 60; minute += 5) state = advance(state, at(12, minute))
-    const cold = state.rooms.find(room => room.id === 'room-a')
-    const warm = state.rooms.find(room => room.id === 'room-b')
-    expect(cold && warm && cold.temp < warm.temp - 3).toBe(true)
-  })
-
-  it('gives every roommate a room beside the shared ones', () => {
-    expect(seedThermostat(seed, at(12)).rooms.map(room => room.name)).toEqual(['Living room', 'Kitchen', 'Ada’s room', 'Ben’s room'])
-  })
-
   it('totals a fortnight of heating and splits it between the people who live there', () => {
     const { history } = seedThermostat(seed, at(12))
     expect(history).toHaveLength(HISTORY_DAYS)
@@ -155,13 +137,6 @@ describe('the pretend backend', () => {
     expect(again.target).toBe(target)
     expect(again.fan).toBe('circulate')
     expect(JSON.parse(localStorage.getItem('howsehowld:thermostat:house-test') ?? '{}').state.fan).toBe('circulate')
-  })
-
-  it('adds a room when someone moves in and keeps the settings of the rest', async () => {
-    await updateThermostat(seed, { room: { id: 'room-a', heated: false } })
-    const grown = await fetchThermostat({ ...seed, members: [...seed.members, { id: 'c', displayName: 'Cy' }] })
-    expect(grown.rooms.map(room => room.id)).toEqual(['living', 'kitchen', 'room-a', 'room-b', 'room-c'])
-    expect(grown.rooms.find(room => room.id === 'room-a')?.heated).toBe(false)
   })
 })
 
