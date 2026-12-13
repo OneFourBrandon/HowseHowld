@@ -113,6 +113,8 @@ const emberLamp = new Color('#ff8a4a')
 export class World {
   onFrame: ((info: FrameInfo) => void) | null = null
   onContextLost: (() => void) | null = null
+  /** Called once, a few frames in, with how long a frame takes on this device in milliseconds. */
+  onMeasured: ((frameMs: number) => void) | null = null
   readonly layout: CampLayout
   readonly ground: Ground
 
@@ -169,6 +171,8 @@ export class World {
   private pixels: number
   private slow = 0
   private fast = 0
+  private drawn = 0
+  private samples: number[] | null = []
   private running = false
   private disposed = false
   private readonly scratch = new Color()
@@ -437,7 +441,24 @@ export class World {
     })
 
     this.adapt(elapsed)
+    this.measure(elapsed)
     this.onFrame?.({ progress: this.progress, time: this.time })
+  }
+
+  /** Times a handful of frames once the shaders are compiled, so the page can tell a device that cannot keep up. */
+  private measure(elapsed: number) {
+    if (!this.samples) return
+    this.drawn += 1
+    // The first frames compile every shader, and say nothing about the ones after them.
+    if (this.drawn <= 3) return
+    this.samples.push(elapsed)
+    // Two frames this long are answer enough; no need to sit through three more.
+    const hopeless = this.samples.filter(ms => ms > 700).length >= 2
+    if (this.samples.length < 5 && !hopeless) return
+    // The middle one, so a single hitch does not condemn a device that is otherwise fine.
+    const sorted = [...this.samples].sort((a, b) => a - b)
+    this.samples = null
+    this.onMeasured?.(sorted[sorted.length >> 1])
   }
 
   /** Everything in the camp that moves or glows: the instrument, the weather, the air and the record. */

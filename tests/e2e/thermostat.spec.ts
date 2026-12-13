@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 // Start on a fresh device: the new design, and a thermostat nobody has touched.
 test.use({ storageState: { cookies: [], origins: [] } })
-// Without a graphics card every frame of the picture is drawn by the processor, which is slow and
-// slower still with several at once: one page at a time, and time for it to arrive.
+// Without a graphics card every frame of the picture is drawn by the processor. The page times its
+// first frames and gives a machine that slow the plain page instead, which takes a few seconds and
+// longer with several at once: one page at a time, and time for it to arrive.
 test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
 /**

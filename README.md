@@ -48,9 +48,10 @@ instrument for the temperature, and a chapter for each thing a thermostat does.
   warms, cools and follows its schedule. `fetchThermostat` and
   `updateThermostat` are the two functions a real backend replaces.
 - The sky follows the clock. `/thermostat?hour=21.5` pins it to one time of day.
-- The picture is drawn at one of three levels of detail, chosen from the device.
-  A device with no WebGL 2 gets the same controls as a plain page, and reduced
-  motion stops the camera drifting and the weather moving.
+- The picture is drawn at one of three levels of detail, chosen from the device
+  and then checked against how fast it really draws. A device with no WebGL 2,
+  or one that cannot manage five frames a second, gets the same controls as a
+  plain page. Reduced motion stops the camera drifting and the weather moving.
 
 ## Local development
 

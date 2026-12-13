@@ -28,6 +28,9 @@ const SIDES: Record<ChapterId, 'left' | 'right'> = {
   summary: 'left',
 }
 
+/** Slower than this per frame, about five a second, and the picture is a slideshow that holds up every tap. */
+const SLOW_FRAME = 200
+
 /** How much picture this device can draw, or null when it cannot draw one at all. */
 function pickTier(): Tier | null {
   try {
@@ -88,6 +91,8 @@ export function ThermostatPage() {
   const [ready, setReady] = useState(false)
   // A picture is drawn unless this device cannot, in which case the same controls are laid out as a plain page.
   const [flat, setFlat] = useState(false)
+  /** Set once the picture has been timed and found too slow: draw a lighter one, or none. */
+  const [limit, setLimit] = useState<'low' | 'none' | null>(null)
   const [draft, setDraft] = useState<number | null>(null)
   const [preview, setPreview] = useState<number | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
@@ -172,7 +177,7 @@ export function ThermostatPage() {
   // The world, once there is a house to show in it.
   useEffect(() => {
     if (!hasThermostat || !canvas.current) return
-    const tier = pickTier()
+    const tier = limit === 'none' ? null : limit ?? pickTier()
     let scene: World | null = null
     if (tier) {
       try {
@@ -203,6 +208,21 @@ export function ThermostatPage() {
     }
     const visible = () => (document.hidden ? scene.stop() : scene.start())
     scene.onFrame = info => place(info.progress)
+    // What the device looks like is a guess; how fast it draws is not. One that cannot keep the picture
+    // moving gets a lighter one, and failing that the plain page.
+    const began = performance.now()
+    let reveal = 0
+    scene.onMeasured = frame => {
+      if (frame > SLOW_FRAME) {
+        setLimit(tier !== 'low' && frame <= SLOW_FRAME * 4 ? 'low' : 'none')
+        return
+      }
+      // One breath of darkness while the first frames compile, then the camp fades up out of the night.
+      reveal = window.setTimeout(() => {
+        scene.setCurtain(false)
+        setReady(true)
+      }, Math.max(0, 350 - (performance.now() - began)))
+    }
     scene.onContextLost = () => {
       // The picture is gone for good (a phone often takes it back while the tab is in the background),
       // so the world goes too. Left alive, it would start drawing again and hide the plain page's chapters.
@@ -215,11 +235,6 @@ export function ThermostatPage() {
     scene.setProgress(progressNow(), true)
     scene.setCurtain(true, true)
     scene.start()
-    // One breath of darkness while the first frames compile, then the camp fades up out of the night.
-    const reveal = window.setTimeout(() => {
-      scene.setCurtain(false)
-      setReady(true)
-    }, 350)
     window.addEventListener('resize', size)
     window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('pointermove', pointer, { passive: true })
@@ -233,7 +248,7 @@ export function ThermostatPage() {
       world.current = null
       scene.dispose()
     }
-  }, [colors, hasThermostat, place, progressNow, roomIds])
+  }, [colors, hasThermostat, limit, place, progressNow, roomIds])
 
   // Without a picture the chapters are an ordinary column, and all of them can be used at once.
   useEffect(() => {
