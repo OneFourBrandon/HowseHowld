@@ -1,0 +1,1405 @@
+/*
+ * The thermostat. Nothing here is shared with the rest of the app: the page
+ * is a window onto a place, and its words are set straight onto the picture.
+ * Every class starts with th-, and every length is in rem so the page grows
+ * with the root size the new design sets on very large screens.
+ *
+ * Ink is light at night and dark over daylit snow; the two are swapped by
+ * data-sky on the root and cross-fade because the colours are registered.
+ */
+@property --th-ink { syntax: '<color>'; inherits: true; initial-value: #f2f6fb; }
+@property --th-dim { syntax: '<color>'; inherits: true; initial-value: rgb(242 246 251 / 0.72); }
+@property --th-faint { syntax: '<color>'; inherits: true; initial-value: rgb(242 246 251 / 0.46); }
+@property --th-line { syntax: '<color>'; inherits: true; initial-value: rgb(242 246 251 / 0.2); }
+@property --th-shade { syntax: '<color>'; inherits: true; initial-value: rgb(5 10 22 / 0.74); }
+@property --th-accent { syntax: '<color>'; inherits: true; initial-value: #ffc472; }
+
+html.th-active {
+  background: #060b16;
+  scrollbar-width: none;
+  scroll-snap-type: y proximity;
+  overscroll-behavior-y: none;
+}
+
+html.th-active::-webkit-scrollbar {
+  display: none;
+}
+
+html.th-active body {
+  background: #060b16;
+}
+
+.th-root {
+  --th-display: 'Bodoni Moda Variable', 'Bodoni MT', Didot, 'Times New Roman', serif;
+  --th-text: 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --th-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100lvh;
+  color: var(--th-ink);
+  font-family: var(--th-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: --th-ink 0.9s, --th-dim 0.9s, --th-faint 0.9s, --th-line 0.9s, --th-shade 0.9s, --th-accent 0.6s;
+}
+
+.th-root[data-sky='day'] {
+  --th-ink: #0b1929;
+  --th-dim: rgb(11 25 41 / 0.76);
+  --th-faint: rgb(11 25 41 / 0.56);
+  --th-line: rgb(11 25 41 / 0.24);
+  --th-shade: rgb(240 246 252 / 0.72);
+}
+
+.th-root :focus-visible {
+  outline: 2px solid var(--th-accent);
+  outline-offset: 3px;
+  border-radius: 0.3rem;
+}
+
+.th-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.th-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The scroll that drives the story: one stop per chapter. */
+.th-stop {
+  height: calc(var(--th-span) * 100vh);
+  height: calc(var(--th-span) * 100lvh);
+  scroll-snap-align: start;
+}
+
+.th-stop:last-child {
+  height: 100vh;
+  height: 100lvh;
+}
+
+/* ---------------------------------------------------------------- top */
+
+.th-top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: max(1.1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
+  font-size: 0.9rem;
+}
+
+.th-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  justify-self: start;
+  min-height: 2.75rem;
+  color: var(--th-dim);
+  transition: color 0.2s;
+}
+
+.th-back:hover {
+  color: var(--th-ink);
+}
+
+.th-back svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  transition: transform 0.3s var(--th-ease);
+}
+
+.th-back:hover svg {
+  transform: translateX(-0.2rem);
+}
+
+.th-top-title {
+  font-family: var(--th-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+
+.th-top-end {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 1.1rem;
+}
+
+.th-outside {
+  color: var(--th-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.th-units {
+  display: flex;
+  border: 1px solid var(--th-line);
+  border-radius: 999px;
+  padding: 0.15rem;
+}
+
+.th-units button {
+  min-width: 2.5rem;
+  min-height: 2.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--th-dim);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background-color 0.25s, color 0.25s;
+}
+
+.th-units button[aria-pressed='true'] {
+  background: var(--th-ink);
+  color: #060b16;
+}
+
+.th-root[data-sky='day'] .th-units button[aria-pressed='true'] {
+  color: #f2f6fb;
+}
+
+/* --------------------------------------------------------------- rail */
+
+/* Progress through the story, drawn as the scale of a thermometer. */
+.th-rail {
+  position: fixed;
+  top: 50%;
+  left: max(1.5rem, env(safe-area-inset-left));
+  z-index: 5;
+  transform: translateY(-50%);
+}
+
+.th-rail ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Small divisions between the numbered ones. */
+  background: repeating-linear-gradient(to bottom, var(--th-line) 0 1px, transparent 1px 0.6rem) left / 0.4rem 100% no-repeat;
+}
+
+.th-rail-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--th-accent);
+  transform: scaleY(var(--th-progress, 0));
+  transform-origin: top;
+  box-shadow: 0 0 0.7rem var(--th-accent);
+}
+
+.th-rail button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--th-faint);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+  transition: color 0.3s;
+}
+
+.th-rail-tick {
+  width: 0.85rem;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.4s var(--th-ease), background-color 0.3s;
+}
+
+.th-rail button:hover {
+  color: var(--th-ink);
+}
+
+.th-rail button[aria-current='step'] {
+  color: var(--th-ink);
+}
+
+.th-rail button[aria-current='step'] .th-rail-tick {
+  width: 1.9rem;
+  background: var(--th-accent);
+}
+
+/* -------------------------------------------------------------- stage */
+
+.th-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.th-chapter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 6rem clamp(2rem, 7vw, 8.5rem) 3.5rem clamp(10rem, 13vw, 15rem);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.th-chapter[data-side='right'] {
+  justify-content: flex-end;
+}
+
+.th-chapter[data-id='arrive'] {
+  align-items: flex-start;
+  padding-top: clamp(6.5rem, 14vh, 9.5rem);
+}
+
+.th-panel {
+  position: relative;
+  width: min(100%, 24.5rem);
+  pointer-events: auto;
+  transform: translate3d(0, var(--th-drift, 0), 0);
+}
+
+.th-chapter[data-id='arrive'] .th-panel {
+  width: min(100%, 34rem);
+}
+
+/* A soft patch of the sky's own tone behind the words, with no edge to it. */
+.th-panel::before {
+  content: '';
+  position: absolute;
+  inset: -4.5rem -5.5rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--th-shade) 42%, transparent);
+  pointer-events: none;
+}
+
+/* On a screen with the power for it, the picture behind the words goes out of focus too. */
+@media (min-width: 47.5rem) and (min-aspect-ratio: 19/20) and (pointer: fine) {
+  .th-panel::before {
+    -webkit-backdrop-filter: blur(0.9rem);
+    backdrop-filter: blur(0.9rem);
+    -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent);
+    mask-image: radial-gradient(closest-side, #000 45%, transparent);
+  }
+}
+
+.th-place {
+  color: var(--th-dim);
+  font-size: 1.05rem;
+}
+
+.th-now {
+  display: flex;
+  align-items: flex-start;
+  margin: 0.4rem 0 1.1rem -0.04em;
+  font-family: var(--th-display);
+  /* Sizes that depend on this one are worked out from the variable, not in em. */
+  --th-size: clamp(7rem, 15vw, 14rem);
+  font-size: var(--th-size);
+  /* The display cut's hairlines vanish over a picture, so the big figures use the sturdier text cut. */
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 12;
+  font-weight: 460;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.th-deg {
+  color: var(--th-accent);
+}
+
+.th-now .th-deg {
+  margin-left: 0.04em;
+  font-size: calc(var(--th-size) * 0.5);
+  line-height: 1.25;
+}
+
+.th-status {
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+.th-note {
+  max-width: 27rem;
+  margin-top: 1.1rem;
+  color: var(--th-faint);
+  font-size: 0.86rem;
+}
+
+.th-title {
+  margin-bottom: 1.4rem;
+  font-family: var(--th-display);
+  font-size: clamp(2.2rem, 3.1vw, 3.1rem);
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 30;
+  font-weight: 480;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.th-body {
+  color: var(--th-dim);
+}
+
+.th-aside {
+  margin-top: 0.9rem;
+  color: var(--th-faint);
+  font-size: 0.9rem;
+}
+
+.th-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--th-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--th-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+
+/* ------------------------------------------------------------- digits */
+
+.th-digits {
+  position: relative;
+  display: inline-block;
+}
+
+.th-digits-row {
+  display: inline-flex;
+}
+
+.th-wheel {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.th-wheel-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 1.1s var(--th-ease);
+}
+
+.th-wheel-strip > span,
+.th-wheel-mark {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+}
+
+/* ----------------------------------------------------------- controls */
+
+.th-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--th-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--th-ink) 7%, transparent);
+  color: var(--th-ink);
+  transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.th-round svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.th-round:hover:not(:disabled) {
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 22%, transparent);
+}
+
+.th-round:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.th-round:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.th-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.th-stepper-value {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 3.4rem;
+  font-family: var(--th-display);
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.th-stepper-value .th-deg {
+  font-size: 0.8em;
+}
+
+.th-stepper-large {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.th-stepper-large .th-round {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.th-stepper-large .th-round svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.th-stepper-large .th-stepper-value {
+  --th-size: clamp(5rem, 7.4vw, 7.2rem);
+  font-size: var(--th-size);
+  font-optical-sizing: none;
+  font-variation-settings: 'opsz' 16;
+  letter-spacing: -0.03em;
+}
+
+.th-stepper-large .th-deg {
+  font-size: calc(var(--th-size) * 0.5);
+  line-height: 1.3;
+}
+
+/* The slider: a ruler with a collar that slides along it, like the one on the instrument. */
+.th-ruler {
+  margin: 1.5rem 0 1.2rem;
+}
+
+:root:root .th-root input.th-ruler-input,
+:root:root .th-root input.th-day-input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+:root:root .th-root input.th-ruler-input {
+  height: 2.75rem;
+  background-image:
+    linear-gradient(var(--th-accent), var(--th-accent)),
+    repeating-linear-gradient(to right, var(--th-ink) 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(to right, var(--th-faint) 0 1px, transparent 1px 5%);
+  background-repeat: no-repeat;
+  background-position: 0.3rem 100%, 0.3rem 100%, 0.3rem 100%;
+  background-size: calc((100% - 0.6rem) * var(--th-fill-n, 0)) 2px, calc(100% - 0.6rem + 1px) 1.25rem, calc(100% - 0.6rem + 1px) 0.7rem;
+}
+
+.th-ruler-input::-webkit-slider-runnable-track {
+  height: 2.75rem;
+  background: none;
+}
+
+.th-ruler-input::-moz-range-track {
+  height: 2.75rem;
+  background: none;
+}
+
+.th-ruler-input::-webkit-slider-thumb {
+  width: 0.6rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: var(--th-accent);
+  box-shadow: 0 0 1.1rem var(--th-accent);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.th-ruler-input::-moz-range-thumb {
+  width: 0.6rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: var(--th-accent);
+  box-shadow: 0 0 1.1rem var(--th-accent);
+}
+
+.th-ruler-ends,
+.th-day-hours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  color: var(--th-dim);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.th-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+
+.th-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--th-line);
+  color: var(--th-dim);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+
+.th-option:last-child {
+  border-bottom: 1px solid var(--th-line);
+}
+
+.th-option:has(input:focus-visible) {
+  outline: 2px solid var(--th-accent);
+  outline-offset: 2px;
+  border-radius: 0.3rem;
+}
+
+.th-option-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--th-line);
+  border-radius: 50%;
+  transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.th-option-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.th-option-text {
+  display: grid;
+  min-width: 0;
+}
+
+.th-option-name {
+  color: var(--th-ink);
+  font-size: 1.08rem;
+  font-weight: 560;
+}
+
+.th-option-detail {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.th-option-mark {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--th-faint);
+  border-radius: 50%;
+  transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+
+.th-option:hover .th-option-icon {
+  border-color: var(--th-ink);
+  color: var(--th-ink);
+}
+
+.th-option[data-on] .th-option-icon {
+  border-color: var(--th-accent);
+  background: var(--th-accent);
+  color: #0a1220;
+}
+
+.th-option[data-on] .th-option-mark {
+  border-color: var(--th-accent);
+  background: var(--th-accent);
+  box-shadow: 0 0 0.8rem var(--th-accent);
+}
+
+.th-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--th-ink);
+  font-size: 1.12rem;
+  font-weight: 560;
+  text-align: left;
+}
+
+.th-switch-track {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  border: 1px solid var(--th-faint);
+  border-radius: 999px;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.th-switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--th-dim);
+  transform: translateY(-50%);
+  transition: transform 0.35s var(--th-ease), background-color 0.3s;
+}
+
+.th-switch[aria-checked='true'] .th-switch-track {
+  border-color: var(--th-accent);
+  background: var(--th-accent);
+}
+
+.th-switch[aria-checked='true'] .th-switch-thumb {
+  background: #0a1220;
+  transform: translate(1.25rem, -50%);
+}
+
+.th-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--th-line);
+}
+
+.th-switch + .th-body {
+  margin-top: 0.7rem;
+}
+
+/* -------------------------------------------------------------- lists */
+
+.th-periods,
+.th-summary {
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A label that stands on the ice core in the picture. */
+.th-tags {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.th-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  padding-bottom: 1.1rem;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  text-shadow: 0 0 0.6rem var(--th-shade), 0 0 0.2rem var(--th-shade);
+  will-change: transform;
+}
+
+.th-tag::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 0.85rem;
+  background: var(--th-dim);
+}
+
+.th-tag b {
+  font-family: var(--th-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+/* ----------------------------------------------------------- schedule */
+
+.th-day {
+  position: relative;
+  margin-top: 1.1rem;
+  transition: opacity 0.3s;
+}
+
+.th-day[data-off],
+.th-periods[data-off] {
+  opacity: 0.45;
+}
+
+.th-day-bar {
+  position: relative;
+  height: 1.5rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+}
+
+.th-day-bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  opacity: 0.62;
+  transition: opacity 0.3s;
+}
+
+.th-day-bar span[data-on] {
+  opacity: 1;
+}
+
+.th-day-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #060b16;
+}
+
+:root:root .th-root input.th-day-input {
+  position: absolute;
+  top: -0.6rem;
+  left: -0.25rem;
+  width: calc(100% + 0.5rem);
+  height: 2.7rem;
+}
+
+.th-day-input::-webkit-slider-runnable-track {
+  height: 2.7rem;
+  background: none;
+}
+
+.th-day-input::-moz-range-track {
+  height: 2.7rem;
+  background: none;
+}
+
+.th-day-input::-webkit-slider-thumb {
+  width: 0.5rem;
+  height: 2.7rem;
+  border: 2px solid #060b16;
+  border-radius: 0.3rem;
+  background: #f2f6fb;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.th-day-input::-moz-range-thumb {
+  width: 0.25rem;
+  height: 2.45rem;
+  border: 2px solid #060b16;
+  border-radius: 0.3rem;
+  background: #f2f6fb;
+}
+
+.th-periods {
+  transition: opacity 0.3s;
+}
+
+.th-periods li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.4rem;
+  border-top: 1px solid var(--th-line);
+  color: var(--th-dim);
+}
+
+.th-periods li[data-on] {
+  color: var(--th-ink);
+}
+
+.th-periods li[data-on] .th-period-name {
+  font-weight: 600;
+}
+
+:root:root .th-root input.th-time {
+  width: auto;
+  min-height: 2.2rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--th-line);
+  border-radius: 0.4rem;
+  background-color: transparent;
+  color: var(--th-ink);
+  color-scheme: dark;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:root .th-root[data-sky='day'] input.th-time {
+  color-scheme: light;
+}
+
+.th-periods .th-round {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+.th-periods .th-stepper {
+  gap: 0.35rem;
+}
+
+.th-periods .th-stepper-value {
+  min-width: 3rem;
+  font-size: 1.3rem;
+}
+
+.th-clock {
+  position: fixed;
+  top: 5rem;
+  left: 50%;
+  z-index: 3;
+  font-family: var(--th-display);
+  font-size: clamp(2.6rem, 5vw, 4.6rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(-50%);
+  text-shadow: 0 0 1.5rem var(--th-shade);
+}
+
+/* ------------------------------------------------------------ history */
+
+.th-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.28rem;
+  height: 7rem;
+  margin-top: 1.2rem;
+}
+
+.th-bars button {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--th-faint);
+  font-size: 0.68rem;
+  transition: color 0.25s;
+}
+
+.th-bars button::before {
+  content: '';
+  height: calc((100% - 1.4rem) * var(--th-bar-n, 0.5));
+  border-radius: 0.15rem 0.15rem 0 0;
+  background: var(--th-bar-color);
+  opacity: 0.62;
+  transition: opacity 0.25s, transform 0.3s var(--th-ease);
+  transform-origin: bottom;
+}
+
+.th-bars button:hover::before {
+  opacity: 0.9;
+}
+
+.th-bars button[aria-pressed='true'] {
+  color: var(--th-ink);
+}
+
+.th-bars button[aria-pressed='true']::before {
+  opacity: 1;
+  box-shadow: 0 0 1rem var(--th-bar-color);
+}
+
+.th-facts {
+  display: grid;
+  margin: 1.1rem 0 0;
+}
+
+.th-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--th-line);
+}
+
+.th-facts dt {
+  color: var(--th-dim);
+}
+
+.th-facts dd {
+  margin: 0;
+  font-family: var(--th-display);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ summary */
+
+.th-summary button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.7rem 0;
+  border: 0;
+  border-top: 1px solid var(--th-line);
+  background: none;
+  color: var(--th-dim);
+  text-align: left;
+  transition: color 0.2s, padding 0.3s var(--th-ease);
+}
+
+.th-summary button span:nth-child(2) {
+  color: var(--th-ink);
+  font-family: var(--th-display);
+  font-size: 1.2rem;
+  text-align: right;
+}
+
+.th-summary button:hover {
+  padding-left: 0.5rem;
+  color: var(--th-ink);
+}
+
+.th-leave {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  margin-top: 1.5rem;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  background: var(--th-ink);
+  color: #060b16;
+  font-weight: 600;
+  transition: transform 0.25s var(--th-ease), background-color 0.25s;
+}
+
+.th-root[data-sky='day'] .th-leave {
+  color: #f2f6fb;
+}
+
+.th-leave:hover {
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------- misc */
+
+.th-hint {
+  position: fixed;
+  bottom: max(1.6rem, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  color: var(--th-dim);
+  font-size: 0.82rem;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.5s;
+}
+
+.th-hint[data-gone] {
+  opacity: 0;
+}
+
+.th-hint span {
+  width: 1px;
+  height: 2.2rem;
+  background: linear-gradient(var(--th-ink), transparent);
+  animation: th-fall 2.2s var(--th-ease) infinite;
+  transform-origin: top;
+}
+
+@keyframes th-fall {
+  0% { transform: scaleY(0); opacity: 0; }
+  35% { transform: scaleY(1); opacity: 1; }
+  100% { transform: translateY(1rem) scaleY(0.2); opacity: 0; }
+}
+
+.th-failed {
+  position: fixed;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 6;
+  padding: 0.7rem 1.1rem;
+  border-radius: 0.6rem;
+  background: #f2f6fb;
+  color: #7a1c10;
+  font-size: 0.92rem;
+  transform: translateX(-50%);
+}
+
+.th-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #060b16;
+  color: rgb(242 246 251 / 0.66);
+  font-family: var(--th-display);
+  font-size: 1.3rem;
+  font-style: italic;
+  transition: opacity 1.1s 0.15s, visibility 0s 1.3s;
+}
+
+.th-root[data-ready] .th-veil {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The one arrival: the camp fades up out of the night, then the words settle over it. */
+.th-top,
+.th-rail,
+.th-stage,
+.th-hint {
+  transition: opacity 1.2s var(--th-ease) 0.9s;
+}
+
+.th-root:not([data-ready]) :is(.th-top, .th-rail, .th-stage, .th-hint) {
+  opacity: 0;
+}
+
+/* ------------------------------------------- phone, and anything upright */
+
+/* The camera frames an upright screen from further back, with the camp in the top half, so the words go
+   underneath it on a tablet held upright as well as on a phone. */
+@media (max-width: 47.5rem) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 19/20) {
+  .th-top {
+    grid-template-columns: auto 1fr auto;
+    padding-inline: max(0.9rem, env(safe-area-inset-left)) max(0.9rem, env(safe-area-inset-right));
+  }
+
+  .th-back span {
+    display: none;
+  }
+
+  .th-back {
+    width: 2.75rem;
+    justify-content: center;
+  }
+
+  .th-top-title {
+    justify-self: start;
+  }
+
+  .th-top-end {
+    gap: 0.7rem;
+  }
+
+  /* The scale runs across the top instead of down the side. */
+  .th-rail {
+    top: calc(max(1.1rem, env(safe-area-inset-top)) + 2.9rem);
+    right: 1rem;
+    left: 1rem;
+    transform: none;
+  }
+
+  .th-rail ol {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: none;
+    border-top: 1px solid var(--th-line);
+  }
+
+  .th-rail-fill {
+    inset: 0 0 auto;
+    width: auto;
+    height: 2px;
+    transform: scaleX(var(--th-progress, 0));
+    transform-origin: left;
+  }
+
+  .th-rail button {
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    height: 2.75rem;
+  }
+
+  .th-rail-tick {
+    width: 1px;
+    height: 0.5rem;
+    transition: height 0.4s var(--th-ease), background-color 0.3s;
+  }
+
+  .th-rail button[aria-current='step'] .th-rail-tick {
+    width: 2px;
+    height: 1rem;
+  }
+
+  .th-rail-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Words sit at the foot of the screen and the picture keeps the top. */
+  .th-chapter,
+  .th-chapter[data-id='arrive'] {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .th-panel,
+  .th-chapter[data-id='arrive'] .th-panel {
+    width: 100%;
+    max-height: 60svh;
+    overflow-y: auto;
+    /* The words keep to a column a phone's width or so, however wide the sheet. */
+    padding: 3.2rem max(1.25rem, calc((100% - 34rem) / 2)) max(1.4rem, env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--th-shade) 3.2rem, var(--th-shade));
+    scrollbar-width: none;
+  }
+
+  .th-panel::before {
+    content: none;
+  }
+
+  .th-now {
+    --th-size: clamp(5.6rem, 31vw, 8.5rem);
+    margin-bottom: 0.7rem;
+  }
+
+  .th-status {
+    font-size: 1.12rem;
+  }
+
+  .th-note {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .th-title {
+    margin-bottom: 0.9rem;
+    font-size: 2rem;
+  }
+
+  .th-stepper-large .th-stepper-value {
+    --th-size: 4.6rem;
+  }
+
+  .th-ruler {
+    margin: 0.9rem 0 0.8rem;
+  }
+
+  .th-option {
+    padding: 0.6rem 0;
+  }
+
+  .th-option-detail {
+    font-size: 0.82rem;
+  }
+
+  .th-periods li {
+    min-height: 2.9rem;
+  }
+
+  .th-bars {
+    height: 5.2rem;
+  }
+
+  .th-hint {
+    top: calc(max(1.1rem, env(safe-area-inset-top)) + 6.4rem);
+    bottom: auto;
+  }
+
+  .th-hint span {
+    display: none;
+  }
+
+  .th-clock {
+    top: calc(max(1.1rem, env(safe-area-inset-top)) + 6rem);
+  }
+
+  .th-tag {
+    font-size: 0.66rem;
+  }
+
+  .th-tag b {
+    font-size: 1.05rem;
+  }
+}
+
+/* ------------------------------------------------ a phone on its side */
+
+/* Too little height for the words to float over the picture, so they take a strip down one side of
+   the screen and scroll inside it. */
+@media (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+  .th-rail {
+    top: calc(50% + 1.5rem);
+  }
+
+  .th-rail button {
+    height: 1.7rem;
+  }
+
+  .th-rail-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .th-chapter,
+  .th-chapter[data-id='arrive'] {
+    align-items: stretch;
+    padding: 4rem 0 0;
+  }
+
+  .th-panel,
+  .th-chapter[data-id='arrive'] .th-panel {
+    width: min(54%, 27rem);
+    overflow-y: auto;
+    padding: 0.5rem 2.5rem max(1rem, env(safe-area-inset-bottom)) calc(max(1.5rem, env(safe-area-inset-left)) + 2.6rem);
+    background: linear-gradient(to right, var(--th-shade) 70%, transparent);
+    scrollbar-width: none;
+  }
+
+  .th-chapter[data-side='right'] .th-panel {
+    padding-inline: 3rem max(1.5rem, env(safe-area-inset-right));
+    background: linear-gradient(to left, var(--th-shade) 70%, transparent);
+  }
+
+  .th-panel::before {
+    content: none;
+  }
+
+  .th-now {
+    --th-size: clamp(4.4rem, 26vh, 6.5rem);
+    margin-bottom: 0.5rem;
+  }
+
+  .th-title {
+    margin-bottom: 0.7rem;
+    font-size: 1.7rem;
+  }
+
+  /* No room for the scroll prompt, or for labels on the picture beside a strip of words. */
+  .th-hint,
+  .th-tags {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------- without a picture */
+
+.th-root[data-flat] {
+  --th-ink: #f2f6fb;
+  --th-dim: rgb(242 246 251 / 0.72);
+  --th-faint: rgb(242 246 251 / 0.46);
+  --th-line: rgb(242 246 251 / 0.2);
+  background: radial-gradient(120% 60% at 70% 0%, #17305a, transparent), linear-gradient(#0a1428, #060b16 60%);
+}
+
+.th-root[data-flat] .th-canvas {
+  display: none;
+}
+
+.th-root[data-flat] .th-top {
+  position: sticky;
+  top: 0;
+  padding-bottom: 0.8rem;
+  background: linear-gradient(#0a1428 60%, transparent);
+}
+
+.th-root[data-flat] .th-stage {
+  position: static;
+  display: grid;
+  gap: 4.5rem;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+  pointer-events: auto;
+}
+
+.th-root[data-flat] .th-chapter {
+  position: static;
+  display: block;
+  padding: 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+.th-root[data-flat] .th-panel,
+.th-root[data-flat] .th-chapter[data-id='arrive'] .th-panel {
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  transform: none;
+}
+
+.th-root[data-flat] .th-panel::before {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-root *,
+  .th-root *::before,
+  .th-root *::after {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+
+  html.th-active {
+    scroll-snap-type: none;
+  }
+}

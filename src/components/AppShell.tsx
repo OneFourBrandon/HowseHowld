@@ -7,6 +7,7 @@ import {
   Home,
   ListTodo,
   Settings,
+  Thermometer,
   WalletMinimal,
   WifiOff,
   X,
@@ -32,6 +33,7 @@ const navItems: Array<{
     feature: ['calendar', 'courses'],
   },
   { to: '/driveway', label: 'Driveway', icon: Car, feature: 'driveway' },
+  { to: '/thermostat', label: 'Thermostat', icon: Thermometer },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
