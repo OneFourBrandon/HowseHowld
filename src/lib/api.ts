@@ -442,6 +442,9 @@ export const voteChoreClaim = (claimId: UUID, choice: 'approve' | 'reject') =>
 export const noteChoreClaim = (claimId: UUID, note: string) =>
   invokeRpc('note_chore_claim', { p_claim_id: claimId, p_note: note })
 
+export const updateChorePenalty = (householdId: UUID, amountCents: number) =>
+  invokeRpc('update_chore_penalty', { p_household_id: householdId, p_amount_cents: amountCents })
+
 export const updateChoreGracePeriod = (householdId: UUID, minutes: number) =>
   invokeRpc('update_chore_grace_period', { p_household_id: householdId, p_minutes: minutes })
 
@@ -669,7 +672,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
         .filter((reminder: { type?: string }) => reminder.type === 'local_time')
         .map((reminder: { value: string }) => reminder.value.slice(0, 5)),
       shareCodeLast4: household.join_code_last4 ?? undefined,
-      penaltyTiers: household.penalty_tiers ?? undefined,
+      chorePenaltyCents: household.chore_penalty_cents ?? undefined,
       choreGraceMinutes: household.chore_grace_minutes ?? undefined,
     },
     members: memberRows.map((row) => {

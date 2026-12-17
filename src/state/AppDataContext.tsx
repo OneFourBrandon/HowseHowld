@@ -11,7 +11,6 @@ import {
 import { renewPushSubscription } from '../lib/push'
 import { randomRotationStart } from '../lib/rotation'
 import { allocateBillShares } from '../lib/shares'
-import { validatePenaltyTiers } from '../lib/penalties'
 import { CLAIM_VOTE_HOURS, MAX_GRACE_MINUTES, canHouseholdClaim, claimDeadlineFor, claimForInfraction, claimOutcome, claimRewardFor, claimVoterIds, isLiveClaim } from '../lib/chores'
 import { preparePhoto } from '../lib/photos'
 import { demoSnapshot } from '../data/demo'
@@ -77,6 +76,7 @@ interface AppDataContextValue {
   voteChoreClaim: (claimId: UUID, vote: ChoreClaimVote) => Promise<void>
   noteChoreClaim: (claimId: UUID, note: string) => Promise<void>
   claimPhotoUrls: (paths: string[]) => Promise<Map<string, string>>
+  updateChorePenalty: (amountCents: MoneyCents) => Promise<void>
   updateChoreGracePeriod: (minutes: number) => Promise<void>
   addExpense: (expense: NewExpense) => Promise<void>
   updateExpenseAmount: (id: UUID, amount: number, expected: number) => Promise<void>
@@ -120,7 +120,6 @@ interface AppDataContextValue {
   updateProfile: (displayName: string, avatar?: File | null) => Promise<void>
   updateHouseholdFeatures: (features: HouseholdFeature[]) => Promise<void>
   updateHouseholdTaskReminders: (times: string[]) => Promise<void>
-  updatePenaltyTiers: (tiers: number[]) => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -589,6 +588,15 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const claimPhotoUrls = useCallback(async (paths: string[]) =>
     demoMode ? new Map(paths.map(path => [path, path])) : api.getClaimPhotoUrls(paths),
   [demoMode])
+
+  const updateChorePenalty = useCallback(async (amountCents: MoneyCents) => run(
+    'household:penalty', async () => {
+      if (data.members.find(member => member.id === data.household.currentMemberId)?.role !== 'owner') throw new Error('Only the admin can change the chore penalty.')
+      if (!Number.isInteger(amountCents) || amountCents < 1 || amountCents > 1_000_000) throw new Error('Enter an amount between $0.01 and $10,000.00.')
+      if (!demoMode) await api.updateChorePenalty(data.household.id, amountCents)
+      setData(current => ({ ...current, household: { ...current.household, chorePenaltyCents: amountCents } }))
+    }, 'Chore penalty saved.',
+  ), [data.members, data.household.currentMemberId, data.household.id, demoMode, run])
 
   const updateChoreGracePeriod = useCallback(async (minutes: number) => run(
     'household:grace', async () => {
@@ -1534,15 +1542,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     [data.household.id, demoMode, run],
   )
 
-  const updatePenaltyTiers = useCallback(async (tiers: number[]) => run(
-    'household:penalties', async () => {
-      if (data.members.find(member => member.id === data.household.currentMemberId)?.role !== 'owner') throw new Error('Only the admin can change penalty tiers.')
-      validatePenaltyTiers(tiers)
-      if (!demoMode) await api.invokeRpc('update_penalty_tiers', { p_household_id: data.household.id, p_tiers: tiers })
-      setData(current => ({ ...current, household: { ...current.household, penaltyTiers: [...tiers] } }))
-    }, 'Penalty tiers saved.',
-  ), [data.members, data.household.currentMemberId, data.household.id, demoMode, run])
-
   const value = useMemo<AppDataContextValue>(
     () => ({
       data,
@@ -1565,6 +1564,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       voteChoreClaim,
       noteChoreClaim,
       claimPhotoUrls,
+      updateChorePenalty,
       updateChoreGracePeriod,
       addExpense,
       reverseExpense,
@@ -1601,7 +1601,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateProfile,
       updateHouseholdFeatures,
       updateHouseholdTaskReminders,
-      updatePenaltyTiers,
       refresh,
     }),
     [
@@ -1625,6 +1624,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       voteChoreClaim,
       noteChoreClaim,
       claimPhotoUrls,
+      updateChorePenalty,
       updateChoreGracePeriod,
       addExpense,
       reverseExpense,
@@ -1660,7 +1660,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateProfile,
       updateHouseholdFeatures,
       updateHouseholdTaskReminders,
-      updatePenaltyTiers,
       refresh,
     ],
   )

@@ -3088,9 +3088,7 @@
   font-size: var(--sl-fs-meta);
 }
 
-/* Grace period and penalties put their description first in the form, under the
-   header: it sits as close to the title as a slate card's note, on one measure
-   with the rows under it. */
+/* Keep house rule descriptions close to their headings. */
 :root[data-design="slate"] .sl-embed .section-header + form > p.text-sm:first-child {
   margin-top: -.75rem;
   font-size: var(--sl-fs-meta);
@@ -3105,20 +3103,6 @@
 
 :root[data-design="slate"] .sl-embed .grab-card strong[class*="text-[#8b6522]"] {
   color: var(--sl-ink);
-}
-
-/* Penalty tiers are rows on the card, not boxes inside it. */
-:root[data-design="slate"] .sl-penalties fieldset {
-  gap: 0;
-  border-top: 1px solid var(--sl-line);
-}
-
-:root[data-design="slate"] .sl-penalties fieldset > div.rounded-xl.border {
-  padding: .5rem 0;
-  border: 0;
-  border-bottom: 1px solid var(--sl-line);
-  border-radius: 0;
-  background: transparent;
 }
 
 /* Add class is a section's action, not the page's: the page's main action is New. */

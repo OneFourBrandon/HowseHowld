@@ -67,7 +67,7 @@ export interface Household {
   }
   enabledFeatures: HouseholdFeature[]
   defaultTaskReminderTimes: string[]
-  penaltyTiers?: number[]
+  chorePenaltyCents?: MoneyCents
   choreGraceMinutes?: number
   shareCodeLast4?: string
 }

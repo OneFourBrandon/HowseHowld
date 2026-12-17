@@ -9,7 +9,7 @@ server-authoritative deadlines.
 - One Supabase project for any number of isolated households
 - Email magic-link admin accounts, anonymous share-code resident accounts, and optional later identity linking
 - Household setup with address, feature selection, and owner-rotatable hashed share codes
-- Per-task rotations, fixed/manual/one-off tasks, Toronto-time deadlines, reminders, completion, escalation, disputes, and peer voting
+- Per-task rotations, fixed/manual/one-off tasks, Toronto-time deadlines, reminders, completion, an admin-set flat fee for missed chores, disputes, and peer voting
 - Immutable double-entry expense ledger, multiple payers/beneficiaries, deterministic cent splitting, confirmed settlements, receipt storage, and household-fund payments
 - Household calendar, `.ics` file/URL import, full roommate course visibility, and recurring schedule preservation
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings

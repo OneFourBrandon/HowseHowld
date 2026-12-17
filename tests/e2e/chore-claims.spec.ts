@@ -35,8 +35,22 @@ test('an uninvolved roommate decides a submitted claim', async ({ page }) => {
   await expect(card.getByText('Liam’s note')).toBeVisible()
   await expect(card.getByRole('button', { name: 'Forgive infraction' })).toHaveCount(0)
   await card.getByRole('button', { name: 'Approve' }).click()
-  await expect(card.getByText('Maya covered this and earned $15.00')).toBeVisible()
+  await expect(card.getByText('Maya covered this and earned $10.00')).toBeVisible()
   await expect(card).toContainText('Covered')
+})
+
+test('the admin sets one flat penalty for missed chores', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('howsehowld:design', 'slate'))
+  await page.goto('/settings')
+  const amount = page.getByRole('textbox', { name: 'Amount per miss (CAD)' })
+  const save = page.getByRole('button', { name: 'Save penalty' })
+  await expect(amount).toHaveValue('10.00')
+  await amount.fill('0')
+  await expect(save).toBeDisabled()
+  await amount.fill('12.5')
+  await save.click()
+  await expect(amount).toHaveValue('12.50')
+  await expect(save).toBeDisabled()
 })
 
 test('the admin sets the household grace period', async ({ page }) => {

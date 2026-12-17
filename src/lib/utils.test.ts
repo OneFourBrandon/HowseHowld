@@ -5,7 +5,6 @@ import {
   isLedgerBalanced,
   nextOpenOccurrencePerTask,
   nextRotationMember,
-  penaltyForPriorMisses,
   resolvePeerVote,
   splitEvenly,
   taskCompletionAvailability,
@@ -20,18 +19,6 @@ describe('shared expense splitting', () => {
       { memberId: 'member-c', amountCents: 333 },
     ])
     expect(shares.reduce((sum, share) => sum + share.amountCents, 0)).toBe(1001)
-  })
-})
-
-describe('penalty escalation', () => {
-  it.each([
-    [0, 1000],
-    [1, 1500],
-    [2, 2000],
-    [4, 3000],
-    [20, 3000],
-  ])('maps %i prior misses to %i cents', (prior, expected) => {
-    expect(penaltyForPriorMisses(prior)).toBe(expected)
   })
 })
 
