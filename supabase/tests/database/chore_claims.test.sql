@@ -1,7 +1,7 @@
 -- Grace period and chore claim coverage; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(127);
+select plan(133);
 
 -- Four roommates in one house (Ashton is the admin) and two in another. Priya
 -- (user 7) joins the first house partway through.
@@ -89,7 +89,7 @@ select private.process_due_work();
 select is((select status::text from public.task_occurrences where id = pg_temp.occ(1)), 'assigned', 'a chore inside its grace period is not missed');
 select is((select status::text from public.task_occurrences where id = pg_temp.occ(2)), 'missed', 'a chore past its grace period is missed');
 select is((select status::text from public.task_occurrences where id = pg_temp.occ(8)), 'missed', 'one minute past the grace period counts as missed');
-select is((select amount_cents from public.infractions where occurrence_id = pg_temp.occ(2)), 1000, 'the first miss uses the first tier');
+select is((select amount_cents from public.infractions where occurrence_id = pg_temp.occ(2)), 1000, 'the default penalty is $10');
 -- Scheduled for yesterday and still inside its grace period, whatever time the suite runs.
 insert into public.task_occurrences (id, household_id, task_id, scheduled_date, assignee_member_id, due_at, created_at)
 values (pg_temp.occ(22), 'c1000000-0000-4000-8000-000000000000', 'c1300000-0000-4000-8000-000000000022',
@@ -173,7 +173,7 @@ select throws_ok($$select public.forgive_infraction((select id from public.infra
 select pg_temp.as_user(3);
 select throws_ok($$select public.vote_chore_claim(pg_temp.claim_for(2), 'reject')$$, 'P0001', 'This vote is closed', 'a decided claim takes no more votes');
 
--- $15 penalty: Ashton -15, Greg +15, fund 0.
+-- A previous upheld miss does not increase the next charge or reward.
 reset role;
 select pg_temp.occurrence(0, 'c1100000-0000-4000-8000-000000000001', now() - interval '2 days');
 update public.task_occurrences set status = 'missed' where id = pg_temp.occ(0);
@@ -181,25 +181,25 @@ insert into public.infractions (household_id, occurrence_id, member_id, amount_c
 values ('c1000000-0000-4000-8000-000000000000', pg_temp.occ(0), 'c1100000-0000-4000-8000-000000000001', 1000, 'upheld', now() - interval '1 day', now() + interval '6 days');
 select pg_temp.occurrence(3, 'c1100000-0000-4000-8000-000000000001', now() - interval '5 hours');
 select private.process_due_work();
-select is((select amount_cents from public.infractions where occurrence_id = pg_temp.occ(3)), 1500, 'a second miss uses the second tier');
+select is((select amount_cents from public.infractions where occurrence_id = pg_temp.occ(3)), 1000, 'the penalty stays at $10 after an upheld miss');
 select set_config('test.before3', pg_temp.photo(3, 'before.jpg', 2), true);
 select set_config('test.after3', pg_temp.photo(3, 'after.jpg', 2), true);
 set local role authenticated;
 select pg_temp.as_user(2);
-select lives_ok($$select public.claim_missed_chore(pg_temp.occ(3), current_setting('test.before3'))$$, 'a roommate can claim a $15 miss');
-select is((select reward_cents from public.chore_claims where id = pg_temp.claim_for(3)), 1500, 'the reward is the whole $15 penalty');
+select lives_ok($$select public.claim_missed_chore(pg_temp.occ(3), current_setting('test.before3'))$$, 'a roommate can claim a $10 miss');
+select is((select reward_cents from public.chore_claims where id = pg_temp.claim_for(3)), 1000, 'the reward is the whole $10 penalty');
 select lives_ok($$select public.submit_chore_claim(pg_temp.claim_for(3), current_setting('test.after3'))$$, 'the claimer submits the after photo');
 select pg_temp.as_user(3);
 select lives_ok($$select public.vote_chore_claim(pg_temp.claim_for(3), 'approve')$$, 'first approval recorded');
 select pg_temp.as_user(4);
 select is(public.vote_chore_claim(pg_temp.claim_for(3), 'approve')::text, 'approved', 'two approvals approve the claim');
-select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000001'), -1500::bigint, 'the assignee pays the full $15');
-select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000002'), 1500::bigint, 'the roommate who covered it earns the whole $15');
-select is((select count(*)::integer from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.household_fund), 0, 'the fund gets no entry on a $15 penalty');
-select is((select e.fund_liability_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000001'), 0::bigint, 'nothing is owed to the fund on a covered $15 penalty');
+select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000001'), -1000::bigint, 'the assignee pays the full $10');
+select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000002'), 1000::bigint, 'the roommate who covered it earns the whole $10');
+select is((select count(*)::integer from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.household_fund), 0, 'the fund gets no entry on a $10 penalty');
+select is((select e.fund_liability_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(3) and e.member_id = 'c1100000-0000-4000-8000-000000000001'), 0::bigint, 'nothing is owed to the fund on a covered $10 penalty');
 reset role;
-select is((select (net_cents, fund_owed_cents)::text from public.member_balances where member_id = 'c1100000-0000-4000-8000-000000000001'), '(-2500,0)', 'Ashton''s balance carries both covered penalties and owes the fund nothing');
-select is((select (net_cents, fund_owed_cents)::text from public.member_balances where member_id = 'c1100000-0000-4000-8000-000000000002'), '(2500,0)', 'Greg''s balance carries both full rewards');
+select is((select (net_cents, fund_owed_cents)::text from public.member_balances where member_id = 'c1100000-0000-4000-8000-000000000001'), '(-2000,0)', 'Ashton''s balance carries both covered penalties and owes the fund nothing');
+select is((select (net_cents, fund_owed_cents)::text from public.member_balances where member_id = 'c1100000-0000-4000-8000-000000000002'), '(2000,0)', 'Greg''s balance carries both full rewards');
 
 -- Rejection: Maya claims Greg's chore, Ashton and Noah reject it.
 reset role;
@@ -269,13 +269,23 @@ select ok(not has_table_privilege('authenticated', 'public.chore_claims', 'inser
 select ok(not has_table_privilege('authenticated', 'public.chore_claim_votes', 'update'), 'members cannot edit claim votes directly');
 
 -- A fund payment marks only posted, uncovered penalties as paid. Greg has a
--- posted $10 penalty (12) and a newer miss (13) that Maya and Noah upheld but
+-- posted $12.50 penalty (12) and a newer miss (13) that Maya and Noah upheld but
 -- that has not posted yet. Ashton covers 13 while Greg pays off 12.
+set local role authenticated;
+select pg_temp.as_user(2);
+select throws_ok($$select public.update_chore_penalty('c1000000-0000-4000-8000-000000000000', 1250)$$, 'P0001', 'Only the admin can change the chore penalty.', 'a member cannot set the rate');
+select pg_temp.as_user(1);
+select throws_ok($$select public.update_chore_penalty('c1000000-0000-4000-8000-000000000000', 0)$$, 'P0001', 'Enter an amount between $0.01 and $10,000.00.', 'a penalty must be positive');
+select lives_ok($$select public.update_chore_penalty('c1000000-0000-4000-8000-000000000000', 1250)$$, 'the admin sets one rate for both outcomes');
+reset role;
 select pg_temp.occurrence(12, 'c1100000-0000-4000-8000-000000000002', now() - interval '5 hours');
 select pg_temp.occurrence(13, 'c1100000-0000-4000-8000-000000000002', now() - interval '5 hours');
 select private.process_due_work();
+-- Later rate changes must not reprice either miss.
+select public.update_chore_penalty('c1000000-0000-4000-8000-000000000000', 1000);
 update public.infractions set dispute_deadline = now() - interval '1 minute' where occurrence_id = pg_temp.occ(12);
 select private.process_due_work();
+select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(12) and e.household_fund), 1250::bigint, 'the account receives the saved rate for an unclaimed miss');
 select set_config('test.before13', pg_temp.photo(13, 'before.jpg', 1), true);
 select set_config('test.after13', pg_temp.photo(13, 'after.jpg', 1), true);
 set local role authenticated;
@@ -285,9 +295,10 @@ select pg_temp.as_user(4);
 select is(public.cast_infraction_vote((select id from public.infractions where occurrence_id = pg_temp.occ(13)), 'uphold')::text, 'upheld', 'roommates uphold Greg''s second miss before it posts');
 select pg_temp.as_user(1);
 select lives_ok($$select public.claim_missed_chore(pg_temp.occ(13), current_setting('test.before13'))$$, 'Ashton covers an upheld miss that has not posted');
+select is((select reward_cents from public.chore_claims where id = pg_temp.claim_for(13)), 1250, 'a claim offers the same saved rate');
 select lives_ok($$select public.submit_chore_claim(pg_temp.claim_for(13), current_setting('test.after13'))$$, 'Ashton submits the after photo');
 select pg_temp.as_user(2);
-select set_config('test.fund13', public.propose_fund_payment(1000)::text, true);
+select set_config('test.fund13', public.propose_fund_payment(1250)::text, true);
 select pg_temp.as_user(1);
 select lives_ok($$select public.confirm_fund_payment(current_setting('test.fund13')::uuid, true)$$, 'Ashton confirms Greg''s fund payment');
 select is((select status::text from public.infractions where occurrence_id = pg_temp.occ(12)), 'paid', 'the posted penalty is paid off');
@@ -297,6 +308,7 @@ select lives_ok($$select public.vote_chore_claim(pg_temp.claim_for(13), 'approve
 select pg_temp.as_user(4);
 select is(public.vote_chore_claim(pg_temp.claim_for(13), 'approve')::text, 'approved', 'the claim still approves after the fund payment');
 select isnt((select ledger_transaction_id from public.infractions where occurrence_id = pg_temp.occ(13)), null, 'the covered penalty posts');
+select is((select e.amount_cents from public.ledger_entries e join public.infractions i on i.ledger_transaction_id = e.transaction_id where i.occurrence_id = pg_temp.occ(13) and e.member_id = 'c1100000-0000-4000-8000-000000000001'), 1250::bigint, 'the covering roommate receives the full saved rate');
 
 -- Ashton's covered penalties (2 and 3) leave him owing the fund nothing. Once
 -- his uncovered miss 7 posts, paying the fund marks only 7 paid: 3 was covered,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 
-test('admin penalty tiers drive new infractions without changing existing amounts', async () => {
+test('misses stay at the household base amount and historical charges are preserved', async () => {
   const db = new PGlite()
   try {
     await db.exec(`
@@ -11,7 +11,9 @@ test('admin penalty tiers drive new infractions without changing existing amount
       create schema private;
       create type public.infraction_status as enum ('pending','disputed','upheld','excused','paid');
       create type public.infraction_vote_choice as enum ('uphold','excuse');
-      create table public.households(id uuid primary key);
+      create table public.households(id uuid primary key, chore_grace_minutes integer default 240);
+      create table public.chore_claims(id uuid, status text, claim_deadline timestamptz, resolved_at timestamptz);
+      create function private.infraction_has_live_claim(uuid) returns boolean language sql as $$ select false $$;
       create table public.household_members(id uuid primary key, household_id uuid, role text, active boolean default true);
       create table public.task_definitions(id uuid, household_id uuid, active boolean, recurrence jsonb);
       create table public.task_occurrences(id uuid primary key, household_id uuid, assignee_member_id uuid, status text, due_at timestamptz);
@@ -36,33 +38,26 @@ test('admin penalty tiers drive new infractions without changing existing amount
     `)
     await db.exec(await readFile(new URL('../supabase/migrations/20260908163422_configurable_penalty_tiers.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/20260908171151_infraction_review_week.sql', import.meta.url), 'utf8'))
-    assert.deepEqual((await db.query('select penalty_tiers from households')).rows[0].penalty_tiers, [1000,1500,2000,2500,3000])
-    const save = "select public.update_penalty_tiers('00000000-0000-0000-0000-000000000001', $1::integer[])"
-    await db.exec("set test.actor = '00000000-0000-0000-0000-000000000003'; set role authenticated;")
-    await assert.rejects(db.query(save, [[500,2500,4000]]), /Only the admin/)
-    await db.exec("set test.actor = '00000000-0000-0000-0000-000000000002';")
-    for (const invalid of [[], [0], [100,null], [100,50]]) {
-      await assert.rejects(db.query(save, [invalid]), /Choose 1 to 20/)
-    }
-    await db.query(save, [[500,2500,4000]])
-    await db.exec(`reset role;
-      insert into task_occurrences values ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003','assigned',now()-interval '1 hour');
-      select private.process_due_work();
-    `)
-    assert.equal((await db.query('select amount_cents from infractions')).rows[0].amount_cents,500)
-    assert.equal((await db.query("select dispute_deadline = created_at + interval '7 days' as week from infractions")).rows[0].week,true)
     await db.exec(`
+      update households set penalty_tiers = array[500,2500,4000];
       insert into infractions(household_id,member_id,amount_cents,status,created_at,dispute_deadline)
-      select '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003',1000,'upheld',now()-interval '2 days',now()+interval '1 day' from generate_series(1,4);
-      insert into task_occurrences values ('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003','assigned',now()-interval '1 hour');
+      select '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003',4000,
+        'upheld',now()-interval '2 days',now()+interval '1 day' from generate_series(1,4);
+    `)
+    await db.exec(await readFile(new URL('../supabase/migrations/20261217000000_flat_chore_penalties.sql', import.meta.url), 'utf8'))
+    assert.deepEqual((await db.query('select * from households')).rows[0], {
+      id: '00000000-0000-0000-0000-000000000001', chore_grace_minutes: 240, chore_penalty_cents: 500,
+    })
+    assert.equal((await db.query("select to_regprocedure('public.update_penalty_tiers(uuid,integer[])') as proc")).rows[0].proc, null)
+    await db.exec(`
+      insert into task_occurrences values ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003','assigned',now()-interval '5 hours');
       select private.process_due_work();
     `)
-    assert.equal((await db.query("select amount_cents from infractions where occurrence_id='00000000-0000-0000-0000-000000000005'")).rows[0].amount_cents,4000)
-    await db.exec('set role authenticated;')
-    await db.query(save, [[750]])
-    await db.exec('reset role;')
-    assert.equal((await db.query("select amount_cents from infractions where occurrence_id='00000000-0000-0000-0000-000000000004'")).rows[0].amount_cents,500)
-    assert.equal((await db.query("select has_function_privilege('anon','public.update_penalty_tiers(uuid,integer[])','execute') as allowed")).rows[0].allowed,false)
+    assert.equal((await db.query('select count(*)::integer as kept from infractions where amount_cents=4000')).rows[0].kept,4)
+    assert.deepEqual((await db.query(`
+      select amount_cents, dispute_deadline = created_at + interval '7 days' as week
+      from infractions where occurrence_id='00000000-0000-0000-0000-000000000004'
+    `)).rows, [{ amount_cents: 500, week: true }])
     await db.exec("update infractions set status='disputed' where occurrence_id='00000000-0000-0000-0000-000000000004'; set test.actor = '00000000-0000-0000-0000-000000000003'; set role authenticated;")
     const vote = "select private.cast_infraction_vote_impl((select id from infractions where occurrence_id='00000000-0000-0000-0000-000000000004'), 'excuse') as status"
     await db.exec('reset role; grant select on infractions to authenticated; set role authenticated;')
