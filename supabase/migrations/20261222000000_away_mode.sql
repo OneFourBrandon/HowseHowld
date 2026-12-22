@@ -333,6 +333,28 @@ begin
 end
 $$;
 
+-- The queue chores that can be handed out on a day: someone in the rotation is
+-- home and gets the same three hours' notice, except for one added or edited that day.
+create function private.queue_chores_on(p_household_id uuid, p_date date)
+returns setof public.task_definitions
+language sql stable security definer set search_path = '' as $$
+  select task.*
+  from public.task_definitions task
+  join public.households house on house.id = task.household_id
+  cross join lateral (select (p_date + task.due_time) at time zone house.timezone as due_at) turn
+  where task.household_id = p_household_id
+    and task.active
+    and task.assignment_mode = 'rotation'
+    and task.recurrence->>'frequency' = 'rolling_queue'
+    and task.starts_on <= p_date
+    and (task.ends_on is null or task.ends_on >= p_date)
+    and turn.due_at > now()
+    and (turn.due_at > now() + interval '3 hours'
+      or (greatest(task.created_at, task.updated_at) at time zone house.timezone)::date >= p_date)
+    and (private.pick_chore_assignee(task.id, p_date)).assignee_id is not null
+$$;
+revoke all on function private.queue_chores_on(uuid, date) from public, anon, authenticated;
+
 -- The queue passes over a chore on a day when nobody in its rotation is home.
 create or replace function private.ensure_rolling_queue_occurrences_impl(
   p_household_id uuid,
@@ -347,6 +369,8 @@ declare
   v_house public.households%rowtype;
   v_date date;
   v_start_date date;
+  v_free date;
+  v_cutoff timestamptz := now() + interval '3 hours';
   v_winner public.task_definitions%rowtype;
   v_open_count integer;
   v_pick record;
@@ -369,6 +393,65 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
+
+  -- Turns can be booked far ahead while people are away. When someone joins or
+  -- edits a queue chore in the meantime and an earlier day could be used after
+  -- all, the turns after that day are booked again.
+  select greatest(
+    (now() at time zone v_house.timezone)::date,
+    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date)
+  )
+  into v_start_date
+  from public.task_occurrences occurrence
+  join public.task_definitions task on task.id = occurrence.task_id
+  where occurrence.household_id = p_household_id
+    and task.recurrence->>'frequency' = 'rolling_queue'
+    and not (occurrence.status = 'assigned' and occurrence.due_at > v_cutoff);
+
+  select min(day.value)::date into v_free
+  from generate_series(v_start_date, (
+    select max(occurrence.scheduled_date) - 1
+    from public.task_occurrences occurrence
+    join public.task_definitions task on task.id = occurrence.task_id
+    where occurrence.household_id = p_household_id
+      and occurrence.status = 'assigned'
+      and task.recurrence->>'frequency' = 'rolling_queue'
+  ), interval '1 day') day(value)
+  where not exists (
+    select 1
+    from public.task_occurrences occurrence
+    join public.task_definitions task on task.id = occurrence.task_id
+    where occurrence.household_id = p_household_id
+      and occurrence.scheduled_date = day.value::date
+      and task.recurrence->>'frequency' = 'rolling_queue'
+  )
+  and exists (
+    select 1 from private.queue_chores_on(p_household_id, day.value::date) chore
+    where not exists (
+      select 1 from public.task_occurrences
+      where task_id = chore.id and status = 'assigned'
+    )
+  );
+
+  if v_free is not null then
+    with stopped as (
+      delete from public.task_occurrences
+      where id in (
+        select occurrence.id
+        from public.task_occurrences occurrence
+        join public.task_definitions task on task.id = occurrence.task_id
+        where occurrence.household_id = p_household_id
+          and occurrence.status = 'assigned' and occurrence.due_at > v_cutoff
+          and occurrence.scheduled_date > v_free
+          and task.recurrence->>'frequency' = 'rolling_queue'
+        for update of occurrence skip locked
+      )
+      returning id
+    )
+    update public.notification_outbox set status = 'cancelled'
+    where entity_type = 'task_occurrence' and status = 'pending'
+      and entity_id in (select id from stopped);
+  end if;
 
   select count(*)::integer into v_open_count
   from public.task_occurrences occurrence
@@ -395,20 +478,13 @@ begin
     select generate_series(v_start_date, v_start_date + v_horizon, interval '1 day')::date
   loop
     select candidate.* into v_winner
-    from public.task_definitions candidate
-    where candidate.household_id = p_household_id
-      and candidate.active
-      and candidate.assignment_mode = 'rotation'
-      and candidate.recurrence->>'frequency' = 'rolling_queue'
-      and candidate.starts_on <= v_date
-      and (candidate.ends_on is null or candidate.ends_on >= v_date)
-      and not exists (
-        select 1
-        from public.task_occurrences open_occurrence
-        where open_occurrence.task_id = candidate.id
-          and open_occurrence.status = 'assigned'
-      )
-      and (private.pick_chore_assignee(candidate.id, v_date)).assignee_id is not null
+    from private.queue_chores_on(p_household_id, v_date) candidate
+    where not exists (
+      select 1
+      from public.task_occurrences open_occurrence
+      where open_occurrence.task_id = candidate.id
+        and open_occurrence.status = 'assigned'
+    )
     order by
       (select count(*) from public.task_occurrences history where history.task_id = candidate.id),
       candidate.starts_on,
@@ -419,29 +495,13 @@ begin
       -- The day belongs to a queued chore that is still open, so the next one is
       -- chosen when that is done. Booking past it, to the day someone who is away
       -- gets back, would leave the days in between empty.
-      if exists (
-        select 1 from public.task_definitions open_task
-        where open_task.household_id = p_household_id
-          and open_task.active
-          and open_task.assignment_mode = 'rotation'
-          and open_task.recurrence->>'frequency' = 'rolling_queue'
-          and open_task.starts_on <= v_date
-          and (open_task.ends_on is null or open_task.ends_on >= v_date)
-          and (private.pick_chore_assignee(open_task.id, v_date)).assignee_id is not null
-      ) then return 0; end if;
+      if exists (select 1 from private.queue_chores_on(p_household_id, v_date)) then return 0; end if;
       continue;
     end if;
 
     select * into v_pick from private.pick_chore_assignee(v_winner.id, v_date);
 
     v_due := (v_date + v_winner.due_time) at time zone v_house.timezone;
-    -- The same three hours' notice, except for a chore added or edited today.
-    if v_due <= now() or (v_due <= now() + interval '3 hours'
-      and (greatest(v_winner.created_at, v_winner.updated_at) at time zone v_house.timezone)::date < v_date)
-    then
-      continue;
-    end if;
-
     v_occurrence_id := null;
     insert into public.task_occurrences(
       household_id, task_id, scheduled_date, assignee_member_id, due_at,
@@ -501,6 +561,25 @@ begin
 end
 $$;
 revoke all on function private.lock_chores(uuid) from public, anon, authenticated;
+
+create function private.lock_chores_of_task(p_task_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_household uuid;
+begin
+  select household_id into v_household from public.task_definitions where id = p_task_id;
+  if private.is_household_member(v_household) then perform private.lock_chores(v_household); end if;
+end
+$$;
+revoke all on function private.lock_chores_of_task(uuid) from public, anon;
+grant execute on function private.lock_chores_of_task(uuid) to authenticated;
+
+-- Editing a chore can hand over others too, so it waits its turn as well.
+create or replace function public.update_task(p_task_id uuid, p_input jsonb)
+returns void language sql security invoker set search_path = '' as $$
+  select private.lock_chores_of_task(p_task_id);
+  select private.update_task_impl(p_task_id, p_input);
+$$;
 
 -- Brings the open chores a roommate is part of in line with who is home. Rows
 -- are changed in place where possible, so only real changes reach the history
@@ -751,6 +830,9 @@ begin
   select (now() at time zone timezone)::date into v_today from public.households where id = p_household_id;
   v_from := greatest(coalesce(p_away_from, v_today), v_today);
   if p_back_on <= v_from then raise exception 'The day you are back has to be after the day you leave.'; end if;
+  -- Changing the dates while away keeps the day you left.
+  select coalesce(min(away_from), v_from) into v_from from public.household_members
+  where id = v_member and away_from = p_away_from and back_on > v_today;
   if p_back_on > v_today + 365 then raise exception 'Choose a day within the next year.'; end if;
 
   update public.household_members set away_from = v_from, back_on = p_back_on where id = v_member;

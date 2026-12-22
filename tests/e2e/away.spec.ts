@@ -48,7 +48,7 @@ for (const design of ['classic', 'slate'] as const) {
     // The overview says so too.
     await page.getByRole('link', { name: /Overview/ }).last().click()
     await expect(page.getByRole('main').getByText(design === 'slate' ? `Away until ${day(13).label}` : 'You’re away')).toBeVisible()
-    if (design === 'classic') await expect(page.getByText('Kitchen · Covering for you')).toBeVisible()
+    if (design === 'classic') await expect(page.getByText('Covering for you · Kitchen')).toBeVisible()
     await page.getByRole('link', { name: /Chores/ }).last().click()
 
     await notice.getByRole('button', { name: 'I’m back' }).click()
@@ -92,6 +92,17 @@ test('a trip can be planned, moved and called off', async ({ page }) => {
   await expect(notice).toHaveCount(0)
 })
 
+test('the new design’s overview lists a planned trip', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('howsehowld:design', 'slate'))
+  await page.goto('/chores')
+  await page.getByRole('button', { name: 'Going away' }).click()
+  await page.getByRole('dialog').getByLabel('Leaving').fill(day(4).key)
+  await page.getByRole('dialog').getByLabel('Back on').fill(day(13).key)
+  await page.getByRole('dialog').getByRole('button', { name: 'Go away' }).click()
+  await page.getByRole('link', { name: /Overview/ }).last().click()
+  await expect(page.getByRole('main').getByText(`Away from ${day(4).label}`)).toBeVisible()
+})
+
 test('being away ends by itself on the return date', async ({ page }) => {
   await page.goto('/chores')
   await page.getByRole('button', { name: 'Going away' }).click()
@@ -102,6 +113,22 @@ test('being away ends by itself on the return date', async ({ page }) => {
   await page.clock.fastForward('14:30:00')
   await expect(notice).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Going away' })).toBeVisible()
+})
+
+test('changing the dates while away keeps the day you left', async ({ page }) => {
+  await page.goto('/chores')
+  await page.getByRole('button', { name: 'Going away' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Back on').fill(day(13).key)
+  await dialog.getByRole('button', { name: 'Go away' }).click()
+  await page.clock.fastForward('48:00:00')
+  await page.getByRole('button', { name: 'Change dates' }).click()
+  await expect(dialog.getByLabel('Leaving')).toHaveValue(day(0).key)
+  await dialog.getByLabel('Back on').fill(day(2).key)
+  await expect(dialog.getByText('Choose a day after today. If you’re home already, use “I’m back”.')).toBeVisible()
+  await dialog.getByLabel('Back on').fill(day(20).key)
+  await dialog.getByRole('button', { name: 'Save dates' }).click()
+  await expect(page.getByRole('region', { name: 'Who is away' })).toContainText(`Back ${day(20).label}`)
 })
 
 test('a trip past the scheduled month says later chores are covered too', async ({ page }) => {

@@ -158,7 +158,7 @@ export function TodayPage() {
           timeLabel: formatShortTime(inGrace ? graceEnd : occurrence.dueAt),
           title: occurrence.taskTitle,
           subtitle: inGrace ? `Grace period · was due ${formatShortTime(occurrence.dueAt)}`
-            : [occurrence.area, swapNote(occurrence, data.members, currentMember.id)].filter(Boolean).join(' · '),
+            : [swapNote(occurrence, data.members, currentMember.id), occurrence.area].filter(Boolean).join(' · '),
           assigneeId: occurrence.assigneeId,
           occurrenceId: occurrence.id,
           occurrenceStatus: occurrence.status,

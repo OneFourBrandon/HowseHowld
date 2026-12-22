@@ -1,7 +1,7 @@
 -- Away mode coverage; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(79);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -142,7 +142,13 @@ reset role;
 update public.household_members set away_from = pg_temp.d(-6), back_on = pg_temp.d(0) where id = pg_temp.m(1);
 select ok(private.is_away(pg_temp.m(1), pg_temp.d(-1)), 'away through the day before the return date');
 select ok(not private.is_away(pg_temp.m(1), pg_temp.d(0)), 'home again on the return date without doing anything');
-update public.household_members set away_from = null, back_on = null where id = pg_temp.m(1);
+update public.household_members set away_from = pg_temp.d(-2), back_on = pg_temp.d(3) where id = pg_temp.m(1);
+set local role authenticated;
+select pg_temp.away(1, -2, 6);
+select is((select away_from || ' ' || back_on from public.household_members where id = pg_temp.m(1)), pg_temp.d(-2) || ' ' || pg_temp.d(6), 'changing the return date keeps the day you left');
+select throws_ok($$select pg_temp.away(1, -2, 0)$$, 'P0001', 'The day you are back has to be after the day you leave.', 'and the return date still has to be ahead');
+select pg_temp.back(1);
+reset role;
 
 -- Turns covered in the past are still owed, until they are made up once.
 insert into public.task_definitions (id, household_id, title, assignment_mode, recurrence, starts_on, due_time, created_by, created_at)
@@ -302,6 +308,38 @@ select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30), public.ensu
 select is(pg_temp.queue(), '2:B', 'so the next turn is the very next day');
 select pg_temp.back(4);
 select is(pg_temp.queue(), '2:D 3:B', 'and the one who was away is up as soon as they are back');
+
+-- Nor does it hold up someone who joins the queue in the meantime.
+reset role;
+update public.task_definitions set active = false where title like 'Queue %';
+delete from public.task_occurrences where status = 'assigned' and task_id in (select id from public.task_definitions where title like 'Queue %');
+delete from public.notification_outbox n where n.entity_type = 'task_occurrence' and not exists (select 1 from public.task_occurrences o where o.id = n.entity_id);
+set local role authenticated;
+select pg_temp.away(3, 1, 12), pg_temp.away(4, 1, 12);
+select pg_temp.as_user(1);
+select pg_temp.chore('Queue five', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(3, 4),
+  'startsOn', pg_temp.d(1), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select pg_temp.chore('Queue six', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(4, 3),
+  'startsOn', pg_temp.d(2), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30), public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '12:C 13:D', 'with everyone in the queue away, it waits for them');
+select set_config('test.queue', (select string_agg(id::text, ' ' order by id) from public.task_occurrences where status = 'assigned' and scheduled_date >= pg_temp.d(12)
+  and task_id in (select id from public.task_definitions where title like 'Queue %')), true);
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is((select string_agg(id::text, ' ' order by id) from public.task_occurrences where status = 'assigned' and scheduled_date >= pg_temp.d(12)
+  and task_id in (select id from public.task_definitions where title like 'Queue %')), current_setting('test.queue'), 'and is left alone while it does');
+select public.update_task((select id from public.task_definitions where title = 'Queue six'), jsonb_build_object('rotationMemberIds', pg_temp.rotation(4, 3, 1)));
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '2:A(D)', 'someone home who is added to it starts right away');
+select pg_temp.chore('Queue seven', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(2),
+  'startsOn', pg_temp.d(2), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '2:A(D) 3:B', 'and so does a new chore for someone home');
+reset role;
+select is((select count(*)::integer from public.notification_outbox n where n.entity_type = 'task_occurrence' and n.status = 'pending'
+  and n.household_id = pg_temp.house() and not exists (select 1 from public.task_occurrences o where o.id = n.entity_id)), 0, 'turns that were booked again leave no reminders behind');
+set local role authenticated;
+select pg_temp.back(3), pg_temp.back(4);
 reset role;
 
 -- A queued chore gets the same notice as any other.

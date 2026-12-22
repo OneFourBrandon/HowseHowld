@@ -170,7 +170,7 @@ export function buildAgenda(data: AppSnapshot, nowMs: number): AgendaEntry[] {
         timeLabel: formatShortTime(inGrace ? graceEnd : occurrence.dueAt),
         title: occurrence.taskTitle,
         detail: inGrace ? `Grace period, was due ${formatShortTime(occurrence.dueAt)}`
-          : [occurrence.area, swapNote(occurrence, data.members, me)].filter(Boolean).join(' · '),
+          : [swapNote(occurrence, data.members, me), occurrence.area].filter(Boolean).join(' · '),
         memberId: occurrence.assigneeId,
         mine: occurrence.assigneeId === me,
         state: occurrence.status === 'completed' ? 'done'
@@ -491,7 +491,7 @@ export function attentionItems(
       title: occurrence.taskTitle,
       detail: inGrace
         ? `Past due. Finish by ${formatShortTime(graceEnd.toISOString())} to avoid a penalty`
-        : `${occurrence.area}, due ${formatShortTime(occurrence.dueAt)}`,
+        : [`${occurrence.area}, due ${formatShortTime(occurrence.dueAt)}`, swapNote(occurrence, data.members, me)].filter(Boolean).join(' · '),
       href: '/chores',
       level: 'action',
       rank: inGrace ? 0 : 1,

@@ -1,4 +1,5 @@
 import type { AppSnapshot, Member, TaskOccurrence, UUID } from '../types'
+import { addDateKeyDays } from './chores'
 import { dateKeyInTimeZone } from './utils'
 
 /*
@@ -69,6 +70,22 @@ export function tripEffect(data: AppSnapshot, trip: Absence, now: number) {
     effect[someoneHome ? 'covered' : 'waiting'].push(occurrence)
   }
   return effect
+}
+
+/**
+ * Whether the trip has a day when nobody who does one of your chores is home. The
+ * server takes chores that are already paused off the schedule, so they cannot be counted.
+ */
+export function tripPauses(data: AppSnapshot, trip: Absence) {
+  const me = data.household.currentMemberId
+  const others = data.members.filter(member => member.active && member.id !== me)
+  const helpers = data.tasks
+    .filter(task => task.active && (task.assignmentMode === 'rotation' ? task.rotationMemberIds.includes(me) : task.fixedMemberId === me))
+    .map(task => (task.assignmentMode === 'rotation' ? others.filter(member => task.rotationMemberIds.includes(member.id)) : others))
+  for (let day = trip.awayFrom!; day < trip.backOn!; day = addDateKeyDays(day, 1)) {
+    if (helpers.some(group => group.every(member => isAwayOn(member, day)))) return true
+  }
+  return false
 }
 
 /** "Covering for Maya", "Owed to Maya" when making up a turn Maya covered, or "Moved from Sun, Jan 4". */

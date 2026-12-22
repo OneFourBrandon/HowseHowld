@@ -322,10 +322,12 @@ export function OverviewPage() {
             {stats.map(stat => {
               const decided = stat.counts.done + stat.counts.missed
               const balance = stat.balanceCents
-              const away = hasChores && absenceOf(stat.member, today) === 'away'
+              const absence = hasChores ? absenceOf(stat.member, today) : null
+              const away = absence === 'away'
               const sub = [
                 stat.member.id === me.id ? 'You' : undefined,
-                away ? `Away until ${awayDay(stat.member.backOn!)}` : undefined,
+                away ? `Away until ${awayDay(stat.member.backOn!)}`
+                  : absence === 'planned' ? `Away from ${awayDay(stat.member.awayFrom!)}` : undefined,
                 hasChores ? (decided ? `${stat.counts.done} of ${decided} on time`
                   : stat.next ? `Next ${dueWhen(stat.next.scheduledDate, today)}`
                     : away ? undefined : 'No chores yet') : undefined,

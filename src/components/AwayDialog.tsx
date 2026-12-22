@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { absenceOf, awayDay, PLANNED_DAYS, tripEffect } from '../lib/away'
+import { absenceOf, awayDay, PLANNED_DAYS, tripEffect, tripPauses } from '../lib/away'
 import { addDateKeyDays } from '../lib/chores'
 import { dateKeyInTimeZone } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
@@ -21,15 +21,17 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
   const today = dateKeyInTimeZone(new Date(now), data.household.timezone)
   const me = data.members.find(member => member.id === data.household.currentMemberId)
   const current = me && absenceOf(me, today) ? me : undefined
-  const [from, setFrom] = useState(current?.awayFrom && current.awayFrom > today ? current.awayFrom : today)
+  // The day you left stays as it was, however many times you change the return date.
+  const left = current?.awayFrom && current.awayFrom < today ? current.awayFrom : undefined
+  const [from, setFrom] = useState(current?.awayFrom ?? today)
   const [backOn, setBackOn] = useState(current?.backOn ?? '')
   const working = busy === 'away'
-  const earliestBack = addDateKeyDays(from || today, 1)
+  const earliestBack = addDateKeyDays(from > today ? from : today, 1)
   const latestBack = addDateKeyDays(today, 365)
   // What still has to change before the dates can be saved.
-  const problem = !from || from < today ? 'Choose the day you leave, today or later.'
+  const problem = !from || (from < today && from !== left) ? 'Choose the day you leave, today or later.'
     : !backOn ? 'Choose the day you’re back.'
-      : backOn < earliestBack ? 'The day you’re back has to be after the day you leave.'
+      : backOn < earliestBack ? (from < today ? 'Choose a day after today. If you’re home already, use “I’m back”.' : 'The day you’re back has to be after the day you leave.')
         : backOn > latestBack ? 'Choose a day within the next year.'
           : undefined
   const effect = problem ? undefined : tripEffect(data, { awayFrom: from, backOn }, now)
@@ -56,7 +58,7 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
         }}
       >
         <label>Leaving
-          <input type="date" value={from} min={today} max={addDateKeyDays(latestBack, -1)} required onChange={event => setFrom(event.target.value)} />
+          <input type="date" value={from} min={left ?? today} max={addDateKeyDays(latestBack, -1)} required onChange={event => setFrom(event.target.value)} />
         </label>
         <label>Back on
           <input type="date" value={backOn} min={earliestBack} max={latestBack} required aria-invalid={Boolean(backOn && problem)} aria-describedby="away-effect" onChange={event => setBackOn(event.target.value)} />
@@ -68,7 +70,9 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
               {effect.covered.length > 0 && <p>{count(effect.covered)} will be covered.</p>}
               {effect.waiting.length > 0 && <p>{count(effect.waiting)} will pause, because nobody who does {effect.waiting.length === 1 ? 'it' : 'them'} is home.</p>}
               {effect.staying.length > 0 && <p>Too late to hand over, so still yours: {effect.staying.map(occurrence => occurrence.taskTitle).join(', ')}.</p>}
-              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && from <= plannedUntil && <p>None of your scheduled chores fall on those days.</p>}
+              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && from <= plannedUntil && (
+                <p>{tripPauses(data, { awayFrom: from, backOn }) ? 'Your chores pause on days when nobody who does them is home.' : 'None of your scheduled chores fall on those days.'}</p>
+              )}
               {backOn > addDateKeyDays(plannedUntil, 1) && <p>Chores after {awayDay(plannedUntil)} aren’t scheduled yet. They’re covered as they come up.</p>}
             </div>
           )}

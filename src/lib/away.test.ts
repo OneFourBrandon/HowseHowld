@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoSnapshot } from '../data/demo'
 import type { AppSnapshot, ISODateTime } from '../types'
-import { absenceOf, awayDay, awayMembers, handOverChores, isAwayOn, swapNote, tripEffect } from './away'
+import { absenceOf, awayDay, awayMembers, handOverChores, isAwayOn, swapNote, tripEffect, tripPauses } from './away'
 
 const trip = { awayFrom: '2026-12-26', backOn: '2027-01-04' }
 const now = new Date('2026-12-22T15:00:00Z').getTime()
@@ -67,6 +67,13 @@ describe('what a trip means for your chores', () => {
   it('is covered when someone who does the chore is home', () => {
     expect(titles(house({}), trip)).toEqual([['occ-kitchen-today'], [], []])
     expect(titles(house({ 'member-maya': trip, 'member-liam': trip }), trip)).toEqual([['occ-kitchen-today'], [], []])
+  })
+
+  it('pauses on days when nobody who does one of your chores is home', () => {
+    const late = { awayFrom: '2026-12-30', backOn: '2027-01-02' }
+    expect(tripPauses(house({ 'member-maya': late, 'member-liam': late }), trip)).toBe(false)
+    expect(tripPauses(house({ 'member-maya': late, 'member-liam': late, 'member-noah': late }), trip)).toBe(true)
+    expect(tripPauses(house({ 'member-maya': late, 'member-liam': late, 'member-noah': late }), { awayFrom: '2027-01-02', backOn: '2027-01-05' })).toBe(false)
   })
 
   it('waits when nobody who does it is home, even if others are', () => {
