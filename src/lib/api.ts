@@ -736,6 +736,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
       assigneeId: row.assignee_member_id,
       coveringForId: row.covering_for_member_id ?? undefined,
       owedToId: occurrenceMap.get(row.repays_occurrence_id)?.assignee_member_id,
+      postponedFrom: row.postponed_from ?? undefined,
       scheduledDate: row.scheduled_date,
       dueAt: row.due_at,
       status: row.status,

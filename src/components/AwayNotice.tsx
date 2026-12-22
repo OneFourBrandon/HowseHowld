@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { absenceOf, awayDay, awayMembers, tripEffect } from '../lib/away'
 import { listNames } from '../lib/chores'
 import { memberOrFormer } from '../lib/members'
@@ -10,14 +11,14 @@ import { Avatar, Button } from './ui'
  * `onChangeDates` it also has the way back for you.
  */
 export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates?: () => void }) {
-  const { data, busy, comeBack } = useAppData()
+  const { data, busy } = useAppData()
   const today = dateKeyInTimeZone(new Date(now), data.household.timezone)
   const people = awayMembers(data.members, today, data.household.currentMemberId)
   if (!people.length) return null
   const nobodyHome = data.members.filter(member => member.active).every(member => absenceOf(member, today) === 'away')
 
   return (
-    <section aria-label="Who is away" className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 max-[640px]:p-3">
+    <section id="away-notice" tabIndex={-1} aria-label="Who is away" className="min-w-0 outline-none rounded-2xl border border-(--line) bg-(--surface-strong) p-4 max-[640px]:p-3">
       <ul className="grid gap-3">
         {people.map(member => {
           const isMe = member.id === data.household.currentMemberId
@@ -49,9 +50,7 @@ export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates?
               {isMe && onChangeDates && (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" size="sm" variant="ghost" disabled={busy === 'away'} onClick={onChangeDates}>Change dates</Button>
-                  <Button type="button" size="sm" variant="secondary" disabled={busy === 'away'} onClick={() => void comeBack().catch(() => {})}>
-                    {planned ? 'Not going' : 'I’m back'}
-                  </Button>
+                  <ComeBackButton label={planned ? 'Not going' : 'I’m back'} />
                 </div>
               )}
             </li>
@@ -59,5 +58,28 @@ export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates?
         })}
       </ul>
     </section>
+  )
+}
+
+function ComeBackButton({ label }: { label: string }) {
+  const { busy, comeBack } = useAppData()
+  const pressed = useRef(false)
+  // It disappears once you are back, so keyboard focus moves to the button that replaces it.
+  useEffect(() => () => {
+    if (pressed.current) document.getElementById('going-away')?.focus()
+  }, [])
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="secondary"
+      disabled={busy === 'away'}
+      onClick={() => {
+        pressed.current = true
+        void comeBack().catch(() => { pressed.current = false })
+      }}
+    >
+      {label}
+    </Button>
   )
 }

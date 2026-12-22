@@ -115,6 +115,8 @@ export interface TaskOccurrence {
   coveringForId?: UUID
   /** The roommate whose turn this was, taken over because they covered for the assignee. */
   owedToId?: UUID
+  /** The day a one-time chore was meant for, when it moved because nobody was home. */
+  postponedFrom?: string
   scheduledDate: string
   dueAt: ISODateTime
   status: TaskOccurrenceStatus

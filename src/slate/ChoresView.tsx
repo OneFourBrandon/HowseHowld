@@ -210,7 +210,7 @@ export function ChoresView({
           options={[{ value: 'house', label: 'Whole house' }, { value: 'mine', label: 'Just mine' }]}
         />
         {!absenceOf(me, today) && (
-          <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onGoAway}>
+          <button type="button" id="going-away" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onGoAway}>
             <Luggage size={15} strokeWidth={1.75} /> Going away
           </button>
         )}

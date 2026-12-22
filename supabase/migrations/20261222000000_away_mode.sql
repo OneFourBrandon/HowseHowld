@@ -20,6 +20,7 @@ alter table public.task_occurrences
   -- turn of the one who covered.
   add column repays_occurrence_id uuid references public.task_occurrences(id) on delete set null,
   -- The day a one-time chore was meant for, while it waits for someone to be home.
+  -- The chore's own starts_on moves with it, so editing the chore keeps its new day.
   add column postponed_from date,
   add constraint task_occurrences_covering_check check (
     covering_for_member_id is null
@@ -299,6 +300,9 @@ begin
 
       if found then
         v_inserted := v_inserted + 1;
+        if v_postponed_from is not null then
+          update public.task_definitions set starts_on = v_date where id = v_task.id;
+        end if;
         insert into public.notification_outbox(
           household_id, member_id, kind, entity_type, entity_id, scheduled_at,
           title, body, deep_link, urgency
@@ -412,6 +416,19 @@ begin
     limit 1;
 
     if not found then
+      -- The day belongs to a queued chore that is still open, so the next one is
+      -- chosen when that is done. Booking past it, to the day someone who is away
+      -- gets back, would leave the days in between empty.
+      if exists (
+        select 1 from public.task_definitions open_task
+        where open_task.household_id = p_household_id
+          and open_task.active
+          and open_task.assignment_mode = 'rotation'
+          and open_task.recurrence->>'frequency' = 'rolling_queue'
+          and open_task.starts_on <= v_date
+          and (open_task.ends_on is null or open_task.ends_on >= v_date)
+          and (private.pick_chore_assignee(open_task.id, v_date)).assignee_id is not null
+      ) then return 0; end if;
       continue;
     end if;
 
@@ -468,6 +485,23 @@ $$;
 
 -- Handing chores over ----------------------------------------------------------
 
+-- Takes everything a hand-over may change, in the order that editing and
+-- finishing a chore take it, so people acting at the same moment wait for each
+-- other instead of one of them getting an error.
+create function private.lock_chores(p_household_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.task_definitions
+  where household_id = p_household_id and deleted_at is null
+  order by id for no key update;
+  perform 1 from public.task_occurrences
+  where household_id = p_household_id and status = 'assigned'
+  order by id for no key update;
+  perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
+end
+$$;
+revoke all on function private.lock_chores(uuid) from public, anon, authenticated;
+
 -- Brings the open chores a roommate is part of in line with who is home. Rows
 -- are changed in place where possible, so only real changes reach the history
 -- and the reminders.
@@ -489,7 +523,6 @@ declare
   v_due timestamptz;
   v_meant_for date;
 begin
-  perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
   select * into v_house from public.households where id = p_household_id;
   v_today := (now() at time zone v_house.timezone)::date;
 
@@ -623,6 +656,9 @@ begin
       repays_occurrence_id = v_repays, scheduled_date = v_date, due_at = v_due,
       postponed_from = nullif(v_meant_for, v_date)
     where id = v_row.id;
+    if v_date <> v_row.scheduled_date and v_row.assignment_mode <> 'manual' then
+      update public.task_definitions set starts_on = v_date where id = v_row.task_id;
+    end if;
 
     if v_assignee <> v_row.assignee_member_id then
       update public.notification_outbox set member_id = v_assignee
@@ -644,12 +680,14 @@ revoke all on function private.reassign_open_chores(uuid, uuid) from public, ano
 create function private.cover_chores(p_household_id uuid, p_member_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
-  v_before public.task_occurrences[] := array(
+  v_before public.task_occurrences[];
+begin
+  perform private.lock_chores(p_household_id);
+  v_before := array(
     select occurrence from public.task_occurrences occurrence
     where occurrence.household_id = p_household_id and occurrence.status = 'assigned'
       and occurrence.covering_for_member_id is not null
   );
-begin
   perform private.reassign_open_chores(p_household_id, p_member_id);
 
   insert into public.notification_outbox(
@@ -743,7 +781,7 @@ declare
   v_before public.household_members%rowtype;
 begin
   if v_member is null then raise exception 'Not a household member'; end if;
-  select * into v_before from public.household_members where id = v_member for update;
+  select * into v_before from public.household_members where id = v_member;
   if v_before.back_on is null then return; end if;
 
   update public.household_members set away_from = null, back_on = null where id = v_member;

@@ -126,7 +126,7 @@ export function MoneyView({
   const deviceMonth = `${device.getFullYear()}-${String(device.getMonth() + 1).padStart(2, '0')}`
   const memberById = (id?: string) => data.members.find(member => member.id === id)
   const selectedExpense = data.expenses.find(expense => expense.id === detailId)
-  const detailMember = memberById(memberDetailId ?? undefined)
+  const detailMember = memberDetailId ? memberOrFormer(data.members, memberDetailId) : undefined
 
   const mine = money.get(me.id)
   const paidCents = mine?.paidCents ?? 0
@@ -315,8 +315,9 @@ export function MoneyView({
             </thead>
             <tbody>
               {[...money].map(([memberId, row]) => {
-                const member = memberById(memberId)
-                if (!member) return null
+                // Someone who moved out is listed for as long as money is still open with them.
+                const member = memberOrFormer(data.members, memberId)
+                if (!member.active && !row.netCents) return null
                 const net = row.netCents
                 const open = () => setMemberDetailId(member.id)
                 return (

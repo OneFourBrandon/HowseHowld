@@ -52,6 +52,8 @@ describe('being away', () => {
     expect(names({ coveringForId: 'member-brandon' })).toBe('Covering for you')
     expect(names({ owedToId: 'member-maya' })).toBe('Owed to Maya')
     expect(names({ owedToId: 'member-who-left' })).toBe('Owed to a former roommate')
+    expect(names({ postponedFrom: '2027-01-03' })).toBe('Moved from Sun, Jan 3')
+    expect(names({ coveringForId: 'member-maya', postponedFrom: '2027-01-03' })).toBe('Covering for Maya · Moved from Sun, Jan 3')
     expect(names({})).toBeUndefined()
   })
 })

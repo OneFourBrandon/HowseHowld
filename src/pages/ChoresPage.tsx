@@ -227,7 +227,12 @@ export function ChoresPage() {
     return completed.getMonth() === now.getMonth() && completed.getFullYear() === now.getFullYear()
   }).length
 
-  const assigneeIsAway = data.members.some(member => member.id === assignMemberId && isAwayOn(member, assignDate))
+  const homeToAssign = data.members.filter(member => member.active && !isAwayOn(member, assignDate))
+  const assigneeAway = data.members.find(member => member.id === assignMemberId && isAwayOn(member, assignDate))
+  const openAssign = (taskId: string) => {
+    if (!homeToAssign.some(member => member.id === assignMemberId) && homeToAssign[0]) setAssignMemberId(homeToAssign[0].id)
+    setAssignTaskId(taskId)
+  }
 
   const dialogs = (
     <>
@@ -446,9 +451,18 @@ export function ChoresPage() {
         <label>Due date
           <input type="date" value={assignDate} onChange={(event) => setAssignDate(event.target.value)} />
         </label>
+        <div className="col-span-full" aria-live="polite">
+          {assigneeAway && (
+            <p className="text-[.8rem] font-semibold text-[#99402f] dark:text-(--coral)">
+              {homeToAssign.length
+                ? `${assigneeAway.displayName} is away that day. Choose someone who is home.`
+                : 'Everyone is away that day. Choose another day.'}
+            </p>
+          )}
+        </div>
         <div className={"modal-actions flex justify-end gap-2.25 mt-1.5 field-span-2 col-span-full max-[640px]:col-[1]"}>
           <Button type="button" variant="ghost" onClick={() => setAssignTaskId('')}>Cancel</Button>
-          <Button type="submit" disabled={assigneeIsAway}>Assign chore</Button>
+          <Button type="submit" disabled={Boolean(assigneeAway)}>Assign chore</Button>
         </div>
       </form>
     </Modal>
@@ -463,7 +477,7 @@ export function ChoresPage() {
           upcoming={upcoming}
           onNewTask={openNewTask}
           onEditTask={openTaskEditor}
-          onAssignTask={setAssignTaskId}
+          onAssignTask={openAssign}
           onGoAway={() => setAwayOpen(true)}
           onDispute={setDisputeId}
         />
@@ -481,7 +495,7 @@ export function ChoresPage() {
         </div>
         <div className="flex flex-wrap gap-2.5 max-[640px]:w-full max-[640px]:*:flex-1">
           {canGoAway && (
-            <Button variant="secondary" onClick={() => setAwayOpen(true)}>
+            <Button id="going-away" variant="secondary" onClick={() => setAwayOpen(true)}>
               <Luggage size={18} /> Going away
             </Button>
           )}
@@ -539,7 +553,7 @@ export function ChoresPage() {
                     )}
                   </div>
                   <h3 className="text-[.94rem]">{occurrence.taskTitle}</h3>
-                  {swap && <span className="text-[.78rem] font-semibold text-(--forest-2)">{swap}</span>}
+                  {swap && <span className="text-[.78rem] font-semibold text-(--ink)">{swap}</span>}
                   <span className="text-[.78rem] text-(--muted)">
                     {inGrace
                       ? <>Was due {formatShortTime(occurrence.dueAt)} · finish by <span className="whitespace-nowrap">{formatInlineDateTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span></>
@@ -652,7 +666,7 @@ export function ChoresPage() {
                       </div>
                     <div className="ml-auto flex shrink-0 items-center gap-0.5 [&_button]:px-2!">
                       {task.assignmentMode === 'manual' && (
-                        <Button size="sm" variant="ghost" onClick={() => setAssignTaskId(task.id)}>Assign</Button>
+                        <Button size="sm" variant="ghost" onClick={() => openAssign(task.id)}>Assign</Button>
                       )}
                       {isAdmin && <Button size="sm" variant="ghost" onClick={() => updateTask(task.id, { active: !task.active })}>
                         {task.active ? <Pause size={15} /> : <RotateCw size={15} />}

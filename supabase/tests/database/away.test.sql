@@ -1,7 +1,7 @@
 -- Away mode coverage; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(72);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -187,11 +187,13 @@ select is(pg_temp.plan_of('Fix the tap', 0, 30), '7:B(A)', 'with everyone away a
 select is((select (due_at at time zone 'America/Toronto')::timestamp from public.task_occurrences o join public.task_definitions t on t.id = o.task_id where t.title = 'Fix the tap'),
   pg_temp.d(7) + time '23:59', 'and so does its due time');
 select is(pg_temp.plan_of('Defrost', 0, 30), '7:B(A)', 'a one-time rotating chore moves too');
+select is((select string_agg(starts_on - pg_temp.d(0) || '', ' ' order by title) from public.task_definitions where title in ('Defrost', 'Fix the tap')), '7 7', 'their own dates move along, so the edit form shows the new day');
 select is(pg_temp.plan_of('Windows', 0, 30), '7:B(A) 8:B(A)', 'chores assigned by hand wait as well');
 select pg_temp.back(1), pg_temp.back(2), pg_temp.back(3), pg_temp.back(4);
 select is((select count(*)::integer from public.task_occurrences o join public.task_definitions t on t.id = o.task_id where t.title = 'Defrost'), 1, 'a postponed chore is never doubled');
 select is(pg_temp.plan_of('Fix the tap', 0, 30) || ' / ' || pg_temp.plan_of('Defrost', 0, 30) || ' / ' || pg_temp.plan_of('Windows', 0, 30), '3:A / 4:A / 4:A 8:A',
   'when plans change, postponed chores go back to the day they were meant for');
+select is((select string_agg(starts_on - pg_temp.d(0) || '', ' ' order by title) from public.task_definitions where title in ('Defrost', 'Fix the tap')), '4 3', 'and so do their own dates');
 select is((select (due_at at time zone 'America/Toronto')::timestamp from public.task_occurrences o join public.task_definitions t on t.id = o.task_id where t.title = 'Fix the tap'),
   pg_temp.d(3) + time '23:59', 'at the time they were meant for');
 
@@ -211,6 +213,26 @@ select pg_temp.away(2, 1, 6);
 select is(pg_temp.plan_of('Boiler', 0, 60) || ' / ' || pg_temp.plan_of('Defrost', 0, 60), '6:B(A) / 6:B(A)', 'and comes forward when someone is home sooner');
 select pg_temp.back(1), pg_temp.back(2), pg_temp.back(3), pg_temp.back(4);
 select is(pg_temp.plan_of('Boiler', 0, 60), '3:A', 'back to its own day once everyone is home');
+
+-- The edit form sends the chore's own date back, whatever was changed.
+select pg_temp.chore('Gutters', jsonb_build_object('assignmentMode', 'one_off', 'fixedMemberId', pg_temp.m(1),
+  'rotationMemberIds', pg_temp.rotation(1), 'startsOn', pg_temp.d(3), 'recurrence', '{"frequency":"once","interval":1}'::jsonb));
+create function pg_temp.save_form(chore text, member integer) returns void language sql as $$
+  select public.update_task(id, jsonb_build_object('title', title, 'startsOn', starts_on, 'dueTime', due_time, 'recurrence', recurrence,
+    'assignmentMode', assignment_mode, 'fixedMemberId', fixed_member_id, 'rotationMemberIds', pg_temp.rotation(member)))
+  from public.task_definitions where title = chore and household_id = pg_temp.house()
+$$;
+select pg_temp.away(1, 2, 8), pg_temp.away(2, 2, 6), pg_temp.away(3, 2, 8), pg_temp.away(4, 2, 8);
+select pg_temp.as_user(1);
+select pg_temp.save_form('Gutters', 1), pg_temp.save_form('Boiler', 2);
+select is(pg_temp.plan_of('Gutters', 0, 60) || ' / ' || pg_temp.plan_of('Boiler', 0, 60), '6:B(A) / 6:B', 'editing a postponed chore keeps it, on its new day');
+reset role;
+update public.task_occurrences set status = 'completed', completed_at = now(), completed_by = assignee_member_id
+where task_id in (select id from public.task_definitions where title in ('Gutters', 'Boiler'));
+set local role authenticated;
+select pg_temp.save_form('Gutters', 1), pg_temp.save_form('Boiler', 2);
+select is(pg_temp.plan_of('Gutters', 0, 60) || ' / ' || pg_temp.plan_of('Boiler', 0, 60), '6:B(A) / 6:B', 'and once it is done, editing it does not bring it back');
+select pg_temp.back(1), pg_temp.back(2), pg_temp.back(3), pg_temp.back(4);
 
 -- Nobody is handed a chore at the last minute ---------------------------------------
 reset role;
@@ -260,6 +282,27 @@ reset role;
 select ok((select count(*) > 0 and bool_and(title = 'Ana’s plans changed' and body like 'You no longer need to cover %') from public.notification_outbox where kind = 'chore_cover'),
   'coming back early tells everyone who was covering');
 select is((select count(*)::integer from public.notification_outbox where kind = 'chore_cover' and member_id = pg_temp.m(1)), 0, 'but not the one who came back');
+
+-- One roommate's absence does not hold up queue chores that others do.
+update public.task_definitions set active = false where title like 'Queue %';
+delete from public.task_occurrences where status = 'assigned' and task_id in (select id from public.task_definitions where title like 'Queue %');
+set local role authenticated;
+select pg_temp.as_user(1);
+select pg_temp.chore('Queue shared', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(1, 2, 3),
+  'startsOn', pg_temp.d(1), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select pg_temp.chore('Queue Dee', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(4),
+  'startsOn', pg_temp.d(2), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select pg_temp.away(4, 1, 9);
+select is(pg_temp.queue(), '1:A', 'nothing is booked on the day someone gets back while others have the queue');
+reset role;
+update public.task_occurrences set status = 'completed', completed_at = now(), completed_by = assignee_member_id
+where status = 'assigned' and task_id = (select id from public.task_definitions where title = 'Queue shared');
+set local role authenticated;
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30), public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '2:B', 'so the next turn is the very next day');
+select pg_temp.back(4);
+select is(pg_temp.queue(), '2:D 3:B', 'and the one who was away is up as soon as they are back');
+reset role;
 
 -- A queued chore gets the same notice as any other.
 update public.task_definitions set active = false where title like 'Queue %';

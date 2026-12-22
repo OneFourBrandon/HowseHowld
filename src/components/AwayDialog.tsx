@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { absenceOf, tripEffect } from '../lib/away'
+import { useEffect, useState } from 'react'
+import { absenceOf, awayDay, PLANNED_DAYS, tripEffect } from '../lib/away'
 import { addDateKeyDays } from '../lib/chores'
 import { dateKeyInTimeZone } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
@@ -8,6 +8,15 @@ import { Button, Modal } from './ui'
 /** Says when you leave and when you are back. There is no going away without a return date. */
 export function AwayDialog({ onClose }: { onClose: () => void }) {
   const { data, busy, goAway } = useAppData()
+  // Keyboard focus goes back to the button that opened this or, when saving
+  // replaced that button, to the notice that took its place.
+  useEffect(() => {
+    const opener = document.activeElement
+    return () => {
+      const next = opener?.isConnected && opener !== document.body ? opener : document.getElementById('away-notice')
+      if (next instanceof HTMLElement) next.focus()
+    }
+  }, [])
   const [now] = useState(() => Date.now())
   const today = dateKeyInTimeZone(new Date(now), data.household.timezone)
   const me = data.members.find(member => member.id === data.household.currentMemberId)
@@ -24,6 +33,8 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
         : backOn > latestBack ? 'Choose a day within the next year.'
           : undefined
   const effect = problem ? undefined : tripEffect(data, { awayFrom: from, backOn }, now)
+  // The last day whose chores exist already. A longer trip has more to come.
+  const plannedUntil = addDateKeyDays(today, PLANNED_DAYS)
   const count = (chores: unknown[]) => `${chores.length} of your chores`
 
   return (
@@ -51,13 +62,14 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
           <input type="date" value={backOn} min={earliestBack} max={latestBack} required aria-invalid={Boolean(backOn && problem)} aria-describedby="away-effect" onChange={event => setBackOn(event.target.value)} />
         </label>
         <div id="away-effect" className="col-span-full grid gap-1.5 rounded-lg bg-(--sage-2) p-3 text-[.8rem] leading-normal text-(--muted)" aria-live="polite">
-          {problem && <p className={backOn ? 'font-semibold text-(--coral)' : 'font-semibold text-(--ink)'}>{problem}</p>}
+          {problem && <p className={backOn ? 'font-semibold text-[#99402f] dark:text-(--coral)' : 'font-semibold text-(--ink)'}>{problem}</p>}
           {effect && (
             <div className="grid gap-1 font-semibold text-(--ink)">
               {effect.covered.length > 0 && <p>{count(effect.covered)} will be covered.</p>}
               {effect.waiting.length > 0 && <p>{count(effect.waiting)} will pause, because nobody who does {effect.waiting.length === 1 ? 'it' : 'them'} is home.</p>}
               {effect.staying.length > 0 && <p>Too late to hand over, so still yours: {effect.staying.map(occurrence => occurrence.taskTitle).join(', ')}.</p>}
-              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && <p>None of your scheduled chores fall on those days.</p>}
+              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && from <= plannedUntil && <p>None of your scheduled chores fall on those days.</p>}
+              {backOn > addDateKeyDays(plannedUntil, 1) && <p>Chores after {awayDay(plannedUntil)} aren’t scheduled yet. They’re covered as they come up.</p>}
             </div>
           )}
           <p>When a chore rotates, you take one of their turns later for each one they cover. If everyone who does a chore is away, it pauses.</p>

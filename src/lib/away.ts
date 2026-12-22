@@ -10,6 +10,9 @@ import { dateKeyInTimeZone } from './utils'
 /** A chore due sooner than this stays with whoever had it. The server uses the same limit. */
 export const HANDOVER_NOTICE_HOURS = 3
 
+/** How far ahead the server schedules chores. */
+export const PLANNED_DAYS = 30
+
 const shortDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 /** "Sun, Jan 4". */
@@ -68,16 +71,18 @@ export function tripEffect(data: AppSnapshot, trip: Absence, now: number) {
   return effect
 }
 
-/** "Covering for Maya", or "Owed to Maya" when making up a turn Maya covered. */
+/** "Covering for Maya", "Owed to Maya" when making up a turn Maya covered, or "Moved from Sun, Jan 4". */
 export function swapNote(
-  occurrence: Pick<TaskOccurrence, 'coveringForId' | 'owedToId'>,
+  occurrence: Pick<TaskOccurrence, 'coveringForId' | 'owedToId' | 'postponedFrom'>,
   members: Pick<Member, 'id' | 'displayName'>[],
   currentMemberId: UUID,
 ) {
   const name = (id: UUID) => (id === currentMemberId ? 'you' : members.find(member => member.id === id)?.displayName ?? 'a former roommate')
-  if (occurrence.coveringForId) return `Covering for ${name(occurrence.coveringForId)}`
-  if (occurrence.owedToId) return `Owed to ${name(occurrence.owedToId)}`
-  return undefined
+  return [
+    occurrence.coveringForId && `Covering for ${name(occurrence.coveringForId)}`,
+    occurrence.owedToId && `Owed to ${name(occurrence.owedToId)}`,
+    occurrence.postponedFrom && `Moved from ${awayDay(occurrence.postponedFrom)}`,
+  ].filter(Boolean).join(' · ') || undefined
 }
 
 /**

@@ -20,6 +20,9 @@ for (const design of ['classic', 'slate'] as const) {
     await page.getByRole('button', { name: 'Going away' }).click()
     const dialog = page.getByRole('dialog', { name: 'Going away' })
     const save = dialog.getByRole('button', { name: 'Go away' })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
+    await page.getByRole('button', { name: 'Going away' }).click()
     await expect(dialog.getByLabel('Leaving')).toHaveValue(day(0).key)
     // There is no going away without a return date after the day you leave.
     await expect(save).toBeDisabled()
@@ -34,6 +37,7 @@ for (const design of ['classic', 'slate'] as const) {
 
     const notice = page.getByRole('region', { name: 'Who is away' })
     await expect(notice.getByText('You’re away', { exact: true })).toBeVisible()
+    await expect(notice).toBeFocused()
     await expect(notice).toContainText(`Back ${day(13).label} · Maya is covering for you`)
     await expect(page.getByText(`Dates saved. You’re back ${day(13).label}.`)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Going away' })).toHaveCount(0)
@@ -44,12 +48,13 @@ for (const design of ['classic', 'slate'] as const) {
     // The overview says so too.
     await page.getByRole('link', { name: /Overview/ }).last().click()
     await expect(page.getByRole('main').getByText(design === 'slate' ? `Away until ${day(13).label}` : 'You’re away')).toBeVisible()
+    if (design === 'classic') await expect(page.getByText('Kitchen · Covering for you')).toBeVisible()
     await page.getByRole('link', { name: /Chores/ }).last().click()
 
     await notice.getByRole('button', { name: 'I’m back' }).click()
     await expect(notice).toHaveCount(0)
     await expect(page.getByText('Covering for you')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Going away' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
   })
 }
 
@@ -97,4 +102,45 @@ test('being away ends by itself on the return date', async ({ page }) => {
   await page.clock.fastForward('14:30:00')
   await expect(notice).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Going away' })).toBeVisible()
+})
+
+test('a trip past the scheduled month says later chores are covered too', async ({ page }) => {
+  await page.goto('/chores')
+  await page.getByRole('button', { name: 'Going away' }).click()
+  const dialog = page.getByRole('dialog')
+  const later = dialog.getByText(`Chores after ${day(30).label} aren’t scheduled yet. They’re covered as they come up.`)
+  await dialog.getByLabel('Back on').fill(day(31).key)
+  await expect(dialog.getByText('1 of your chores will be covered.')).toBeVisible()
+  await expect(later).toHaveCount(0)
+  await dialog.getByLabel('Back on').fill(day(60).key)
+  await expect(later).toBeVisible()
+  await dialog.getByLabel('Leaving').fill(day(40).key)
+  await expect(later).toBeVisible()
+  await expect(dialog.getByText('None of your scheduled chores')).toHaveCount(0)
+})
+
+test('a chore is assigned by hand to someone who is home', async ({ page }) => {
+  await page.goto('/chores')
+  await page.getByRole('button', { name: 'New chore' }).click()
+  const form = page.getByRole('dialog', { name: 'Create a chore' })
+  await form.getByLabel('Chore name').fill('Wash the windows')
+  await form.getByLabel('Area').fill('House')
+  await form.getByLabel('Assignment').selectOption('manual')
+  await form.getByRole('button', { name: 'Create chore' }).click()
+  await expect(form).toBeHidden()
+  await page.getByRole('button', { name: 'Going away' }).click()
+  await page.getByRole('dialog').getByLabel('Back on').fill(day(13).key)
+  await page.getByRole('dialog').getByRole('button', { name: 'Go away' }).click()
+
+  await page.getByRole('button', { name: 'Assign', exact: true }).click()
+  const assign = page.getByRole('dialog', { name: 'Assign this chore' })
+  const roommate = assign.getByLabel('Roommate')
+  await expect(roommate.locator('option:checked')).toHaveText('Maya')
+  await expect(assign.getByRole('button', { name: 'Assign chore' })).toBeEnabled()
+  // Someone picked for a day they are home may be away on another.
+  await assign.getByLabel('Due date').fill(day(13).key)
+  await roommate.selectOption({ label: 'Brandon' })
+  await assign.getByLabel('Due date').fill(day(5).key)
+  await expect(assign.getByText('Brandon is away that day. Choose someone who is home.')).toBeVisible()
+  await expect(assign.getByRole('button', { name: 'Assign chore' })).toBeDisabled()
 })

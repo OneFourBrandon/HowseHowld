@@ -1,7 +1,7 @@
 -- Chores of a removed roommate; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(32);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -105,11 +105,12 @@ select ('a1300000-0000-4000-8000-00000000000' || n)::uuid, pg_temp.house(), titl
 from (values
   (2, 'Late bins', 'fixed', '{"frequency":"weekly","interval":1}', interval '-1 hour'),
   (3, 'Soon bins', 'fixed', '{"frequency":"weekly","interval":1}', interval '2 hours'),
-  (4, 'Late errand', 'manual', '{"frequency":"once","interval":1}', interval '-1 hour')
+  (4, 'Late errand', 'manual', '{"frequency":"once","interval":1}', interval '-1 hour'),
+  (5, 'Late repair', 'one_off', '{"frequency":"once","interval":1}', interval '-1 hour')
 ) chore(n, title, mode, recurrence, soon);
 insert into public.task_occurrences (household_id, task_id, scheduled_date, assignee_member_id, due_at)
 select household_id, id, starts_on, pg_temp.m(3), (starts_on + due_time) at time zone 'America/Toronto'
-from public.task_definitions where title in ('Late bins', 'Soon bins', 'Late errand');
+from public.task_definitions where title in ('Late bins', 'Soon bins', 'Late errand', 'Late repair');
 
 set local role authenticated;
 select pg_temp.as_user(1);
@@ -148,6 +149,8 @@ select is(pg_temp.plan_of('Late bins', -2, 2), null, 'a late turn is dropped');
 select is(pg_temp.plan_of('Soon bins', -2, 2), null, 'so is one due within three hours');
 select ok((select assignee_member_id <> pg_temp.m(3) and due_at > now() + interval '3 hours' and due_at < now() + interval '2 days'
   from public.task_occurrences o join public.task_definitions t on t.id = o.task_id where t.title = 'Late errand'), 'a late one-time chore moves on instead of disappearing');
+select ok((select o.scheduled_date = t.starts_on and t.starts_on >= pg_temp.d(0) and o.assignee_member_id <> pg_temp.m(3)
+  from public.task_occurrences o join public.task_definitions t on t.id = o.task_id where t.title = 'Late repair'), 'and its own date moves along, so editing it later keeps it');
 select private.process_due_work(), private.generate_task_occurrences(60);
 select is(pg_temp.plan_of('Soon bins', -2, 2), null, 'the scheduled job does not bring the dropped turn back');
 select is((select count(*)::integer from public.infractions where member_id = pg_temp.m(3)), 0, 'nobody is charged for a chore they were removed from');

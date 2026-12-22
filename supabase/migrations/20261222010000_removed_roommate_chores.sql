@@ -25,7 +25,7 @@ begin
   from public.households house
   join public.household_members member on member.household_id = house.id
   where member.id = p_member_id;
-  perform pg_advisory_xact_lock(hashtextextended(v_house.id::text, 0));
+  perform private.lock_chores(v_house.id);
   v_today := (now() at time zone v_house.timezone)::date;
 
   if not exists (select 1 from public.household_members where household_id = v_house.id and active) then
@@ -125,6 +125,7 @@ begin
     v_due := (v_date + v_row.due_time) at time zone v_house.timezone;
 
     update public.task_occurrences set scheduled_date = v_date, due_at = v_due, postponed_from = null where id = v_row.id;
+    update public.task_definitions set starts_on = v_date where id = v_row.task_id and assignment_mode <> 'manual';
     update public.notification_outbox set status = 'cancelled'
     where entity_type = 'task_occurrence' and status = 'pending' and entity_id = v_row.id;
     insert into public.notification_outbox(
@@ -187,6 +188,7 @@ begin
     'Roommate removed from the household'
   );
 
+  perform private.lock_chores(v_target.household_id);
   v_before := array(
     select occurrence from public.task_occurrences occurrence
     where occurrence.household_id = v_target.household_id and occurrence.status = 'assigned'

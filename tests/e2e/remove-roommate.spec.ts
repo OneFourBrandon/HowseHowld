@@ -38,6 +38,9 @@ for (const design of ['classic', 'slate'] as const) {
     // What they paid and owned stays, under a name that says they left.
     await page.getByRole('link', { name: /Money/ }).last().click()
     await expect(page.getByText('Payment from Former roommate')).toBeVisible()
+    await page.getByRole('button', { name: 'View balance for Former roommate' }).click()
+    await expect(page.getByRole('dialog', { name: 'Former roommate\'s balance' })).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('link', { name: /Driveway/ }).last().click()
     await expect(page.getByRole('heading', { name: 'Driveway' }).first()).toBeVisible()
     await page.getByRole('link', { name: /Calendar/ }).last().click()

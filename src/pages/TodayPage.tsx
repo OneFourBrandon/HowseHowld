@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cn } from '../lib/cn'
+import { swapNote } from '../lib/away'
 import { graceEndsAt, graceMinutesOf, isInGracePeriod } from '../lib/chores'
 import {
   dateKeyInTimeZone,
@@ -156,7 +157,8 @@ export function TodayPage() {
           sortAt: new Date(occurrence.dueAt).getTime(),
           timeLabel: formatShortTime(inGrace ? graceEnd : occurrence.dueAt),
           title: occurrence.taskTitle,
-          subtitle: inGrace ? `Grace period · was due ${formatShortTime(occurrence.dueAt)}` : occurrence.area,
+          subtitle: inGrace ? `Grace period · was due ${formatShortTime(occurrence.dueAt)}`
+            : [occurrence.area, swapNote(occurrence, data.members, currentMember.id)].filter(Boolean).join(' · '),
           assigneeId: occurrence.assigneeId,
           occurrenceId: occurrence.id,
           occurrenceStatus: occurrence.status,

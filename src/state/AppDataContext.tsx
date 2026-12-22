@@ -432,7 +432,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
               member.id === current.household.currentMemberId ? { ...member, awayFrom: undefined, backOn: undefined } : member),
           }))
         },
-        'You’re back in the chore rotation.',
+        'Your chores are yours again.',
       ),
     [data.household.id, demoMode, refresh, run],
   )
