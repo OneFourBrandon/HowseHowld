@@ -2,10 +2,9 @@
 -- so their turns kept coming up with nobody to do them. Now their chores go to
 -- the people who still live there, for good.
 
--- Takes someone who has left out of the household's chores. Returns the open
--- chores that went to someone else.
+-- Takes someone who has left out of the household's chores.
 create function private.release_chores(p_member_id uuid)
-returns uuid[] language plpgsql security definer set search_path = '' as $$
+returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_house public.households%rowtype;
   v_today date;
@@ -30,7 +29,7 @@ begin
   v_today := (now() at time zone v_house.timezone)::date;
 
   if not exists (select 1 from public.household_members where household_id = v_house.id and active) then
-    return '{}'::uuid[];
+    return;
   end if;
 
   -- Turns too close to hand over, or already late. The one who left can no longer
@@ -125,7 +124,7 @@ begin
     order by day limit 1;
     v_due := (v_date + v_row.due_time) at time zone v_house.timezone;
 
-    update public.task_occurrences set scheduled_date = v_date, due_at = v_due where id = v_row.id;
+    update public.task_occurrences set scheduled_date = v_date, due_at = v_due, postponed_from = null where id = v_row.id;
     update public.notification_outbox set status = 'cancelled'
     where entity_type = 'task_occurrence' and status = 'pending' and entity_id = v_row.id;
     insert into public.notification_outbox(
@@ -138,7 +137,7 @@ begin
   end loop;
 
   update public.household_members set away_from = null, back_on = null where id = p_member_id;
-  return private.reassign_open_chores(v_house.id, p_member_id);
+  perform private.reassign_open_chores(v_house.id, p_member_id);
 end
 $$;
 revoke all on function private.release_chores(uuid) from public, anon, authenticated;
@@ -152,7 +151,7 @@ as $$
 declare
   v_target public.household_members%rowtype;
   v_actor_member_id uuid;
-  v_handed uuid[];
+  v_before public.task_occurrences[];
 begin
   select * into v_target
   from public.household_members
@@ -188,7 +187,11 @@ begin
     'Roommate removed from the household'
   );
 
-  v_handed := private.release_chores(p_member_id);
+  v_before := array(
+    select occurrence from public.task_occurrences occurrence
+    where occurrence.household_id = v_target.household_id and occurrence.status = 'assigned'
+  );
+  perform private.release_chores(p_member_id);
 
   -- One message per roommate whose turns changed. The admin who did this sees it
   -- on screen.
@@ -208,7 +211,13 @@ begin
     and occurrence.assignee_member_id is distinct from v_actor_member_id
     and exists (
       select 1 from public.task_occurrences changed
-      where changed.id = any(v_handed) and changed.assignee_member_id = occurrence.assignee_member_id
+      where changed.household_id = v_target.household_id and changed.status = 'assigned'
+        and changed.assignee_member_id = occurrence.assignee_member_id
+        and not exists (
+          select 1 from unnest(v_before) earlier
+          where (earlier.task_id, earlier.scheduled_date, earlier.assignee_member_id)
+            = (changed.task_id, changed.scheduled_date, changed.assignee_member_id)
+        )
     )
   order by occurrence.assignee_member_id, occurrence.due_at, occurrence.id
   on conflict do nothing;

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HANDOVER_NOTICE_HOURS, absenceOf, canHandOver, isAwayOn } from '../lib/away'
+import { absenceOf, tripEffect } from '../lib/away'
 import { addDateKeyDays } from '../lib/chores'
 import { dateKeyInTimeZone } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
@@ -17,14 +17,14 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
   const working = busy === 'away'
   const earliestBack = addDateKeyDays(from || today, 1)
   const latestBack = addDateKeyDays(today, 365)
-  const valid = from >= today && backOn >= earliestBack && backOn <= latestBack
-
-  // Counted by owner, so changing the dates of a trip still counts chores already handed over.
-  const mine = data.occurrences.filter(occurrence => occurrence.status === 'assigned'
-    && (occurrence.coveringForId ?? occurrence.assigneeId) === me?.id
-    && isAwayOn({ awayFrom: from, backOn }, occurrence.scheduledDate))
-  const moving = mine.filter(occurrence => canHandOver(occurrence, now)).length
-  const staying = mine.filter(occurrence => !canHandOver(occurrence, now) && new Date(occurrence.dueAt).getTime() > now)
+  // What still has to change before the dates can be saved.
+  const problem = !from || from < today ? 'Choose the day you leave, today or later.'
+    : !backOn ? 'Choose the day you’re back.'
+      : backOn < earliestBack ? 'The day you’re back has to be after the day you leave.'
+        : backOn > latestBack ? 'Choose a day within the next year.'
+          : undefined
+  const effect = problem ? undefined : tripEffect(data, { awayFrom: from, backOn }, now)
+  const count = (chores: unknown[]) => `${chores.length} of your chores`
 
   return (
     <Modal
@@ -37,7 +37,7 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
         className="grid grid-cols-2 gap-3.75 max-[640px]:grid-cols-1"
         onSubmit={async event => {
           event.preventDefault()
-          if (!valid) return
+          if (problem) return
           try {
             await goAway(from, backOn)
             onClose()
@@ -48,23 +48,23 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
           <input type="date" value={from} min={today} max={addDateKeyDays(latestBack, -1)} required onChange={event => setFrom(event.target.value)} />
         </label>
         <label>Back on
-          <input type="date" value={backOn} min={earliestBack} max={latestBack} required onChange={event => setBackOn(event.target.value)} />
+          <input type="date" value={backOn} min={earliestBack} max={latestBack} required aria-invalid={Boolean(backOn && problem)} aria-describedby="away-effect" onChange={event => setBackOn(event.target.value)} />
         </label>
-        <div className="col-span-full grid gap-1.5 rounded-lg bg-(--sage-2) p-3 text-[.8rem] leading-normal text-(--muted)" aria-live="polite">
-          {valid && (
-            <p className="font-semibold text-(--ink)">
-              {moving === 0 ? 'None of your scheduled chores fall on those days.'
-                : `${moving} of your chores will be covered.`}
-            </p>
+        <div id="away-effect" className="col-span-full grid gap-1.5 rounded-lg bg-(--sage-2) p-3 text-[.8rem] leading-normal text-(--muted)" aria-live="polite">
+          {problem && <p className={backOn ? 'font-semibold text-(--coral)' : 'font-semibold text-(--ink)'}>{problem}</p>}
+          {effect && (
+            <div className="grid gap-1 font-semibold text-(--ink)">
+              {effect.covered.length > 0 && <p>{count(effect.covered)} will be covered.</p>}
+              {effect.waiting.length > 0 && <p>{count(effect.waiting)} will pause, because nobody who does {effect.waiting.length === 1 ? 'it' : 'them'} is home.</p>}
+              {effect.staying.length > 0 && <p>Too late to hand over, so still yours: {effect.staying.map(occurrence => occurrence.taskTitle).join(', ')}.</p>}
+              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && <p>None of your scheduled chores fall on those days.</p>}
+            </div>
           )}
           <p>When a chore rotates, you take one of their turns later for each one they cover. If everyone who does a chore is away, it pauses.</p>
-          {valid && staying.length > 0 && (
-            <p>Still yours, due in under {HANDOVER_NOTICE_HOURS} hours: {staying.map(occurrence => occurrence.taskTitle).join(', ')}.</p>
-          )}
         </div>
         <div className="modal-actions col-span-full mt-1.5 flex justify-end gap-2.25">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={!valid || working}>{working ? 'Saving…' : current ? 'Save dates' : 'Go away'}</Button>
+          <Button type="submit" disabled={Boolean(problem) || working}>{working ? 'Saving…' : current ? 'Save dates' : 'Go away'}</Button>
         </div>
       </form>
     </Modal>

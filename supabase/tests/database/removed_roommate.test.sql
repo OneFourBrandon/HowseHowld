@@ -1,7 +1,7 @@
 -- Chores of a removed roommate; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -158,6 +158,27 @@ set local role authenticated;
 select lives_ok($$select public.update_task((select id from public.task_definitions where title = 'Dishes' and household_id = pg_temp.house()),
   jsonb_build_object('dueTime', '21:00', 'rotationMemberIds', (select jsonb_agg(member_id order by position) from public.task_rotation_members
     where task_id = (select id from public.task_definitions where title = 'Dishes' and household_id = pg_temp.house()))))$$, 'the admin can edit a chore they were part of');
+
+-- Fay's only turns are in the queue, and Dee is next in it.
+reset role;
+insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('a0000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated', 'left6@example.com', '{"provider":"email","providers":["email"]}', '{}', now(), now());
+insert into public.household_members (id, household_id, profile_id, role) values (pg_temp.m(6), pg_temp.house(), 'a0000000-0000-4000-8000-000000000006', 'member');
+delete from public.notification_outbox where kind = 'chore_turns';
+update public.task_definitions set active = false where title in ('Queue one', 'Queue two');
+delete from public.task_occurrences where status = 'assigned' and task_id in (select id from public.task_definitions where title in ('Queue one', 'Queue two'));
+insert into public.task_definitions (id, household_id, title, assignment_mode, recurrence, starts_on, due_time, created_by)
+values ('a1300000-0000-4000-8000-000000000009', pg_temp.house(), 'Queue three', 'rotation', '{"frequency":"rolling_queue","interval":1}', pg_temp.d(1), '23:59', pg_temp.m(1));
+insert into public.task_rotation_members (task_id, household_id, member_id, position)
+select 'a1300000-0000-4000-8000-000000000009', pg_temp.house(), pg_temp.m(n), (6 - n) / 2 from unnest(array[6, 4]) n;
+select private.ensure_rolling_queue_occurrences_impl(pg_temp.house(), 30);
+set local role authenticated;
+select pg_temp.as_user(1);
+select public.remove_household_member(pg_temp.m(6));
+select is(pg_temp.queue(), '1:D', 'the next in the queue takes their turn');
+reset role;
+select is((select string_agg(left(private.member_display_name(member_id), 1), '') from public.notification_outbox where kind = 'chore_turns'), 'D', 'and is the one who is told');
+set local role authenticated;
 
 -- Someone removed while away ----------------------------------------------------------
 select pg_temp.chore('Plants', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(4, 1, 2), 'startsOn', pg_temp.d(1)));

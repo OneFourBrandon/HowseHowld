@@ -1,4 +1,5 @@
 import type { AppSnapshot, Member, TaskOccurrence, UUID } from '../types'
+import { dateKeyInTimeZone } from './utils'
 
 /*
  * Being away from the house. The server hands chores over and swaps the turns
@@ -37,6 +38,34 @@ export function awayMembers(members: Member[], today: string, currentMemberId: U
 
 export function canHandOver(occurrence: Pick<TaskOccurrence, 'status' | 'dueAt'>, now: number) {
   return occurrence.status === 'assigned' && new Date(occurrence.dueAt).getTime() > now + HANDOVER_NOTICE_HOURS * 3_600_000
+}
+
+/**
+ * What a trip means for the chores you have now: which ones someone covers, which
+ * wait because nobody who does them is home, and which are too close to hand over.
+ */
+export function tripEffect(data: AppSnapshot, trip: Absence, now: number) {
+  const me = data.household.currentMemberId
+  const today = dateKeyInTimeZone(new Date(now), data.household.timezone)
+  const effect: Record<'covered' | 'waiting' | 'staying', TaskOccurrence[]> = { covered: [], waiting: [], staying: [] }
+  for (const occurrence of data.occurrences) {
+    if (occurrence.status !== 'assigned') continue
+    const handedOver = occurrence.coveringForId === me
+    if (occurrence.assigneeId !== me && !handedOver) continue
+    if (!handedOver && !canHandOver(occurrence, now)) {
+      // One from before you leave counts too when you leave today: it can still be late.
+      const relevant = isAwayOn(trip, occurrence.scheduledDate) || (trip.awayFrom! <= today && occurrence.scheduledDate < trip.backOn!)
+      if (relevant) effect.staying.push(occurrence)
+      continue
+    }
+    if (!isAwayOn(trip, occurrence.scheduledDate)) continue
+    const task = data.tasks.find(item => item.id === occurrence.taskId)
+    const someoneHome = data.members.some(member => member.id !== me && member.active
+      && (task?.assignmentMode !== 'rotation' || task.rotationMemberIds.includes(member.id))
+      && !isAwayOn(member, occurrence.scheduledDate))
+    effect[someoneHome ? 'covered' : 'waiting'].push(occurrence)
+  }
+  return effect
 }
 
 /** "Covering for Maya", or "Owed to Maya" when making up a turn Maya covered. */

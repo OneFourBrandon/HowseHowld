@@ -723,7 +723,9 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
           .map((reminder: { value: string }) => reminder.value.slice(0, 5)),
         active: task.active,
         rotationMemberIds: taskRotations.map((rotation) => rotation.member_id),
-        nextMemberId: (openTurns[1] ?? openTurns[0])?.assignee_member_id ?? taskRotations[0]?.member_id,
+        // A chore assigned by hand has no next.
+        nextMemberId: task.assignment_mode === 'manual' ? undefined
+          : (openTurns[1] ?? openTurns[0])?.assignee_member_id ?? taskRotations[0]?.member_id,
       }
     }),
     occurrences: occurrences.map((row) => ({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoSnapshot } from '../data/demo'
 import type { AppSnapshot, ISODateTime } from '../types'
-import { absenceOf, awayDay, awayMembers, handOverChores, isAwayOn, swapNote } from './away'
+import { absenceOf, awayDay, awayMembers, handOverChores, isAwayOn, swapNote, tripEffect } from './away'
 
 const trip = { awayFrom: '2026-12-26', backOn: '2027-01-04' }
 const now = new Date('2026-12-22T15:00:00Z').getTime()
@@ -53,6 +53,44 @@ describe('being away', () => {
     expect(names({ owedToId: 'member-maya' })).toBe('Owed to Maya')
     expect(names({ owedToId: 'member-who-left' })).toBe('Owed to a former roommate')
     expect(names({})).toBeUndefined()
+  })
+})
+
+describe('what a trip means for your chores', () => {
+  const titles = (data: AppSnapshot, dates: { awayFrom: string; backOn: string }, at = now) => {
+    const { covered, waiting, staying } = tripEffect(data, dates, at)
+    return [covered, waiting, staying].map(chores => chores.map(chore => chore.id))
+  }
+
+  it('is covered when someone who does the chore is home', () => {
+    expect(titles(house({}), trip)).toEqual([['occ-kitchen-today'], [], []])
+    expect(titles(house({ 'member-maya': trip, 'member-liam': trip }), trip)).toEqual([['occ-kitchen-today'], [], []])
+  })
+
+  it('waits when nobody who does it is home, even if others are', () => {
+    expect(titles(house({ 'member-maya': trip, 'member-liam': trip, 'member-noah': trip }), trip)).toEqual([[], ['occ-kitchen-today'], []])
+    const pair = house({ 'member-maya': trip })
+    pair.tasks = pair.tasks.map(task => ({ ...task, rotationMemberIds: ['member-brandon', 'member-maya'] }))
+    expect(titles(pair, trip)).toEqual([[], ['occ-kitchen-today'], []])
+  })
+
+  it('stays yours when it is due within three hours, or already late', () => {
+    const today = { awayFrom: '2026-12-27', backOn: '2027-01-04' }
+    expect(titles(house({}), today, new Date('2026-12-28T02:30:00Z').getTime())).toEqual([[], [], ['occ-kitchen-today']])
+    // Half past midnight, in the grace period of a chore from the day before you leave.
+    expect(titles(house({}), { awayFrom: '2026-12-28', backOn: '2027-01-04' }, new Date('2026-12-28T05:30:00Z').getTime())).toEqual([[], [], ['occ-kitchen-today']])
+  })
+
+  it('leaves out chores from outside the trip', () => {
+    expect(titles(house({}), { awayFrom: '2026-12-29', backOn: '2027-01-04' })).toEqual([[], [], []])
+  })
+
+  it('counts a chore that is already covered, and one you cover for someone else', () => {
+    const covered = handOverChores(house({ 'member-brandon': trip }), now)
+    expect(titles(covered, trip)).toEqual([['occ-kitchen-today'], [], []])
+    const covering = house({ 'member-maya': trip })
+    covering.occurrences[0].coveringForId = 'member-maya'
+    expect(titles(covering, trip)).toEqual([['occ-kitchen-today'], [], []])
   })
 })
 

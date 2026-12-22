@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 import { renewPushSubscription } from '../lib/push'
-import { handOverChores } from '../lib/away'
+import { awayDay, handOverChores } from '../lib/away'
 import { removeRoommate } from '../lib/members'
 import { randomRotationStart } from '../lib/rotation'
 import { allocateBillShares } from '../lib/shares'
@@ -411,7 +411,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
               member.id === current.household.currentMemberId ? { ...member, awayFrom, backOn } : member),
           }))
         },
-        'Your chores are covered until you’re back.',
+        `Dates saved. You’re back ${awayDay(backOn)}.`,
       ),
     [data.household.id, demoMode, refresh, run],
   )

@@ -29,6 +29,7 @@ import { useAppData } from '../state/AppDataContext'
 import { billBalanceAdjustments } from '../lib/shares'
 import type { MoneyCents, UUID } from '../types'
 import { Avatar, Badge, Button } from '../components/ui'
+import { AwayNotice } from '../components/AwayNotice'
 import { ChoreOccurrenceIcon } from '../components/ChoreOccurrenceIcon'
 
 type AgendaKind = 'chore' | 'bill' | 'event' | 'departure'
@@ -275,6 +276,8 @@ export function TodayPage() {
           </Link>
         </div>
       </header>
+
+      {data.household.enabledFeatures.includes('chores') && <AwayNotice now={nowMs} />}
 
       <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[420px]:p-2">
         <div className="grid min-w-0 grid-cols-[34px_minmax(0,1fr)_34px_150px] items-stretch rounded-2xl bg-(--surface) py-3 max-[880px]:grid-cols-[30px_minmax(0,1fr)_30px] max-[420px]:grid-cols-[24px_minmax(0,1fr)_24px]">

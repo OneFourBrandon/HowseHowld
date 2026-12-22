@@ -1,10 +1,15 @@
-import { absenceOf, awayDay, awayMembers } from '../lib/away'
+import { absenceOf, awayDay, awayMembers, tripEffect } from '../lib/away'
+import { listNames } from '../lib/chores'
+import { memberOrFormer } from '../lib/members'
 import { dateKeyInTimeZone } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { Avatar, Button } from './ui'
 
-/** Who is away and until when, with the way back for you. Renders nothing when everyone is home. */
-export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates: () => void }) {
+/**
+ * Who is away and until when. Renders nothing when everyone is home. With
+ * `onChangeDates` it also has the way back for you.
+ */
+export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates?: () => void }) {
   const { data, busy, comeBack } = useAppData()
   const today = dateKeyInTimeZone(new Date(now), data.household.timezone)
   const people = awayMembers(data.members, today, data.household.currentMemberId)
@@ -18,6 +23,13 @@ export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates:
           const isMe = member.id === data.household.currentMemberId
           const planned = absenceOf(member, today) === 'planned'
           const who = isMe ? 'You’re' : `${member.displayName} is`
+          const effect = isMe ? tripEffect(data, member, now) : undefined
+          const covering = [...new Set(effect?.covered.map(occurrence => occurrence.assigneeId))]
+            .filter(id => id !== member.id)
+            .map(id => memberOrFormer(data.members, id).displayName)
+          const cover = isMe && nobodyHome ? 'Everyone is away, so chores are paused'
+            : covering.length ? `${listNames(covering)} ${covering.length === 1 ? 'is' : 'are'} covering for you`
+              : undefined
           return (
             <li key={member.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2.5">
               <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" />
@@ -26,11 +38,15 @@ export function AwayNotice({ now, onChangeDates }: { now: number; onChangeDates:
                   {planned ? `${who} away from ${awayDay(member.awayFrom!)}` : `${who} away`}
                 </strong>
                 <span className="block text-[.8rem] text-(--muted)">
-                  Back {awayDay(member.backOn!)}
-                  {isMe && (nobodyHome ? ' · Everyone is away, so chores are paused' : ' · Your chores are covered until then')}
+                  Back {awayDay(member.backOn!)}{cover && ` · ${cover}`}
                 </span>
+                {effect && effect.staying.length > 0 && (
+                  <span className="mt-0.5 block text-[.8rem] font-semibold text-(--ink)">
+                    Still yours to do: {effect.staying.map(occurrence => occurrence.taskTitle).join(', ')}
+                  </span>
+                )}
               </div>
-              {isMe && (
+              {isMe && onChangeDates && (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" size="sm" variant="ghost" disabled={busy === 'away'} onClick={onChangeDates}>Change dates</Button>
                   <Button type="button" size="sm" variant="secondary" disabled={busy === 'away'} onClick={() => void comeBack().catch(() => {})}>
