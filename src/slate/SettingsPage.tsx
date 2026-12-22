@@ -161,7 +161,7 @@ export function SettingsPage() {
       {removingMember && (
         <AskDialog
           title={`Remove ${removingMember.displayName} from the house?`}
-          description="They lose access straight away. Their past chores, purchases and payments stay in the history."
+          description="They lose access straight away and their chores go to everyone else. Their past chores, purchases and payments stay in the history."
           confirmLabel="Remove access"
           danger
           onConfirm={() => removeHouseholdMember(removingMember.id)}

@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { Camera, MessageSquareText } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { claimVoteOf, claimVoterIds, listNames } from '../lib/chores'
+import { memberOrFormer } from '../lib/members'
 import { formatMoney } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
-import type { ChoreClaim, Member, MoneyCents } from '../types'
+import type { ChoreClaim, MoneyCents } from '../types'
 import { FinishClaimDialog } from './ClaimDialogs'
 import { ClaimPhotoPair } from './ClaimPhotos'
 import { Avatar, Button } from './ui'
-
-const formerMember = { displayName: 'Former roommate', initials: '?', color: '#8a918d' } as Member
 
 // Matches the Excuse button so the two vote pairs read the same way.
 const approveButtonClasses = 'text-[#28644f]! dark:text-(--green)! bg-(--green-soft)! border-[#bfe0d3]!'
@@ -24,7 +23,7 @@ export function ClaimReview({ claim, taskTitle, penaltyCents, now, compact = fal
 }) {
   const { data, busy, voteChoreClaim, noteChoreClaim } = useAppData()
   const currentMemberId = data.household.currentMemberId
-  const memberById = (id: string) => data.members.find(member => member.id === id) ?? formerMember
+  const memberById = (id: string) => memberOrFormer(data.members, id)
   const claimer = memberById(claim.claimerId)
   const assignee = memberById(claim.assigneeId)
   const voterIds = claimVoterIds(data.members, claim)

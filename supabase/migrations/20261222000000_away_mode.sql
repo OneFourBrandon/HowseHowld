@@ -1,0 +1,810 @@
+-- A roommate can say they are away until a set day. Until then their chores go
+-- to roommates who are home, and in a rotation they take over one later turn
+-- from whoever covered, so everyone still does the same number of turns. When
+-- nobody who does a chore is home, the chore pauses and the order stands still.
+
+-- Away from away_from up to, but not including, back_on. The dates decide it on
+-- their own, so nothing has to run for a roommate to be back.
+alter table public.household_members
+  add column away_from date,
+  add column back_on date,
+  add constraint household_members_away_check check (
+    (away_from is null and back_on is null)
+    or (away_from is not null and back_on is not null and back_on > away_from)
+  );
+
+alter table public.task_occurrences
+  -- Whose chore this is, when the assignee is only covering it.
+  add column covering_for_member_id uuid references public.household_members(id),
+  -- The covered turn this one makes up for: the roommate who was away takes the
+  -- turn of the one who covered.
+  add column repays_occurrence_id uuid references public.task_occurrences(id) on delete set null,
+  add constraint task_occurrences_covering_check check (
+    covering_for_member_id is null
+    or (covering_for_member_id <> assignee_member_id and repays_occurrence_id is null)
+  );
+create index task_occurrences_covering_idx on public.task_occurrences(covering_for_member_id)
+  where covering_for_member_id is not null;
+create index task_occurrences_repays_idx on public.task_occurrences(repays_occurrence_id)
+  where repays_occurrence_id is not null;
+
+create function private.is_away(p_member_id uuid, p_date date)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.household_members
+    where id = p_member_id and p_date >= away_from and p_date < back_on
+  )
+$$;
+revoke all on function private.is_away(uuid, date) from public, anon, authenticated;
+
+-- The first day from p_date on when anyone is home. Someone can only become
+-- home on the day they are back, so those are the only days to check.
+create function private.next_home_date(p_household_id uuid, p_date date)
+returns date language sql stable security definer set search_path = '' as $$
+  select min(day.value) from (
+    select p_date as value
+    union all
+    select back_on from public.household_members
+    where household_id = p_household_id and active and back_on > p_date
+  ) day
+  where exists (
+    select 1 from public.household_members member
+    where member.household_id = p_household_id and member.active
+      and not private.is_away(member.id, day.value)
+  )
+$$;
+revoke all on function private.next_home_date(uuid, date) from public, anon, authenticated;
+
+-- Who stands in for a chore that belongs to one person. There is no rotation to
+-- even these out later, so they go to whoever has covered the fewest lately.
+create function private.pick_cover(p_household_id uuid, p_task_id uuid, p_date date)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select member.id
+  from public.household_members member
+  where member.household_id = p_household_id and member.active
+    and not private.is_away(member.id, p_date)
+  order by (
+    select count(*)
+    from public.task_occurrences covered
+    join public.task_definitions task on task.id = covered.task_id
+    where covered.assignee_member_id = member.id
+      and covered.covering_for_member_id is not null
+      and task.assignment_mode <> 'rotation'
+      and covered.scheduled_date between p_date - 60 and p_date
+      and not (covered.task_id = p_task_id and covered.scheduled_date = p_date)
+  ), member.joined_at, member.id
+  limit 1
+$$;
+revoke all on function private.pick_cover(uuid, uuid, date) from public, anon, authenticated;
+
+-- Who takes on a one-person chore for good when its roommate has left the house.
+create function private.pick_successor(p_household_id uuid, p_date date)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select member.id
+  from public.household_members member
+  where member.household_id = p_household_id and member.active
+    and not private.is_away(member.id, p_date)
+  order by (
+    select count(*) from public.task_occurrences
+    where assignee_member_id = member.id and status = 'assigned'
+  ), member.joined_at, member.id
+  limit 1
+$$;
+revoke all on function private.pick_successor(uuid, date) from public, anon, authenticated;
+
+-- Decides one turn of a rotating or fixed chore from the turns before it. No
+-- assignee means nobody who does this chore is home that day: it is paused.
+create function private.pick_chore_assignee(
+  p_task_id uuid, p_date date,
+  out assignee_id uuid, out covering_for_id uuid, out repays_id uuid
+)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_task public.task_definitions%rowtype;
+  v_order uuid[];
+  v_slot integer;
+  v_owner uuid;
+begin
+  select * into v_task from public.task_definitions where id = p_task_id;
+
+  if v_task.assignment_mode = 'fixed' then
+    if private.is_away(v_task.fixed_member_id, p_date) then
+      assignee_id := private.pick_cover(v_task.household_id, p_task_id, p_date);
+      covering_for_id := case when assignee_id is not null then v_task.fixed_member_id end;
+    else
+      assignee_id := v_task.fixed_member_id;
+    end if;
+    return;
+  end if;
+  if v_task.assignment_mode <> 'rotation' then return; end if;
+
+  select array_agg(member_id order by position) into v_order
+  from public.task_rotation_members where task_id = p_task_id and active;
+  if v_order is null then return; end if;
+
+  -- Paused days have no turn, so they do not move the order along.
+  select count(*) % cardinality(v_order) into v_slot
+  from public.task_occurrences where task_id = p_task_id and scheduled_date < p_date;
+  v_owner := v_order[v_slot + 1];
+
+  -- Someone this roommate covered for takes this turn in return, oldest first.
+  select covered.id, covered.covering_for_member_id into repays_id, assignee_id
+  from public.task_occurrences covered
+  join public.household_members member on member.id = covered.covering_for_member_id and member.active
+  where covered.task_id = p_task_id
+    and covered.assignee_member_id = v_owner
+    and covered.covering_for_member_id = any(v_order)
+    and covered.scheduled_date < p_date
+    and not private.is_away(covered.covering_for_member_id, p_date)
+    and not exists (
+      select 1 from public.task_occurrences repaid
+      where repaid.repays_occurrence_id = covered.id and repaid.scheduled_date < p_date
+    )
+  order by covered.scheduled_date
+  limit 1;
+  if repays_id is not null then return; end if;
+
+  if not private.is_away(v_owner, p_date) then
+    assignee_id := v_owner;
+    return;
+  end if;
+
+  -- The next roommate in the order who is home covers. Over a longer absence
+  -- the turns spread out: whoever is owed the fewest goes first.
+  select candidate.member_id into assignee_id
+  from unnest(v_order) with ordinality candidate(member_id, place)
+  join public.household_members member on member.id = candidate.member_id and member.active
+  where not private.is_away(candidate.member_id, p_date)
+  order by (
+    select count(*) from public.task_occurrences covered
+    where covered.task_id = p_task_id
+      and covered.assignee_member_id = candidate.member_id
+      and covered.covering_for_member_id is not null
+      and covered.scheduled_date < p_date
+      and not exists (
+        select 1 from public.task_occurrences repaid
+        where repaid.repays_occurrence_id = covered.id and repaid.scheduled_date < p_date
+      )
+  ), (candidate.place - 1 - v_slot + cardinality(v_order)) % cardinality(v_order)
+  limit 1;
+  covering_for_id := case when assignee_id is not null then v_owner end;
+end
+$$;
+revoke all on function private.pick_chore_assignee(uuid, date) from public, anon, authenticated;
+
+-- Generation -------------------------------------------------------------------
+
+create or replace function private.generate_task_occurrences(p_horizon_days integer default 30)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task public.task_definitions%rowtype;
+  v_house public.households%rowtype;
+  v_date date;
+  v_matches boolean;
+  v_pick record;
+  v_inserted integer := 0;
+  v_due timestamptz;
+  v_interval integer;
+  v_month_difference integer;
+  v_month_last_day integer;
+begin
+  for v_task in
+    select * from public.task_definitions
+    where active and assignment_mode in ('fixed', 'rotation')
+  loop
+    select * into v_house from public.households where id = v_task.household_id;
+    v_interval := greatest(coalesce((v_task.recurrence->>'interval')::integer, 1), 1);
+
+    for v_date in
+      select generate_series(
+        greatest(v_task.starts_on, (now() at time zone v_house.timezone)::date),
+        least(
+          coalesce(v_task.ends_on, (now() at time zone v_house.timezone)::date + p_horizon_days),
+          (now() at time zone v_house.timezone)::date + p_horizon_days
+        ),
+        interval '1 day'
+      )::date
+    loop
+      if exists (
+        select 1 from public.task_occurrences where task_id = v_task.id and scheduled_date = v_date
+      ) then continue; end if;
+
+      v_month_difference :=
+        (extract(year from v_date)::integer - extract(year from v_task.starts_on)::integer) * 12
+        + extract(month from v_date)::integer - extract(month from v_task.starts_on)::integer;
+      v_month_last_day := extract(
+        day from (date_trunc('month', v_date) + interval '1 month - 1 day')
+      )::integer;
+
+      v_matches := case coalesce(v_task.recurrence->>'frequency', 'weekly')
+        when 'daily' then
+          ((v_date - v_task.starts_on) % v_interval) = 0
+        when 'weekly' then
+          ((v_date - v_task.starts_on) / 7) % v_interval = 0
+          and (
+            (
+              coalesce(jsonb_array_length(v_task.recurrence->'weekdays'), 0) = 0
+              and extract(isodow from v_date) = extract(isodow from v_task.starts_on)
+            )
+            or exists (
+              select 1
+              from jsonb_array_elements_text(coalesce(v_task.recurrence->'weekdays', '[]'::jsonb)) weekday(value)
+              where weekday.value::integer = extract(isodow from v_date)::integer
+            )
+          )
+        when 'monthly' then
+          v_month_difference % v_interval = 0
+          and extract(day from v_date)::integer = least(
+            extract(day from v_task.starts_on)::integer,
+            v_month_last_day
+          )
+        -- A one-time chore that falls while everyone is away waits for the first
+        -- day someone is home, instead of being skipped for good.
+        when 'once' then
+          not exists (
+            select 1 from public.task_occurrences
+            where task_id = v_task.id and scheduled_date >= v_task.starts_on
+          )
+          and (
+            v_date = v_task.starts_on
+            or (private.pick_chore_assignee(v_task.id, v_task.starts_on)).assignee_id is null
+          )
+        else false
+      end;
+
+      if not v_matches then continue; end if;
+
+      v_due := (v_date + v_task.due_time) at time zone v_house.timezone;
+      -- A day that was paused stays skipped once its due time has passed, so
+      -- coming home early never starts with a chore that is already late.
+      if v_due <= now() and v_task.created_at < v_due then continue; end if;
+      -- Nor is anyone handed a chore in its last three hours, unless it was
+      -- created or edited just now and is meant to start today.
+      if v_due > now() and v_due <= now() + interval '3 hours'
+        and greatest(v_task.created_at, v_task.updated_at) < now() then continue; end if;
+
+      select * into v_pick from private.pick_chore_assignee(v_task.id, v_date);
+      if v_pick.assignee_id is null then continue; end if;
+
+      insert into public.task_occurrences(
+        household_id, task_id, scheduled_date, assignee_member_id, due_at,
+        covering_for_member_id, repays_occurrence_id
+      ) values (
+        v_task.household_id, v_task.id, v_date, v_pick.assignee_id, v_due,
+        v_pick.covering_for_id, v_pick.repays_id
+      ) on conflict (task_id, scheduled_date) do nothing;
+
+      if found then
+        v_inserted := v_inserted + 1;
+        insert into public.notification_outbox(
+          household_id, member_id, kind, entity_type, entity_id, scheduled_at,
+          title, body, deep_link, urgency
+        )
+        select
+          v_task.household_id, v_pick.assignee_id, 'task_reminder', 'task_occurrence',
+          occurrence.id,
+          (v_date + reminder.local_time) at time zone v_house.timezone,
+          case when reminder.local_time = '23:30' then 'Last call: ' || v_task.title else v_task.title end,
+          'Due by ' || to_char(v_task.due_time, 'HH12:MI AM'),
+          '/chores',
+          case when reminder.local_time = '23:30' then 'high' else 'normal' end
+        from public.task_occurrences occurrence
+        cross join lateral (
+          select (value->>'value')::time as local_time
+          from jsonb_array_elements(coalesce(v_task.reminder_override, v_house.default_task_reminders))
+          where value->>'type' = 'local_time'
+        ) reminder
+        where occurrence.task_id = v_task.id
+          and occurrence.scheduled_date = v_date
+          and (v_date + reminder.local_time) at time zone v_house.timezone < v_due
+        on conflict do nothing;
+      end if;
+    end loop;
+  end loop;
+
+  return v_inserted;
+end
+$$;
+
+-- The queue passes over a chore on a day when nobody in its rotation is home.
+create or replace function private.ensure_rolling_queue_occurrences_impl(
+  p_household_id uuid,
+  p_horizon_days integer default 30
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_house public.households%rowtype;
+  v_date date;
+  v_start_date date;
+  v_winner public.task_definitions%rowtype;
+  v_open_count integer;
+  v_pick record;
+  v_due timestamptz;
+  v_occurrence_id uuid;
+  v_horizon integer := greatest(1, least(coalesce(p_horizon_days, 30), 90));
+begin
+  if (select auth.uid()) is not null
+    and not private.is_household_member(p_household_id)
+  then
+    raise exception 'Household membership required';
+  end if;
+
+  select * into v_house
+  from public.households
+  where id = p_household_id;
+
+  if not found then
+    raise exception 'Household not found';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
+
+  select count(*)::integer into v_open_count
+  from public.task_occurrences occurrence
+  join public.task_definitions task on task.id = occurrence.task_id
+  where occurrence.household_id = p_household_id
+    and occurrence.status = 'assigned'
+    and task.recurrence->>'frequency' = 'rolling_queue';
+
+  if v_open_count >= 2 then
+    return 0;
+  end if;
+
+  select greatest(
+    (now() at time zone v_house.timezone)::date,
+    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date)
+  )
+  into v_start_date
+  from public.task_occurrences occurrence
+  join public.task_definitions task on task.id = occurrence.task_id
+  where occurrence.household_id = p_household_id
+    and task.recurrence->>'frequency' = 'rolling_queue';
+
+  for v_date in
+    select generate_series(v_start_date, v_start_date + v_horizon, interval '1 day')::date
+  loop
+    select candidate.* into v_winner
+    from public.task_definitions candidate
+    where candidate.household_id = p_household_id
+      and candidate.active
+      and candidate.assignment_mode = 'rotation'
+      and candidate.recurrence->>'frequency' = 'rolling_queue'
+      and candidate.starts_on <= v_date
+      and (candidate.ends_on is null or candidate.ends_on >= v_date)
+      and not exists (
+        select 1
+        from public.task_occurrences open_occurrence
+        where open_occurrence.task_id = candidate.id
+          and open_occurrence.status = 'assigned'
+      )
+      and (private.pick_chore_assignee(candidate.id, v_date)).assignee_id is not null
+    order by
+      (select count(*) from public.task_occurrences history where history.task_id = candidate.id),
+      candidate.starts_on,
+      candidate.id
+    limit 1;
+
+    if not found then
+      continue;
+    end if;
+
+    select * into v_pick from private.pick_chore_assignee(v_winner.id, v_date);
+
+    v_due := (v_date + v_winner.due_time) at time zone v_house.timezone;
+    if v_due <= now() then
+      continue;
+    end if;
+
+    v_occurrence_id := null;
+    insert into public.task_occurrences(
+      household_id, task_id, scheduled_date, assignee_member_id, due_at,
+      covering_for_member_id, repays_occurrence_id
+    ) values (
+      p_household_id, v_winner.id, v_date, v_pick.assignee_id, v_due,
+      v_pick.covering_for_id, v_pick.repays_id
+    )
+    on conflict (task_id, scheduled_date) do nothing
+    returning id into v_occurrence_id;
+
+    if v_occurrence_id is null then
+      continue;
+    end if;
+
+    insert into public.notification_outbox(
+      household_id, member_id, kind, entity_type, entity_id, scheduled_at,
+      title, body, deep_link, urgency
+    )
+    select
+      p_household_id, v_pick.assignee_id, 'task_reminder', 'task_occurrence', v_occurrence_id,
+      (v_date + reminder.local_time) at time zone v_house.timezone,
+      case when reminder.local_time = '23:30' then 'Last call: ' || v_winner.title else v_winner.title end,
+      'Due by ' || to_char(v_winner.due_time, 'HH12:MI AM'),
+      '/chores',
+      case when reminder.local_time = '23:30' then 'high' else 'normal' end
+    from (
+      select (value->>'value')::time as local_time
+      from jsonb_array_elements(coalesce(v_winner.reminder_override, v_house.default_task_reminders))
+      where value->>'type' = 'local_time'
+    ) reminder
+    where (v_date + reminder.local_time) at time zone v_house.timezone < v_due
+    on conflict do nothing;
+
+    return 1;
+  end loop;
+
+  return 0;
+end
+$$;
+
+-- Handing chores over ----------------------------------------------------------
+
+-- Brings the open chores a roommate is part of in line with who is home. Rows
+-- are changed in place where possible, so only real changes reach the history
+-- and the reminders. Returns the chores that went to someone else.
+create function private.reassign_open_chores(p_household_id uuid, p_member_id uuid)
+returns uuid[] language plpgsql security definer set search_path = '' as $$
+declare
+  v_house public.households%rowtype;
+  v_today date;
+  -- Nobody is handed a chore in its last hours; it stays with whoever had it.
+  v_cutoff timestamptz := now() + interval '3 hours';
+  v_in_queue boolean;
+  v_tasks uuid[];
+  v_row record;
+  v_pick record;
+  v_assignee uuid;
+  v_covering uuid;
+  v_repays uuid;
+  v_date date;
+  v_due timestamptz;
+  v_handed uuid[] := '{}'::uuid[];
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
+  select * into v_house from public.households where id = p_household_id;
+  v_today := (now() at time zone v_house.timezone)::date;
+
+  -- Queue chores share their days, so they move together.
+  select exists (
+    select 1 from public.task_rotation_members rotation
+    join public.task_definitions task on task.id = rotation.task_id
+    where rotation.member_id = p_member_id and rotation.active and task.active
+      and task.recurrence->>'frequency' = 'rolling_queue'
+    union all
+    select 1 from public.task_occurrences occurrence
+    join public.task_definitions task on task.id = occurrence.task_id
+    where occurrence.status = 'assigned' and task.active
+      and p_member_id in (occurrence.assignee_member_id, occurrence.covering_for_member_id)
+      and task.recurrence->>'frequency' = 'rolling_queue'
+  ) into v_in_queue;
+
+  select coalesce(array_agg(task.id), '{}'::uuid[]) into v_tasks
+  from public.task_definitions task
+  where task.household_id = p_household_id and task.deleted_at is null and (
+    task.fixed_member_id = p_member_id
+    or (v_in_queue and task.recurrence->>'frequency' = 'rolling_queue')
+    or exists (
+      select 1 from public.task_rotation_members rotation
+      where rotation.task_id = task.id and rotation.member_id = p_member_id and rotation.active
+    )
+    or exists (
+      select 1 from public.task_occurrences occurrence
+      where occurrence.task_id = task.id and occurrence.status = 'assigned'
+        and p_member_id in (occurrence.assignee_member_id, occurrence.covering_for_member_id)
+    )
+  );
+
+  -- Paused days go, and so do the queue's coming days: it fills up again below,
+  -- from the first day someone is home.
+  with stopped as (
+    delete from public.task_occurrences occurrence
+    using public.task_definitions task
+    where task.id = occurrence.task_id
+      and occurrence.task_id = any(v_tasks)
+      and occurrence.status = 'assigned' and occurrence.due_at > v_cutoff
+      and task.assignment_mode in ('rotation', 'fixed')
+      and (
+        (task.recurrence->>'frequency' = 'rolling_queue' and occurrence.scheduled_date > v_today)
+        or (private.pick_chore_assignee(task.id, occurrence.scheduled_date)).assignee_id is null
+      )
+    returning occurrence.id
+  )
+  update public.notification_outbox set status = 'cancelled'
+  where entity_type = 'task_occurrence' and status = 'pending'
+    and entity_id in (select id from stopped);
+
+  -- Days that are no longer paused come back before the turns are worked out.
+  perform private.generate_task_occurrences(30);
+
+  -- In date order, because each turn depends on the ones before it.
+  for v_row in
+    select occurrence.*, task.assignment_mode, task.due_time
+    from public.task_occurrences occurrence
+    join public.task_definitions task on task.id = occurrence.task_id
+    where occurrence.task_id = any(v_tasks)
+      and occurrence.status = 'assigned' and occurrence.due_at > v_cutoff
+    order by occurrence.scheduled_date, occurrence.task_id
+    for update of occurrence
+  loop
+    v_date := v_row.scheduled_date;
+    v_due := v_row.due_at;
+    if v_row.assignment_mode in ('rotation', 'fixed') then
+      select * into v_pick from private.pick_chore_assignee(v_row.task_id, v_date);
+      v_assignee := v_pick.assignee_id;
+      v_covering := v_pick.covering_for_id;
+      v_repays := v_pick.repays_id;
+    else
+      -- Assigned by hand, so there is no next turn to pause until: with nobody
+      -- home it waits for the first day someone is.
+      v_covering := coalesce(v_row.covering_for_member_id, v_row.assignee_member_id);
+      v_repays := null;
+      v_date := private.next_home_date(p_household_id, v_date);
+      if v_date <> v_row.scheduled_date then
+        v_due := (v_date + v_row.due_time) at time zone v_house.timezone;
+        if exists (
+          select 1 from public.task_occurrences where task_id = v_row.task_id and scheduled_date = v_date
+        ) then
+          -- The same chore is already on for that day.
+          update public.notification_outbox set status = 'cancelled'
+          where entity_type = 'task_occurrence' and entity_id = v_row.id and status = 'pending';
+          delete from public.task_occurrences where id = v_row.id;
+          continue;
+        end if;
+        update public.notification_outbox set scheduled_at = scheduled_at + (v_due - v_row.due_at)
+        where entity_type = 'task_occurrence' and entity_id = v_row.id
+          and kind = 'task_reminder' and status = 'pending';
+      end if;
+      if not exists (select 1 from public.household_members where id = v_covering and active) then
+        -- Its roommate has left, so it is someone else's from now on.
+        v_covering := null;
+        if exists (select 1 from public.household_members where id = v_row.assignee_member_id and active)
+          and not private.is_away(v_row.assignee_member_id, v_date)
+        then v_assignee := v_row.assignee_member_id;
+        else v_assignee := private.pick_successor(p_household_id, v_date);
+        end if;
+      elsif private.is_away(v_covering, v_date) then
+        v_assignee := private.pick_cover(p_household_id, v_row.task_id, v_date);
+      else
+        v_assignee := v_covering;
+        v_covering := null;
+      end if;
+    end if;
+
+    -- Whoever already covers a one-person chore keeps it while they are home.
+    if v_row.assignment_mode <> 'rotation' and v_covering = v_row.covering_for_member_id
+      and not private.is_away(v_row.assignee_member_id, v_date)
+      and exists (select 1 from public.household_members where id = v_row.assignee_member_id and active)
+    then v_assignee := v_row.assignee_member_id; end if;
+
+    if v_assignee is null or (v_assignee, v_covering, v_repays, v_date) is not distinct from
+      (v_row.assignee_member_id, v_row.covering_for_member_id, v_row.repays_occurrence_id, v_row.scheduled_date)
+    then continue; end if;
+
+    update public.task_occurrences
+    set assignee_member_id = v_assignee, covering_for_member_id = v_covering,
+      repays_occurrence_id = v_repays, scheduled_date = v_date, due_at = v_due
+    where id = v_row.id;
+
+    if v_assignee <> v_row.assignee_member_id then
+      update public.notification_outbox set member_id = v_assignee
+      where entity_type = 'task_occurrence' and entity_id = v_row.id and status = 'pending';
+      if v_assignee <> p_member_id then v_handed := v_handed || v_row.id; end if;
+    end if;
+  end loop;
+
+  -- The queue keeps two open items and adds one per call.
+  if v_in_queue then
+    perform private.ensure_rolling_queue_occurrences_impl(p_household_id, 30);
+    perform private.ensure_rolling_queue_occurrences_impl(p_household_id, 30);
+  end if;
+
+  return v_handed;
+end
+$$;
+revoke all on function private.reassign_open_chores(uuid, uuid) from public, anon, authenticated;
+
+-- Hands over the chores of someone who is away and tells whoever covers them:
+-- one message per roommate, however many chores they picked up.
+create function private.cover_chores(p_household_id uuid, p_member_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_handed uuid[] := private.reassign_open_chores(p_household_id, p_member_id);
+begin
+  insert into public.notification_outbox(
+    household_id, member_id, kind, entity_type, entity_id, scheduled_at,
+    title, body, deep_link, urgency
+  )
+  select p_household_id, occurrence.assignee_member_id, 'chore_cover', 'household_member', p_member_id, now(),
+    private.member_display_name(p_member_id) || ' is away until ' || to_char(absent.back_on, 'Dy, Mon FMDD'),
+    case when count(*) = 1 then 'You’re covering ' else 'You’re covering ' || count(*) || ' chores, starting with ' end
+      || (array_agg(task.title order by occurrence.due_at, occurrence.id))[1]
+      || ' on ' || to_char(min(occurrence.scheduled_date), 'Dy, Mon FMDD'),
+    '/chores', 'normal'
+  from public.task_occurrences occurrence
+  join public.task_definitions task on task.id = occurrence.task_id
+  join public.household_members absent on absent.id = p_member_id and absent.back_on is not null
+  where occurrence.id = any(v_handed) and occurrence.covering_for_member_id is not null
+  group by occurrence.assignee_member_id, absent.back_on
+  on conflict do nothing;
+end
+$$;
+revoke all on function private.cover_chores(uuid, uuid) from public, anon, authenticated;
+
+create function private.go_away_impl(p_household_id uuid, p_away_from date, p_back_on date)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_member uuid := private.current_member_id(p_household_id);
+  v_today date;
+  v_from date;
+begin
+  if v_member is null then raise exception 'Not a household member'; end if;
+  if p_back_on is null then raise exception 'Choose the day you are back.'; end if;
+  select (now() at time zone timezone)::date into v_today from public.households where id = p_household_id;
+  v_from := greatest(coalesce(p_away_from, v_today), v_today);
+  if p_back_on <= v_from then raise exception 'The day you are back has to be after the day you leave.'; end if;
+  if p_back_on > v_today + 365 then raise exception 'Choose a day within the next year.'; end if;
+
+  update public.household_members set away_from = v_from, back_on = p_back_on where id = v_member;
+  insert into public.audit_events(household_id, actor_member_id, action, entity_type, entity_id, after_data, summary)
+  values (
+    p_household_id, v_member, 'member.away', 'household_members', v_member,
+    jsonb_build_object('away_from', v_from, 'back_on', p_back_on),
+    'Away from ' || to_char(v_from, 'Mon FMDD') || ', back ' || to_char(p_back_on, 'Mon FMDD')
+  );
+  perform private.cover_chores(p_household_id, v_member);
+end
+$$;
+revoke all on function private.go_away_impl(uuid, date, date) from public, anon;
+grant execute on function private.go_away_impl(uuid, date, date) to authenticated;
+
+create function public.go_away(p_household_id uuid, p_away_from date, p_back_on date)
+returns void language sql security invoker set search_path = '' as $$
+  select private.go_away_impl(p_household_id, p_away_from, p_back_on);
+$$;
+revoke all on function public.go_away(uuid, date, date) from public, anon;
+grant execute on function public.go_away(uuid, date, date) to authenticated;
+
+-- Home sooner than planned, or not going after all.
+create function private.come_back_impl(p_household_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_member uuid := private.current_member_id(p_household_id);
+  v_before public.household_members%rowtype;
+begin
+  if v_member is null then raise exception 'Not a household member'; end if;
+  select * into v_before from public.household_members where id = v_member for update;
+  if v_before.back_on is null then return; end if;
+
+  update public.household_members set away_from = null, back_on = null where id = v_member;
+  insert into public.audit_events(household_id, actor_member_id, action, entity_type, entity_id, before_data, summary)
+  values (
+    p_household_id, v_member, 'member.back', 'household_members', v_member,
+    jsonb_build_object('away_from', v_before.away_from, 'back_on', v_before.back_on), 'No longer away'
+  );
+  perform private.reassign_open_chores(p_household_id, v_member);
+end
+$$;
+revoke all on function private.come_back_impl(uuid) from public, anon;
+grant execute on function private.come_back_impl(uuid) to authenticated;
+
+create function public.come_back(p_household_id uuid)
+returns void language sql security invoker set search_path = '' as $$
+  select private.come_back_impl(p_household_id);
+$$;
+revoke all on function public.come_back(uuid) from public, anon;
+grant execute on function public.come_back(uuid) to authenticated;
+
+-- Chores assigned by hand ------------------------------------------------------
+
+create or replace function private.create_one_off_occurrence()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task public.task_definitions%rowtype;
+  v_timezone text;
+  v_occurrence uuid;
+  v_due timestamptz;
+begin
+  if new.position <> 0 then return new; end if;
+  select * into v_task from public.task_definitions where id = new.task_id;
+  if v_task.assignment_mode <> 'one_off' then return new; end if;
+  select timezone into v_timezone from public.households where id = v_task.household_id;
+  v_due := (v_task.starts_on + v_task.due_time) at time zone v_timezone;
+  insert into public.task_occurrences(
+    household_id, task_id, scheduled_date, assignee_member_id, due_at
+  ) values (
+    v_task.household_id, v_task.id, v_task.starts_on, new.member_id, v_due
+  )
+  on conflict (task_id, scheduled_date) do nothing
+  returning id into v_occurrence;
+  if v_occurrence is not null then
+    insert into public.notification_outbox(
+      household_id, member_id, kind, entity_type, entity_id, scheduled_at,
+      title, body, deep_link, urgency
+    ) values
+      (
+        v_task.household_id, new.member_id, 'task_assignment', 'task_occurrence',
+        v_occurrence, now(), v_task.title, 'A one-time chore was assigned to you',
+        '/chores', 'normal'
+      ),
+      (
+        v_task.household_id, new.member_id, 'task_reminder', 'task_occurrence',
+        v_occurrence, v_due - interval '30 minutes', 'Last call: ' || v_task.title,
+        'Due in 30 minutes', '/chores', 'high'
+      )
+    on conflict do nothing;
+    if private.is_away(new.member_id, v_task.starts_on) then
+      perform private.cover_chores(v_task.household_id, new.member_id);
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+create or replace function private.assign_manual_task_impl(
+  p_task_id uuid,
+  p_member_id uuid,
+  p_scheduled_date date
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task public.task_definitions%rowtype;
+  v_timezone text;
+  v_occurrence uuid;
+  v_due timestamptz;
+begin
+  select * into v_task from public.task_definitions where id = p_task_id for update;
+  if not found
+    or v_task.assignment_mode <> 'manual'
+    or not private.is_household_member(v_task.household_id)
+  then raise exception 'Manual task not found'; end if;
+  if not exists (
+    select 1 from public.household_members
+    where id = p_member_id and household_id = v_task.household_id and active
+  ) then raise exception 'Choose an active roommate'; end if;
+  if p_scheduled_date < current_date - 1 then raise exception 'Choose a current or future date'; end if;
+  if private.is_away(p_member_id, p_scheduled_date) then
+    raise exception '% is away that day. Choose someone who is home.', private.member_display_name(p_member_id);
+  end if;
+  select timezone into v_timezone from public.households where id = v_task.household_id;
+  v_due := (p_scheduled_date + v_task.due_time) at time zone v_timezone;
+  insert into public.task_occurrences(
+    household_id, task_id, scheduled_date, assignee_member_id, due_at
+  ) values (
+    v_task.household_id, v_task.id, p_scheduled_date, p_member_id, v_due
+  )
+  returning id into v_occurrence;
+  insert into public.notification_outbox(
+    household_id, member_id, kind, entity_type, entity_id, scheduled_at,
+    title, body, deep_link, urgency
+  ) values (
+    v_task.household_id, p_member_id, 'task_assignment', 'task_occurrence',
+    v_occurrence, now(), v_task.title, 'A chore was assigned to you',
+    '/chores', 'normal'
+  ) on conflict do nothing;
+  return v_occurrence;
+end
+$$;
+
+-- So everyone sees who is away straight away, even when no chore changed hands.
+do $$
+begin
+  alter publication supabase_realtime add table public.household_members;
+exception when duplicate_object or undefined_object then
+  null;
+end
+$$;

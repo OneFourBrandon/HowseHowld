@@ -412,7 +412,7 @@ export function SettingsPage() {
                             variant="danger"
                             disabled={busy === `member:remove:${member.id}`}
                             onClick={async () => {
-                              if (!window.confirm(`Remove ${member.displayName} from this household?`)) return
+                              if (!window.confirm(`Remove ${member.displayName} from this household? Their chores go to everyone else.`)) return
                               try {
                                 await removeHouseholdMember(member.id)
                               } catch {

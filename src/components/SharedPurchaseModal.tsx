@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from 'react'
 import { Upload, UserRound, UsersRound } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { memberOrFormer } from '../lib/members'
 import { cents, formatMoney, splitEvenly } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { ExpenseCategory } from '../types'
@@ -348,7 +349,7 @@ export function SharedPurchaseModal({
             <h3 className="text-[1rem] font-[720]" id="split-summary-heading">Split summary</h3>
             <div className="rounded-[.625rem] border border-(--line-strong) bg-(--surface-strong) px-4">
               {beneficiaryPreview.map((share) => {
-                const member = data.members.find((item) => item.id === share.memberId)!
+                const member = memberOrFormer(data.members, share.memberId)
                 return (
                   <div className="flex min-h-12 items-center gap-3 border-b border-(--line) last:border-b-0" key={share.memberId}>
                     <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" />

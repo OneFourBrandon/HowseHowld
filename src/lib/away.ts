@@ -1,0 +1,73 @@
+import type { AppSnapshot, Member, TaskOccurrence, UUID } from '../types'
+
+/*
+ * Being away from the house. The server hands chores over and swaps the turns
+ * back (supabase/migrations/*_away_mode.sql); this is what the app needs to say
+ * who is away, and to act the same way in the demo.
+ */
+
+/** A chore due sooner than this stays with whoever had it. The server uses the same limit. */
+export const HANDOVER_NOTICE_HOURS = 3
+
+const shortDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** "Sun, Jan 4". */
+export const awayDay = (dateKey: string) => shortDay.format(new Date(`${dateKey}T12:00:00Z`))
+
+type Absence = Pick<Member, 'awayFrom' | 'backOn'>
+
+/** Home again on the `backOn` day itself, without anyone switching anything. */
+export function isAwayOn(member: Absence, dateKey: string) {
+  return Boolean(member.awayFrom && member.backOn && dateKey >= member.awayFrom && dateKey < member.backOn)
+}
+
+/** Whether a roommate is away now, is going to be, or neither. */
+export function absenceOf(member: Absence, today: string): 'away' | 'planned' | null {
+  if (!member.awayFrom || !member.backOn || member.backOn <= today) return null
+  return member.awayFrom <= today ? 'away' : 'planned'
+}
+
+/** Everyone who is away or about to be, you first. */
+export function awayMembers(members: Member[], today: string, currentMemberId: UUID) {
+  return members
+    .filter(member => member.active && absenceOf(member, today))
+    .sort((a, b) => Number(b.id === currentMemberId) - Number(a.id === currentMemberId)
+      || (a.awayFrom ?? '').localeCompare(b.awayFrom ?? ''))
+}
+
+export function canHandOver(occurrence: Pick<TaskOccurrence, 'status' | 'dueAt'>, now: number) {
+  return occurrence.status === 'assigned' && new Date(occurrence.dueAt).getTime() > now + HANDOVER_NOTICE_HOURS * 3_600_000
+}
+
+/** "Covering for Maya", or "Owed to Maya" when making up a turn Maya covered. */
+export function swapNote(
+  occurrence: Pick<TaskOccurrence, 'coveringForId' | 'owedToId'>,
+  members: Pick<Member, 'id' | 'displayName'>[],
+  currentMemberId: UUID,
+) {
+  const name = (id: UUID) => (id === currentMemberId ? 'you' : members.find(member => member.id === id)?.displayName ?? 'a former roommate')
+  if (occurrence.coveringForId) return `Covering for ${name(occurrence.coveringForId)}`
+  if (occurrence.owedToId) return `Owed to ${name(occurrence.owedToId)}`
+  return undefined
+}
+
+/**
+ * The demo's stand-in for the server: open chores go to the next roommate who is
+ * home, and return to their owner once they are.
+ */
+export function handOverChores(data: AppSnapshot, now = Date.now()): AppSnapshot {
+  const isHome = (id: UUID, dateKey: string) => data.members.some(member => member.id === id && member.active && !isAwayOn(member, dateKey))
+  return {
+    ...data,
+    occurrences: data.occurrences.map(occurrence => {
+      if (!canHandOver(occurrence, now)) return occurrence
+      const ownerId = occurrence.coveringForId ?? occurrence.assigneeId
+      if (isHome(ownerId, occurrence.scheduledDate)) return { ...occurrence, assigneeId: ownerId, coveringForId: undefined }
+      const task = data.tasks.find(item => item.id === occurrence.taskId)
+      const order = task?.assignmentMode === 'rotation' ? task.rotationMemberIds : data.members.map(member => member.id)
+      const place = order.indexOf(ownerId)
+      const cover = [...order.slice(place + 1), ...order.slice(0, Math.max(place, 0))].find(id => isHome(id, occurrence.scheduledDate))
+      return cover ? { ...occurrence, assigneeId: cover, coveringForId: ownerId } : occurrence
+    }),
+  }
+}

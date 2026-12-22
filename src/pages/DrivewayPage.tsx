@@ -15,6 +15,7 @@ import { useAppData } from '../state/AppDataContext'
 import { Badge, Button, Modal } from '../components/ui'
 import { DrivewayBoard } from '../components/DrivewayBoard'
 import { blockingVehicles, myCar, slotsFor } from '../lib/driveway'
+import { memberOrFormer } from '../lib/members'
 import { formatDateTime, timeUntil, toIso } from '../lib/utils'
 import type { Vehicle } from '../types'
 
@@ -203,7 +204,7 @@ export function DrivewayPage() {
       <div className="grid gap-5">
         <div className="divide-y divide-(--line) border-y border-(--line)">
           {data.vehicles.length ? data.vehicles.map((vehicle) => {
-            const owner = data.members.find((member) => member.id === vehicle.ownerMemberId)!
+            const owner = memberOrFormer(data.members, vehicle.ownerMemberId)
             const canManage = vehicle.ownerMemberId === data.household.currentMemberId
             return (
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3.5" key={vehicle.id}>

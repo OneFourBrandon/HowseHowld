@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Camera, Scale } from 'lucide-react'
 import { choresUpForGrabs, claimVoterIds, lastMinuteBefore, listNames } from '../lib/chores'
+import { memberOrFormer } from '../lib/members'
 import { formatInlineDateTime, formatMoney } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
-import type { Member } from '../types'
 import { ChoreOccurrenceIcon } from './ChoreOccurrenceIcon'
 import { ClaimChoreDialog, FinishClaimDialog } from './ClaimDialogs'
 import { Avatar, Badge, Button, SectionHeader } from './ui'
 
-const formerMember = { displayName: 'Former roommate', initials: '?', color: '#8a918d' } as Member
-
 export function UpForGrabs({ now }: { now: number }) {
   const { data } = useAppData()
   const currentMemberId = data.household.currentMemberId
-  const memberById = (id: string) => data.members.find(member => member.id === id) ?? formerMember
+  const memberById = (id: string) => memberOrFormer(data.members, id)
   const items = choresUpForGrabs(data, now, currentMemberId)
   const [claimingId, setClaimingId] = useState<string | null>(null)
   const [finishingId, setFinishingId] = useState<string | null>(null)

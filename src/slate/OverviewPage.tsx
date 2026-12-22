@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CalendarPlus, Check } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EmailRecovery } from '../components/EmailRecovery'
+import { absenceOf, awayDay } from '../lib/away'
 import { addDateKeyDays, graceMinutesOf } from '../lib/chores'
 import { cn } from '../lib/cn'
 import { blockingVehicles, slotsFor } from '../lib/driveway'
@@ -321,11 +322,13 @@ export function OverviewPage() {
             {stats.map(stat => {
               const decided = stat.counts.done + stat.counts.missed
               const balance = stat.balanceCents
+              const away = hasChores && absenceOf(stat.member, today) === 'away'
               const sub = [
                 stat.member.id === me.id ? 'You' : undefined,
+                away ? `Away until ${awayDay(stat.member.backOn!)}` : undefined,
                 hasChores ? (decided ? `${stat.counts.done} of ${decided} on time`
                   : stat.next ? `Next ${dueWhen(stat.next.scheduledDate, today)}`
-                    : 'No chores yet') : undefined,
+                    : away ? undefined : 'No chores yet') : undefined,
                 hasChores && stat.openReviews > 0 ? `${stat.openReviews} under review` : undefined,
               ].filter((part): part is string => Boolean(part))
               return (
@@ -365,7 +368,8 @@ export function OverviewPage() {
                   )}
                   {hasChores && (
                     <span className="sl-desktop-only">
-                      {stat.openReviews > 0 ? <Chip tone="brass">{stat.openReviews} under review</Chip>
+                      {away ? <Chip tone="steel">Away</Chip>
+                        : stat.openReviews > 0 ? <Chip tone="brass">{stat.openReviews} under review</Chip>
                         : stat.counts.missed > 0 ? <Chip tone="brick">{stat.counts.missed} missed</Chip>
                           : stat.counts.total > 0 ? <Chip tone="moss">On track</Chip>
                             : <Chip>No chores yet</Chip>}

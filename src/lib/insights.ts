@@ -1,4 +1,5 @@
 import type { AppSnapshot, CalendarEvent, Member, TaskOccurrence, UUID } from '../types'
+import { swapNote } from './away'
 import {
   addDateKeyDays,
   claimForInfraction,
@@ -168,7 +169,8 @@ export function buildAgenda(data: AppSnapshot, nowMs: number): AgendaEntry[] {
         allDay: false,
         timeLabel: formatShortTime(inGrace ? graceEnd : occurrence.dueAt),
         title: occurrence.taskTitle,
-        detail: inGrace ? `Grace period, was due ${formatShortTime(occurrence.dueAt)}` : occurrence.area,
+        detail: inGrace ? `Grace period, was due ${formatShortTime(occurrence.dueAt)}`
+          : [occurrence.area, swapNote(occurrence, data.members, me)].filter(Boolean).join(' · '),
         memberId: occurrence.assigneeId,
         mine: occurrence.assigneeId === me,
         state: occurrence.status === 'completed' ? 'done'

@@ -27,6 +27,7 @@ import { cn } from '../lib/cn'
 import { getExpenseCategory } from '../lib/expenseCategories'
 import { categoryTotals, shiftMonth, spendCurve, todayKey } from '../lib/insights'
 import { billBreakdown, expenseBreakdown } from '../lib/shares'
+import { memberOrFormer } from '../lib/members'
 import type { SpendingCategory } from '../lib/spending'
 import { dateKeyInTimeZone, formatMoney } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
@@ -445,12 +446,12 @@ export function MoneyView({
               }
 
               const settlement = activity.item
-              const from = memberById(settlement.fromMemberId)
-              const to = memberById(settlement.toMemberId)
+              const from = memberOrFormer(data.members, settlement.fromMemberId)
+              const to = memberOrFormer(data.members, settlement.toMemberId)
               const awaitingMe = settlement.toMemberId === me.id && settlement.status === 'pending'
               const working = busy === `settlement:${settlement.id}`
               const canDelete = settlement.fromMemberId === me.id || isOwner
-              const label = `${from?.displayName ?? 'A roommate'} paid ${to?.id === me.id ? 'you' : to?.displayName ?? 'a roommate'} ${formatMoney(settlement.amountCents)}`
+              const label = `${from.displayName} paid ${to.id === me.id ? 'you' : to.displayName} ${formatMoney(settlement.amountCents)}`
               return (
                 <div key={`settlement-${settlement.id}`}>
                   {dateBand}
@@ -458,7 +459,7 @@ export function MoneyView({
                     <Tile tone="steel" className="max-sm:hidden"><ArrowRightLeft size={18} strokeWidth={1.75} /></Tile>
                     <div className="min-w-0">
                       <span className="sl-cell-main">
-                        {settlement.toMemberId === me.id ? `Payment from ${from?.displayName}` : `Payment to ${to?.displayName}`}
+                        {settlement.toMemberId === me.id ? `Payment from ${from.displayName}` : `Payment to ${to.displayName}`}
                       </span>
                       <span className="sl-cell-sub">{settlement.note || 'Direct payment'}</span>
                     </div>
@@ -472,7 +473,7 @@ export function MoneyView({
                     </div>
                     <div className="sl-row-tools">
                       {canDelete && (
-                        <RowMenu label={settlement.toMemberId === me.id ? `payment from ${from?.displayName}` : `payment to ${to?.displayName}`}>
+                        <RowMenu label={settlement.toMemberId === me.id ? `payment from ${from.displayName}` : `payment to ${to.displayName}`}>
                           {close => (
                             <button
                               type="button"
@@ -480,7 +481,7 @@ export function MoneyView({
                               className="sl-pop-item"
                               data-danger
                               disabled={busy === `settlement:delete:${settlement.id}`}
-                              aria-label={`Delete payment from ${from?.displayName} to ${to?.displayName}`}
+                              aria-label={`Delete payment from ${from.displayName} to ${to.displayName}`}
                               onClick={() => { close(); setAsk({ type: 'delete-settlement', settlement, label }) }}
                             >
                               <Trash2 size={17} strokeWidth={1.75} /> Delete payment

@@ -9,6 +9,8 @@ import {
   useState,
 } from 'react'
 import { renewPushSubscription } from '../lib/push'
+import { handOverChores } from '../lib/away'
+import { removeRoommate } from '../lib/members'
 import { randomRotationStart } from '../lib/rotation'
 import { allocateBillShares } from '../lib/shares'
 import { CLAIM_VOTE_HOURS, MAX_GRACE_MINUTES, canHouseholdClaim, claimDeadlineFor, claimForInfraction, claimOutcome, claimRewardFor, claimVoterIds, isLiveClaim } from '../lib/chores'
@@ -68,6 +70,8 @@ interface AppDataContextValue {
     input: Partial<Omit<TaskDefinition, 'id' | 'householdId'>>,
   ) => Promise<void>
   assignManualTask: (taskId: UUID, memberId: UUID, scheduledDate: string) => Promise<void>
+  goAway: (awayFrom: string, backOn: string) => Promise<void>
+  comeBack: () => Promise<void>
   disputeInfraction: (id: UUID, reason: string) => Promise<void>
   voteInfraction: (id: UUID, vote: 'uphold' | 'excuse') => Promise<void>
   forgiveInfraction: (id: UUID) => Promise<void>
@@ -197,7 +201,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       timer = window.setTimeout(() => void runRefresh(), 750)
     }
     const tables = [
-      'task_definitions', 'task_occurrences', 'infractions', 'infraction_votes',
+      'household_members', 'task_definitions', 'task_occurrences', 'infractions', 'infraction_votes',
       'chore_claims', 'chore_claim_votes',
       'expenses', 'expense_payers', 'expense_shares', 'settlements', 'fund_payments',
       'household_bills', 'household_bill_members', 'household_bill_periods',
@@ -389,6 +393,48 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         'Manual chore assigned.',
       ),
     [demoMode, refresh, run],
+  )
+
+  const goAway = useCallback(
+    async (awayFrom: string, backOn: string) =>
+      run(
+        'away',
+        async () => {
+          if (!demoMode) {
+            await api.goAway(data.household.id, awayFrom, backOn)
+            await refresh(false)
+            return
+          }
+          setData((current) => handOverChores({
+            ...current,
+            members: current.members.map((member) =>
+              member.id === current.household.currentMemberId ? { ...member, awayFrom, backOn } : member),
+          }))
+        },
+        'Your chores are covered until you’re back.',
+      ),
+    [data.household.id, demoMode, refresh, run],
+  )
+
+  const comeBack = useCallback(
+    async () =>
+      run(
+        'away',
+        async () => {
+          if (!demoMode) {
+            await api.comeBack(data.household.id)
+            await refresh(false)
+            return
+          }
+          setData((current) => handOverChores({
+            ...current,
+            members: current.members.map((member) =>
+              member.id === current.household.currentMemberId ? { ...member, awayFrom: undefined, backOn: undefined } : member),
+          }))
+        },
+        'You’re back in the chore rotation.',
+      ),
+    [data.household.id, demoMode, refresh, run],
   )
 
   const disputeInfraction = useCallback(
@@ -1454,10 +1500,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         `member:remove:${memberId}`,
         async () => {
           if (demoMode) {
-            setData((current) => ({
-              ...current,
-              members: current.members.filter((member) => member.id !== memberId),
-            }))
+            setData((current) => removeRoommate(current, memberId))
           } else {
             await api.removeHouseholdMember(memberId)
             await refresh()
@@ -1556,6 +1599,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateTask,
       deleteTask,
       assignManualTask,
+      goAway,
+      comeBack,
       disputeInfraction,
       voteInfraction,
       forgiveInfraction,
@@ -1616,6 +1661,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateTask,
       deleteTask,
       assignManualTask,
+      goAway,
+      comeBack,
       disputeInfraction,
       voteInfraction,
       forgiveInfraction,

@@ -260,6 +260,11 @@ export const updateTask = (taskId: UUID, input: Record<string, unknown>) =>
     } : {}),
   } })
 
+export const goAway = (householdId: UUID, awayFrom: string, backOn: string) =>
+  invokeRpc<void>('go_away', { p_household_id: householdId, p_away_from: awayFrom, p_back_on: backOn })
+export const comeBack = (householdId: UUID) =>
+  invokeRpc<void>('come_back', { p_household_id: householdId })
+
 export const deleteTask = (taskId: UUID) => invokeRpc('delete_task', { p_task_id: taskId })
 
 export const completeOccurrence = (occurrenceId: UUID) =>
@@ -557,7 +562,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
 
   const { data: memberRows, error: memberError } = await client
     .from('household_members')
-    .select('id, household_id, role, active, joined_at, profile_id, profiles(display_name,email,avatar_color,avatar_path,created_at)')
+    .select('*, profiles(display_name,email,avatar_color,avatar_path,created_at)')
     .eq('active', true)
   if (memberError) throw memberError
   if (!memberRows?.length) return null
@@ -690,12 +695,16 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
         avatarUrl: profile.avatar_path ? avatarUrls.get(profile.avatar_path) : undefined,
         role: row.role,
         active: row.active,
+        awayFrom: row.away_from ?? undefined,
+        backOn: row.back_on ?? undefined,
       }
     }),
     tasks: tasks.filter(task => !task.deleted_at).map((task) => {
       const taskRotations = rotations
         .filter((rotation) => rotation.task_id === task.id)
         .sort((a, b) => a.position - b.position)
+      // Soonest first. The one after the open turn is next; swaps and absences can change who that is.
+      const openTurns = occurrences.filter((item) => item.task_id === task.id && item.status === 'assigned')
       return {
         id: task.id,
         householdId: task.household_id,
@@ -714,7 +723,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
           .map((reminder: { value: string }) => reminder.value.slice(0, 5)),
         active: task.active,
         rotationMemberIds: taskRotations.map((rotation) => rotation.member_id),
-        nextMemberId: taskRotations[0]?.member_id,
+        nextMemberId: (openTurns[1] ?? openTurns[0])?.assignee_member_id ?? taskRotations[0]?.member_id,
       }
     }),
     occurrences: occurrences.map((row) => ({
@@ -723,6 +732,8 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
       taskTitle: taskMap.get(row.task_id)?.title ?? 'House chore',
       area: taskMap.get(row.task_id)?.area ?? 'House',
       assigneeId: row.assignee_member_id,
+      coveringForId: row.covering_for_member_id ?? undefined,
+      owedToId: occurrenceMap.get(row.repays_occurrence_id)?.assignee_member_id,
       scheduledDate: row.scheduled_date,
       dueAt: row.due_at,
       status: row.status,
