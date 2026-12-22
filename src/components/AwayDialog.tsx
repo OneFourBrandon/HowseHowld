@@ -29,12 +29,14 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
   const earliestBack = addDateKeyDays(from > today ? from : today, 1)
   const latestBack = addDateKeyDays(today, 365)
   // What still has to change before the dates can be saved.
-  const problem = !from || (from < today && from !== left) ? 'Choose the day you leave, today or later.'
+  const badStart = !from || (from < today && from !== left)
+  const problem = badStart ? 'Choose the day you leave, today or later.'
     : !backOn ? 'Choose the day you’re back.'
       : backOn < earliestBack ? (from < today ? 'Choose a day after today. If you’re home already, use “I’m back”.' : 'The day you’re back has to be after the day you leave.')
         : backOn > latestBack ? 'Choose a day within the next year.'
           : undefined
   const effect = problem ? undefined : tripEffect(data, { awayFrom: from, backOn }, now)
+  const pauses = !problem && tripPauses(data, { awayFrom: from, backOn })
   // The last day whose chores exist already. A longer trip has more to come.
   const plannedUntil = addDateKeyDays(today, PLANNED_DAYS)
   const count = (chores: unknown[]) => `${chores.length} of your chores`
@@ -58,21 +60,20 @@ export function AwayDialog({ onClose }: { onClose: () => void }) {
         }}
       >
         <label>Leaving
-          <input type="date" value={from} min={left ?? today} max={addDateKeyDays(latestBack, -1)} required onChange={event => setFrom(event.target.value)} />
+          <input type="date" value={from} min={left ?? today} max={addDateKeyDays(latestBack, -1)} required aria-invalid={badStart} aria-describedby="away-effect" onChange={event => setFrom(event.target.value)} />
         </label>
         <label>Back on
-          <input type="date" value={backOn} min={earliestBack} max={latestBack} required aria-invalid={Boolean(backOn && problem)} aria-describedby="away-effect" onChange={event => setBackOn(event.target.value)} />
+          <input type="date" value={backOn} min={earliestBack} max={latestBack} required aria-invalid={Boolean(backOn && problem && !badStart)} aria-describedby="away-effect" onChange={event => setBackOn(event.target.value)} />
         </label>
         <div id="away-effect" className="col-span-full grid gap-1.5 rounded-lg bg-(--sage-2) p-3 text-[.8rem] leading-normal text-(--muted)" aria-live="polite">
-          {problem && <p className={backOn ? 'font-semibold text-[#99402f] dark:text-(--coral)' : 'font-semibold text-(--ink)'}>{problem}</p>}
+          {problem && <p className={backOn || badStart ? 'font-semibold text-[#99402f] dark:text-(--coral)' : 'font-semibold text-(--ink)'}>{problem}</p>}
           {effect && (
             <div className="grid gap-1 font-semibold text-(--ink)">
               {effect.covered.length > 0 && <p>{count(effect.covered)} will be covered.</p>}
               {effect.waiting.length > 0 && <p>{count(effect.waiting)} will pause, because nobody who does {effect.waiting.length === 1 ? 'it' : 'them'} is home.</p>}
               {effect.staying.length > 0 && <p>Too late to hand over, so still yours: {effect.staying.map(occurrence => occurrence.taskTitle).join(', ')}.</p>}
-              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && from <= plannedUntil && (
-                <p>{tripPauses(data, { awayFrom: from, backOn }) ? 'Your chores pause on days when nobody who does them is home.' : 'None of your scheduled chores fall on those days.'}</p>
-              )}
+              {!effect.waiting.length && pauses && <p>Your chores pause on days when nobody who does them is home.</p>}
+              {!effect.covered.length && !effect.waiting.length && !effect.staying.length && !pauses && from <= plannedUntil && <p>None of your scheduled chores fall on those days.</p>}
               {backOn > addDateKeyDays(plannedUntil, 1) && <p>Chores after {awayDay(plannedUntil)} aren’t scheduled yet. They’re covered as they come up.</p>}
             </div>
           )}

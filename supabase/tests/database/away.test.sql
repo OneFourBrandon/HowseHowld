@@ -1,7 +1,7 @@
 -- Away mode coverage; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(81);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -340,6 +340,29 @@ select is((select count(*)::integer from public.notification_outbox n where n.en
   and n.household_id = pg_temp.house() and not exists (select 1 from public.task_occurrences o where o.id = n.entity_id)), 0, 'turns that were booked again leave no reminders behind');
 set local role authenticated;
 select pg_temp.back(3), pg_temp.back(4);
+
+-- In a house where nobody is away, pausing one queue chore leaves the others' days alone.
+select pg_temp.as_user(1);
+select public.update_task(id, '{"active": false}') from public.task_definitions where title in ('Queue five', 'Queue six', 'Queue seven');
+select pg_temp.chore('Queue today', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(1),
+  'startsOn', pg_temp.d(0), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+select pg_temp.chore('Queue tomorrow', jsonb_build_object('assignmentMode', 'rotation', 'rotationMemberIds', pg_temp.rotation(2),
+  'startsOn', pg_temp.d(0), 'recurrence', '{"frequency":"rolling_queue","interval":1}'::jsonb));
+reset role;
+delete from public.task_occurrences where status = 'assigned' and task_id in (select id from public.task_definitions where title like 'Queue %');
+delete from public.task_occurrences where scheduled_date >= pg_temp.d(0) and task_id in (select id from public.task_definitions where title like 'Queue %');
+insert into public.task_occurrences (household_id, task_id, scheduled_date, assignee_member_id, due_at)
+select household_id, id, pg_temp.d(n), pg_temp.m(n + 1), (pg_temp.d(n) + due_time) at time zone 'America/Toronto'
+from public.task_definitions join (values ('Queue today', 0), ('Queue tomorrow', 1)) turn(name, n) on turn.name = title;
+set local role authenticated;
+select public.update_task(id, '{"active": false}') from public.task_definitions where title = 'Queue today';
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '1:B', 'with nobody away, nobody''s turn is pulled forward');
+select pg_temp.away(4, 5, 9);
+select pg_temp.as_user(1);
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '1:B', 'nor is it pulled into today because someone else is');
+select pg_temp.back(4);
 reset role;
 
 -- A queued chore gets the same notice as any other.

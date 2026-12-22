@@ -76,8 +76,11 @@ test('a trip can be planned, moved and called off', async ({ page }) => {
   await page.goto('/chores')
   await page.getByRole('button', { name: 'Going away' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Leaving').fill(day(4).key)
   await dialog.getByLabel('Back on').fill(day(13).key)
+  await dialog.getByLabel('Leaving').fill(day(-1).key)
+  await expect(dialog.getByLabel('Leaving')).toHaveAttribute('aria-invalid', 'true')
+  await expect(dialog.getByLabel('Back on')).toHaveAttribute('aria-invalid', 'false')
+  await dialog.getByLabel('Leaving').fill(day(4).key)
   await expect(dialog.getByText('None of your scheduled chores fall on those days.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Go away' }).click()
 

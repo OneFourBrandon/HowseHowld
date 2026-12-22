@@ -396,10 +396,11 @@ begin
 
   -- Turns can be booked far ahead while people are away. When someone joins or
   -- edits a queue chore in the meantime and an earlier day could be used after
-  -- all, the turns after that day are booked again.
+  -- all, the turns after that day are booked again. With nobody away, or only
+  -- today free, everyone keeps the day they have.
   select greatest(
-    (now() at time zone v_house.timezone)::date,
-    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date)
+    (now() at time zone v_house.timezone)::date + 1,
+    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date + 1)
   )
   into v_start_date
   from public.task_occurrences occurrence
@@ -417,7 +418,12 @@ begin
       and occurrence.status = 'assigned'
       and task.recurrence->>'frequency' = 'rolling_queue'
   ), interval '1 day') day(value)
-  where not exists (
+  where exists (
+    select 1 from public.household_members
+    where household_id = p_household_id and active
+      and back_on > (now() at time zone v_house.timezone)::date
+  )
+  and not exists (
     select 1
     from public.task_occurrences occurrence
     join public.task_definitions task on task.id = occurrence.task_id
