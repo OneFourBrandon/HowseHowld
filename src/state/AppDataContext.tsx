@@ -91,8 +91,6 @@ interface AppDataContextValue {
   addSettlement: (settlement: NewSettlement) => Promise<void>
   confirmSettlement: (id: UUID, accept: boolean) => Promise<void>
   deleteSettlement: (id: UUID, reason: string) => Promise<void>
-  proposeFundPayment: (amountCents: number) => Promise<void>
-  confirmFundPayment: (id: UUID, accept: boolean) => Promise<void>
   addBill: (bill: NewBill) => Promise<void>
   editBill: (id: UUID, input: BillEditInput) => Promise<void>
   setBillPaid: (periodId: UUID, paid: boolean) => Promise<void>
@@ -517,7 +515,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       ...current,
       choreClaims: current.choreClaims.map(item => item.id === claim.id ? decided : item),
       infractions: current.infractions.map(item => item.id === infraction.id
-        ? { ...item, status: outcome === 'approved' ? 'upheld' : 'excused', resolvedAt }
+        ? {
+            ...item,
+            status: outcome === 'approved' ? 'upheld' : 'excused',
+            resolvedAt,
+            penaltyShares: outcome === 'approved' ? [{ memberId: claim.claimerId, amountCents: claim.rewardCents }] : undefined,
+          }
         : item),
       balances: outcome === 'rejected' ? current.balances : current.balances.map(balance =>
         balance.memberId === claim.assigneeId
@@ -910,55 +913,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       })
     }, 'Payment deleted and balances updated.'),
     [demoMode, refresh, run],
-  )
-
-  const proposeFundPayment = useCallback(
-    async (amountCents: number) =>
-      run(
-        'fund:propose',
-        async () => {
-          if (!demoMode) await api.proposeFundPayment(amountCents)
-          setData((current) => ({
-            ...current,
-            fundPayments: [
-              {
-                id: uid('fund-payment'),
-                memberId: current.household.currentMemberId,
-                amountCents: cents(amountCents),
-                status: 'pending',
-                createdAt: toIso(new Date()),
-              },
-              ...current.fundPayments,
-            ],
-          }))
-        },
-        'Fund payment sent for roommate confirmation.',
-      ),
-    [demoMode, run],
-  )
-
-  const confirmFundPayment = useCallback(
-    async (id: UUID, accept: boolean) =>
-      run(
-        `fund:${id}`,
-        async () => {
-          if (!demoMode) await api.confirmFundPayment(id, accept)
-          setData((current) => ({
-            ...current,
-            fundPayments: current.fundPayments.map((payment) =>
-              payment.id === id
-                ? {
-                    ...payment,
-                    status: accept ? 'confirmed' : 'rejected',
-                    confirmedBy: current.household.currentMemberId,
-                  }
-                : payment,
-            ),
-          }))
-        },
-        accept ? 'Fund payment confirmed.' : 'Fund payment rejected.',
-      ),
-    [demoMode, run],
   )
 
   const addBill = useCallback(
@@ -1620,8 +1574,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       addSettlement,
       confirmSettlement,
       deleteSettlement,
-      proposeFundPayment,
-      confirmFundPayment,
       addBill,
       editBill,
       setBillPaid,
@@ -1682,8 +1634,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       addSettlement,
       confirmSettlement,
       deleteSettlement,
-      proposeFundPayment,
-      confirmFundPayment,
       addBill,
       editBill,
       setBillPaid,

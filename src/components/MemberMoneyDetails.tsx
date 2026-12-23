@@ -13,7 +13,7 @@ export function MemberMoneyDetails({ member, netCents, initialMonth, onClose }: 
   const month = dateKeyInTimeZone(new Date(), data.household.timezone).slice(0, 7)
   const [spendingMonth, setSpendingMonth] = useState(initialMonth ?? month)
   const name = (id: string) => data.members.find(person => person.id === id)?.displayName ?? 'Household member'
-  const rows: { id: string; kind: string; title: string; date: string; detail: string; amount: number; status?: string }[] = []
+  const rows: { id: string; kind: string; title: string; date: string; detail: string; amount: number; status?: string; upcoming?: boolean }[] = []
   for (const expense of data.expenses) {
     const paid = expense.payers.filter(share => share.memberId === member.id).reduce((sum, share) => sum + share.amountCents, 0)
     const used = expense.beneficiaries.filter(share => share.memberId === member.id).reduce((sum, share) => sum + share.amountCents, 0)
@@ -44,13 +44,27 @@ export function MemberMoneyDetails({ member, netCents, initialMonth, onClose }: 
   for (const infraction of data.infractions.filter(item => item.memberId === member.id)) {
     const claim = claimForInfraction(data.choreClaims, infraction.id)
     const covered = claim?.status === 'approved'
+    const upheld = infraction.status === 'upheld' || infraction.status === 'paid'
+    const charged = upheld && Boolean(infraction.penaltyShares)
     rows.push({ id: `penalty:${infraction.id}`, kind: 'Chores', title: infraction.taskTitle,
       date: infraction.resolvedAt ?? infraction.disputeDeadline,
       detail: covered
         ? `Penalty ${formatMoney(infraction.amountCents)} · ${formatMoney(claim.rewardCents)} to ${name(claim.claimerId)} for covering it`
-        : `Penalty ${formatMoney(infraction.amountCents)}`,
-      status: covered ? 'covered' : infraction.status,
-      amount: infraction.status === 'upheld' || infraction.status === 'paid' ? -infraction.amountCents : 0 })
+        : charged || !upheld
+          ? `Penalty ${formatMoney(infraction.amountCents)}`
+          : `Penalty ${formatMoney(infraction.amountCents)} · Charged once nobody can cover the chore`,
+      status: covered ? 'covered' : charged || !upheld ? infraction.status : 'not charged yet',
+      amount: charged ? -infraction.amountCents : 0, upcoming: upheld && !charged })
+  }
+  for (const infraction of data.infractions) {
+    if (infraction.status !== 'upheld' && infraction.status !== 'paid') continue
+    // A covered chore has its own row below.
+    if (claimForInfraction(data.choreClaims, infraction.id)?.status === 'approved') continue
+    const share = infraction.penaltyShares?.find(item => item.memberId === member.id)
+    if (!share) continue
+    rows.push({ id: `penalty-share:${infraction.id}`, kind: 'Chores', title: `Missed: ${infraction.taskTitle}`,
+      date: infraction.resolvedAt ?? infraction.disputeDeadline,
+      detail: `Share of ${name(infraction.memberId)}’s ${formatMoney(infraction.amountCents)} penalty`, amount: share.amountCents })
   }
   for (const claim of data.choreClaims.filter(item => item.claimerId === member.id && item.status === 'approved')) {
     const chore = data.occurrences.find(item => item.id === claim.occurrenceId)?.taskTitle
@@ -60,11 +74,11 @@ export function MemberMoneyDetails({ member, netCents, initialMonth, onClose }: 
       detail: `Reward for covering ${name(claim.assigneeId)}’s chore`, amount: claim.rewardCents })
   }
   for (const payment of data.fundPayments.filter(item => item.memberId === member.id)) {
-    rows.push({ id: `fund:${payment.id}`, kind: 'Payments', title: 'Paid into penalty account', date: payment.createdAt,
+    rows.push({ id: `fund:${payment.id}`, kind: 'Payments', title: 'Paid into the old penalty account', date: payment.createdAt,
       detail: formatMoney(payment.amountCents), status: payment.status, amount: payment.status === 'confirmed' ? payment.amountCents : 0 })
   }
   const remainder = netCents - rows.reduce((sum, row) => sum + row.amount, 0)
-  const visible = rows.filter(row => row.amount !== 0 && (filter === 'all' || row.kind === filter)).sort((a, b) => b.date.localeCompare(a.date))
+  const visible = rows.filter(row => (row.amount !== 0 || row.upcoming) && (filter === 'all' || row.kind === filter)).sort((a, b) => b.date.localeCompare(a.date))
   return <Modal open onClose={onClose} title={`${member.displayName}'s balance`} description="All months. Positive amounts add credit; negative amounts add owing.">
     <div className="flex items-center gap-4 rounded-xl bg-(--sage-2) p-4">
       <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="md" />
@@ -78,7 +92,7 @@ export function MemberMoneyDetails({ member, netCents, initialMonth, onClose }: 
     <div className="mt-3 divide-y divide-(--line)">
       {visible.map(row => <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-4">
         <div className="min-w-0"><span className="text-[.68rem] text-(--muted)">{row.kind} · {row.date.slice(0, 10)}</span><strong className="block text-sm">{row.title}</strong><p className="mt-1 break-words text-xs text-(--muted)">{row.detail}</p>{row.status && <div className="mt-2"><Badge>{row.status}</Badge></div>}</div>
-        <strong className={`text-sm tabular-nums ${row.amount < 0 ? 'text-(--coral)' : 'text-(--forest)'}`}>{formatMoney(row.amount, true)}</strong>
+        <strong className={`text-sm tabular-nums ${row.amount < 0 ? 'text-(--coral)' : 'text-(--forest)'}`}>{row.upcoming ? '—' : formatMoney(row.amount, true)}</strong>
       </div>)}
       {!visible.length && <p className="py-8 text-center text-sm text-(--muted)">No non-zero {filter === 'all' ? 'activity' : filter.toLowerCase()} yet.</p>}
     </div>

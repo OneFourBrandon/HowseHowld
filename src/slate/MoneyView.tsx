@@ -10,7 +10,6 @@ import {
   Flame,
   Lightbulb,
   Pencil,
-  PiggyBank,
   Plus,
   Receipt,
   ShieldCheck,
@@ -73,7 +72,6 @@ type Activity =
 type Ask =
   | { type: 'delete-expense'; expense: Expense }
   | { type: 'delete-settlement'; settlement: Settlement; label: string }
-  | { type: 'fund-payment' }
 
 /** The slate layout for Money. The dialogs for bills, purchases and payments stay with MoneyPage. */
 export function MoneyView({
@@ -100,8 +98,6 @@ export function MoneyView({
     reverseExpense,
     confirmSettlement,
     deleteSettlement,
-    proposeFundPayment,
-    confirmFundPayment,
     openReceipt,
   } = useAppData()
   const { now, me, isOwner, money, balances } = useHouse()
@@ -178,13 +174,10 @@ export function MoneyView({
   const visibleActivities = showAllActivity ? activities : activities.slice(0, 8)
 
   const selectedPeriods = data.billPeriods.filter(period => period.periodMonth.slice(0, 7) === selectedMonth)
-  const totalFundOwed = data.balances.reduce((sum, balance) => sum + balance.fundOwedCents, 0)
-  const myFundOwed = mine?.fundOwedCents ?? 0
 
-  // On a desktop your balance and everyone's sit beside the activity and the penalty account;
+  // On a desktop your balance and everyone's sit beside the activity;
   // the month's spending, bills and categories sit together underneath.
-  // On a phone: your balance, the activity, everyone's balances and the penalty account (all
-  // time), then the month under its own header.
+  // On a phone: your balance, the activity and everyone's balances (all time), then the month under its own header.
   const pageLayout = columnsLayout({ left: [['left']], right: [['right']], bottom: [['month']], split: 5 })
   // The month keeps the page's 5/7 gutter: where it went on the left, the chart and bills on the right.
   const monthLayout = columnsLayout({ top: [['head']], left: [['month-left']], right: [['month-right']], split: 5 })
@@ -220,16 +213,6 @@ export function MoneyView({
           confirmLabel="Delete payment"
           danger
           onConfirm={reason => deleteSettlement(ask.settlement.id, reason)}
-          onClose={() => setAsk(null)}
-        />
-      )}
-      {ask?.type === 'fund-payment' && (
-        <AskDialog
-          title="Record a penalty payment"
-          description={`You owe ${formatMoney(myFundOwed)} to the penalty account. A roommate confirms the payment before it counts.`}
-          field={{ label: 'Amount paid (CAD)', kind: 'money', placeholder: (myFundOwed / 100).toFixed(2) }}
-          confirmLabel="Record payment"
-          onConfirm={value => proposeFundPayment(Math.round(Number(value) * 100))}
           onClose={() => setAsk(null)}
         />
       )}
@@ -520,51 +503,6 @@ export function MoneyView({
           )}
         </Panel>
 
-        <Panel
-          style={area('penalty', 4)}
-          flush
-          title="Penalty account"
-          note="Fines from missed chores, kept apart from purchases"
-          tools={myFundOwed > 0
-            ? <button type="button" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={() => setAsk({ type: 'fund-payment' })}>Record payment</button>
-            : undefined}
-        >
-          <div className="flex items-center gap-3 px-(--sl-pad) pb-4">
-            <Tile tone={totalFundOwed > 0 ? 'brass' : 'moss'}><PiggyBank size={18} strokeWidth={1.75} /></Tile>
-            <div>
-              <p className="text-(length:--sl-fs-row) font-[600]"><span className="sl-num">{formatMoney(totalFundOwed)}</span> outstanding</p>
-              <p className="sl-meta mt-0.5">
-                {totalFundOwed === 0 ? 'Nothing is owed to the account.'
-                  : myFundOwed > 0 ? `${formatMoney(myFundOwed)} of it is yours.` : 'Owed across the house.'}
-              </p>
-            </div>
-          </div>
-          {data.fundPayments.length > 0 && (
-            <div className="sl-rows border-t border-(--sl-line) pb-1.5">
-              {data.fundPayments.map(payment => {
-                const member = memberById(payment.memberId)
-                const canConfirm = payment.memberId !== me.id && payment.status === 'pending'
-                const working = busy === `fund:${payment.id}`
-                return (
-                  <div className="sl-row grid-cols-[auto_minmax(0,1fr)_auto]" key={payment.id}>
-                    {member ? <Face member={member} size={28} /> : <span />}
-                    <span className="min-w-0">{member?.displayName ?? 'A roommate'} paid <span className="sl-num sl-strong">{formatMoney(payment.amountCents)}</span></span>
-                    {canConfirm ? (
-                      <span className="flex flex-wrap justify-end gap-1.5">
-                        <button type="button" className="sl-btn sl-btn-act-soft sl-btn-sm" disabled={working} onClick={() => void confirmFundPayment(payment.id, true).catch(() => {})}>Confirm</button>
-                        <button type="button" className="sl-btn sl-btn-ghost sl-btn-sm" disabled={working} onClick={() => void confirmFundPayment(payment.id, false).catch(() => {})}>Reject</button>
-                      </span>
-                    ) : (
-                      <Chip tone={payment.status === 'confirmed' ? 'moss' : payment.status === 'rejected' ? 'brick' : 'brass'}>
-                        {payment.status === 'confirmed' ? 'Confirmed' : payment.status === 'rejected' ? 'Rejected' : 'Awaiting'}
-                      </Chip>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </Panel>
         </div>
 
         {/* Everything for one month, under the switch that picks it. */}

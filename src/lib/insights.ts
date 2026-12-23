@@ -66,7 +66,6 @@ export interface MemberMoney {
   /** Their share of what the house has spent. */
   usedCents: number
   netCents: number
-  fundOwedCents: number
 }
 
 /**
@@ -80,7 +79,6 @@ export function moneyByMember(data: AppSnapshot, demoMode: boolean, nowMs = Date
     paidCents: balance.contributionCents,
     usedCents: balance.resourceUseCents,
     netCents: balance.netCents,
-    fundOwedCents: balance.fundOwedCents,
   }]))
   if (!demoMode) return money
 
@@ -88,7 +86,7 @@ export function moneyByMember(data: AppSnapshot, demoMode: boolean, nowMs = Date
   const entry = (memberId: UUID) => {
     let row = money.get(memberId)
     if (!row) {
-      row = { paidCents: 0, usedCents: 0, netCents: 0, fundOwedCents: 0 }
+      row = { paidCents: 0, usedCents: 0, netCents: 0 }
       money.set(memberId, row)
     }
     return row
@@ -354,7 +352,6 @@ export interface MemberStat {
   counts: ChoreCounts
   onTime: number | null
   balanceCents: number
-  fundOwedCents: number
   /** Their next unfinished chore. */
   next?: TaskOccurrence
   /** Missed chores of theirs still under review. */
@@ -379,7 +376,6 @@ export function memberStats(
       counts,
       onTime: onTimeRate(counts),
       balanceCents: balances.get(member.id) ?? 0,
-      fundOwedCents: data.balances.find(balance => balance.memberId === member.id)?.fundOwedCents ?? 0,
       next,
       openReviews: data.infractions.filter(infraction =>
         infraction.memberId === member.id
@@ -451,7 +447,6 @@ export interface AttentionItem {
   quick?:
     | { type: 'complete'; occurrenceId: UUID; label: string }
     | { type: 'confirm-settlement'; settlementId: UUID; label: string }
-    | { type: 'confirm-fund'; paymentId: UUID; label: string }
 }
 
 const sectionEnabled: Record<AttentionSection, (data: AppSnapshot) => boolean> = {
@@ -617,22 +612,6 @@ export function attentionItems(
     })
   }
 
-  for (const payment of data.fundPayments) {
-    if (payment.memberId === me || payment.status !== 'pending') continue
-    items.push({
-      id: `fund:${payment.id}`,
-      section: 'money',
-      tone: 'brass',
-      title: `Confirm ${name(payment.memberId)}’s ${formatMoney(payment.amountCents)} penalty payment`,
-      detail: 'Paid into the house penalty account',
-      href: '/money',
-      level: 'action',
-      rank: 4,
-      at: new Date(payment.createdAt).getTime(),
-      quick: { type: 'confirm-fund', paymentId: payment.id, label: 'Confirm' },
-    })
-  }
-
   if (currentMember?.role === 'owner') {
     const currentMonth = today.slice(0, 7)
     for (const bill of data.bills) {
@@ -662,21 +641,6 @@ export function attentionItems(
       tone: 'steel',
       title: `You owe the house ${formatMoney(-myNet)}`,
       detail: 'Pay a roommate directly, then record it with Settle up',
-      href: '/money',
-      level: 'note',
-      rank: 7,
-      at: nowMs,
-    })
-  }
-
-  const myFund = data.balances.find(balance => balance.memberId === me)?.fundOwedCents ?? 0
-  if (myFund > 0) {
-    items.push({
-      id: 'owe-fund',
-      section: 'money',
-      tone: 'steel',
-      title: `You owe ${formatMoney(myFund)} to the penalty account`,
-      detail: 'Record the payment once you have paid it',
       href: '/money',
       level: 'note',
       rank: 7,

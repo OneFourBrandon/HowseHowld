@@ -28,7 +28,7 @@ function AttentionIcon({ item }: { item: AttentionItem }) {
   if (kind === 'blocking') return <CarFront {...props} />
   if (kind === 'claim-photo') return <Camera {...props} />
   if (kind === 'vote' || kind === 'claim-vote' || kind === 'my-miss') return <Scale {...props} />
-  if (kind === 'settlement' || kind === 'fund') return <BadgeCheck {...props} />
+  if (kind === 'settlement') return <BadgeCheck {...props} />
   if (kind === 'bill-price') return <ReceiptText {...props} />
   if (kind === 'reminders-off') return <BellRing {...props} />
   return <WalletMinimal {...props} />
@@ -36,19 +36,17 @@ function AttentionIcon({ item }: { item: AttentionItem }) {
 
 /** One thing waiting on the signed-in member, with its shortcut when it has one. */
 function AttentionRow({ item, onNavigate }: { item: AttentionItem; onNavigate?: () => void }) {
-  const { busy, completeOccurrence, confirmSettlement, confirmFundPayment } = useAppData()
+  const { busy, completeOccurrence, confirmSettlement } = useAppData()
   const quick = item.quick
   // The same key the shared handlers use for their busy flag.
   const key = quick?.type === 'complete' ? `complete:${quick.occurrenceId}`
-    : quick?.type === 'confirm-settlement' ? `settlement:${quick.settlementId}`
-      : quick?.type === 'confirm-fund' ? `fund:${quick.paymentId}` : item.id
+    : quick?.type === 'confirm-settlement' ? `settlement:${quick.settlementId}` : item.id
   const working = Boolean(quick) && busy === key
 
   // The shared handlers report failures in the toast, and the row comes back.
   const finish = useFinish(key, async () => {
     if (quick?.type === 'complete') await completeOccurrence(quick.occurrenceId)
     if (quick?.type === 'confirm-settlement') await confirmSettlement(quick.settlementId, true)
-    if (quick?.type === 'confirm-fund') await confirmFundPayment(quick.paymentId, true)
   })
 
   return (

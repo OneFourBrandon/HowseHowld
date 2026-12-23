@@ -363,7 +363,6 @@ export const demoSnapshot: AppSnapshot = {
       resourceUseCents: cents(1_809),
       settlementAdjustmentCents: cents(-1_200),
       netCents: cents(1_827),
-      fundOwedCents: cents(0),
     },
     {
       memberId: 'member-maya',
@@ -371,7 +370,6 @@ export const demoSnapshot: AppSnapshot = {
       resourceUseCents: cents(1_809),
       settlementAdjustmentCents: cents(0),
       netCents: cents(-609),
-      fundOwedCents: cents(0),
     },
     {
       memberId: 'member-liam',
@@ -379,7 +377,6 @@ export const demoSnapshot: AppSnapshot = {
       resourceUseCents: cents(1_809),
       settlementAdjustmentCents: cents(0),
       netCents: cents(-609),
-      fundOwedCents: cents(1_500),
     },
     {
       memberId: 'member-noah',
@@ -387,7 +384,6 @@ export const demoSnapshot: AppSnapshot = {
       resourceUseCents: cents(1_809),
       settlementAdjustmentCents: cents(1_200),
       netCents: cents(-609),
-      fundOwedCents: cents(0),
     },
   ],
   events: [
