@@ -1,7 +1,7 @@
 -- Away mode coverage; run only against a disposable test backend.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(83);
 
 -- Ana (the admin), Ben, Cam and Dee share a house. Eli lives in another one.
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -362,6 +362,14 @@ select pg_temp.away(4, 5, 9);
 select pg_temp.as_user(1);
 select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
 select is(pg_temp.queue(), '1:B', 'nor is it pulled into today because someone else is');
+reset role;
+update public.task_occurrences set scheduled_date = pg_temp.d(2), due_at = due_at + interval '1 day' where status = 'assigned' and task_id = (select id from public.task_definitions where title = 'Queue tomorrow');
+set local role authenticated;
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '2:B', 'and a trip by someone who is not in the queue moves nothing');
+select public.update_task((select id from public.task_definitions where title = 'Queue five'), '{"active": true}');
+select public.ensure_rolling_queue_occurrences(pg_temp.house(), 30);
+select is(pg_temp.queue(), '1:B 2:C', 'a turn that does move goes to the free day, not to today');
 select pg_temp.back(4);
 reset role;
 

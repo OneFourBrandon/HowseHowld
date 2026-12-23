@@ -394,10 +394,10 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_household_id::text, 0));
 
-  -- Turns can be booked far ahead while people are away. When someone joins or
-  -- edits a queue chore in the meantime and an earlier day could be used after
-  -- all, the turns after that day are booked again. With nobody away, or only
-  -- today free, everyone keeps the day they have.
+  -- Turns can be booked far ahead while people in the queue are away. When someone
+  -- joins or edits a queue chore in the meantime and an earlier day could be used
+  -- after all, the turns after that day are booked again, from that day on. With
+  -- none of them away, or only today free, everyone keeps the day they have.
   select greatest(
     (now() at time zone v_house.timezone)::date + 1,
     coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date + 1)
@@ -419,9 +419,13 @@ begin
       and task.recurrence->>'frequency' = 'rolling_queue'
   ), interval '1 day') day(value)
   where exists (
-    select 1 from public.household_members
-    where household_id = p_household_id and active
-      and back_on > (now() at time zone v_house.timezone)::date
+    select 1
+    from public.household_members member
+    join public.task_rotation_members rotation on rotation.member_id = member.id and rotation.active
+    join public.task_definitions task on task.id = rotation.task_id and task.active
+    where member.household_id = p_household_id and member.active
+      and member.back_on > (now() at time zone v_house.timezone)::date
+      and task.recurrence->>'frequency' = 'rolling_queue'
   )
   and not exists (
     select 1
@@ -472,7 +476,8 @@ begin
 
   select greatest(
     (now() at time zone v_house.timezone)::date,
-    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date)
+    coalesce(max(occurrence.scheduled_date) + 1, (now() at time zone v_house.timezone)::date),
+    v_free
   )
   into v_start_date
   from public.task_occurrences occurrence
