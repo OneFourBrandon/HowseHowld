@@ -131,6 +131,8 @@ export interface Infraction {
   taskTitle: string
   amountCents: MoneyCents
   status: InfractionStatus
+  /** Who the penalty went to. Missing until it is on balances. */
+  penaltyShares?: { memberId: UUID; amountCents: MoneyCents }[]
   disputeDeadline: ISODateTime
   resolvedAt?: ISODateTime
   disputeReason?: string
@@ -201,6 +203,7 @@ export interface Settlement {
   note?: string
 }
 
+/** Paid into the penalty account the house used before penalties were split. */
 export interface FundPayment {
   id: UUID
   memberId: UUID
@@ -253,7 +256,6 @@ export interface MemberBalance {
   resourceUseCents: MoneyCents
   settlementAdjustmentCents: MoneyCents
   netCents: MoneyCents
-  fundOwedCents: MoneyCents
 }
 
 export interface CalendarEvent {

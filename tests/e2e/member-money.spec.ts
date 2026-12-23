@@ -41,3 +41,13 @@ test('filters monthly household and member spending by category', async ({ page 
   await roommate.getByRole('button', { name: /^Rent/ }).click()
   await expect(roommate.getByText('Rent · $800.00')).toBeVisible()
 })
+
+for (const design of ['classic', 'slate']) {
+  test(`penalties have no separate account in the ${design} design`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('howsehowld:design', value), design)
+    await page.goto('/money')
+    await expect(page.getByRole('button', { name: /balance for Brandon|Brandon/ }).first()).toBeVisible()
+    await expect(page.getByText(/penalty account/i)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Record payment' })).toHaveCount(0)
+  })
+}

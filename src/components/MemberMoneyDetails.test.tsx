@@ -30,4 +30,30 @@ describe('member money details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Payments' }))
     expect(screen.getByText('No non-zero payments yet.')).toBeVisible()
   })
+
+  it('shows a penalty once it is charged, and each roommate their share of it', () => {
+    state.data = structuredClone(demoSnapshot)
+    const [me, missed] = state.data.members
+    state.data.expenses = []
+    state.data.billPeriods = []
+    state.data.settlements = []
+    state.data.choreClaims = []
+    const upheld = { ...state.data.infractions[0], memberId: missed.id, taskTitle: 'Dishes', amountCents: cents(1000), status: 'upheld' as const }
+    state.data.infractions = [{ ...upheld, penaltyShares: undefined }]
+    const waiting = render(<MemberMoneyDetails member={missed} netCents={0} onClose={() => {}} />)
+    expect(screen.getByText('not charged yet')).toBeVisible()
+    expect(screen.queryByText(/Other ledger adjustments/)).not.toBeInTheDocument()
+    waiting.unmount()
+
+    state.data.infractions = [{ ...upheld, penaltyShares: [{ memberId: me.id, amountCents: cents(334) }] }]
+    const charged = render(<MemberMoneyDetails member={missed} netCents={-1000} onClose={() => {}} />)
+    expect(screen.queryByText('not charged yet')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Other ledger adjustments/)).not.toBeInTheDocument()
+    charged.unmount()
+
+    render(<MemberMoneyDetails member={me} netCents={334} onClose={() => {}} />)
+    expect(screen.getByText('Missed: Dishes')).toBeVisible()
+    expect(screen.getByText(`Share of ${missed.displayName}’s $10.00 penalty`)).toBeVisible()
+    expect(screen.queryByText(/Other ledger adjustments/)).not.toBeInTheDocument()
+  })
 })

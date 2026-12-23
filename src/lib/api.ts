@@ -327,15 +327,6 @@ export const confirmSettlement = (settlementId: UUID, accept: boolean) =>
 export const deleteSettlement = (settlementId: UUID, reason: string) =>
   invokeRpc('delete_settlement', { p_settlement_id: settlementId, p_reason: reason })
 
-export const proposeFundPayment = (amountCents: number) =>
-  invokeRpc<UUID>('propose_fund_payment', { p_amount_cents: amountCents })
-
-export const confirmFundPayment = (fundPaymentId: UUID, accept: boolean) =>
-  invokeRpc('confirm_fund_payment', {
-    p_fund_payment_id: fundPaymentId,
-    p_accept: accept,
-  })
-
 export const upsertHouseholdBill = (
   input: Omit<HouseholdBill, 'id'> & { id?: UUID },
 ) =>
@@ -596,6 +587,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
     client.from('push_subscriptions').select('id,endpoint,last_success_at').eq('household_id', householdId).eq('active', true),
     client.from('driveway_slots').select('*').eq('household_id', householdId).order('y').order('x'),
     client.from('chore_claims').select('*, chore_claim_votes(voter_member_id,choice)').eq('household_id', householdId).order('created_at', { ascending: false }),
+    client.from('ledger_entries').select('transaction_id,member_id,amount_cents,ledger_transactions!inner(type)').eq('household_id', householdId).eq('ledger_transactions.type', 'penalty').order('created_at', { ascending: false }),
   ])
   const firstError = results.map((result) => result.error).find(Boolean)
   if (firstError) throw firstError
@@ -605,7 +597,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
     expenseResult, settlementResult, fundPaymentResult, billResult, billPeriodResult, balanceResult, eventResult,
     courseResult, scheduleResult, sharedCourseResult, sharedEnrollmentResult,
     sharedMeetingResult, sharedAssessmentResult, vehicleResult, drivewayResult,
-    departureResult, auditResult, pushResult, slotResult, claimResult,
+    departureResult, auditResult, pushResult, slotResult, claimResult, penaltyResult,
   ] = results
   const rowData = <T,>(result: { data: T | null }) => result.data
   const household = rowData(householdResult)!
@@ -613,6 +605,7 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
   const rotations = rowData(rotationResult) ?? []
   const occurrences = rowData(occurrenceResult) ?? []
   const vehicles = rowData(vehicleResult) ?? []
+  const penaltyEntries = rowData(penaltyResult) ?? []
   const currentMember =
     memberRows.find((row) => row.profile_id === userData.user.id) ?? memberRows[0]
   const profileOf = (row: (typeof memberRows)[number]) => {
@@ -753,6 +746,11 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
         taskTitle: taskMap.get(occurrence?.task_id)?.title ?? 'Missed chore',
         amountCents: row.amount_cents,
         status: row.status,
+        penaltyShares: row.ledger_transaction_id
+          ? penaltyEntries
+            .filter(entry => entry.transaction_id === row.ledger_transaction_id && entry.member_id && entry.amount_cents > 0)
+            .map(entry => ({ memberId: entry.member_id, amountCents: cents(entry.amount_cents) }))
+          : undefined,
         disputeDeadline: row.dispute_deadline,
         resolvedAt: row.resolved_at ?? undefined,
         disputeReason: row.dispute_reason ?? undefined,
@@ -864,7 +862,6 @@ export async function loadSnapshot(): Promise<AppSnapshot | null> {
       resourceUseCents: cents(Number(row.resource_use_cents)),
       settlementAdjustmentCents: cents(Number(row.settlement_adjustment_cents)),
       netCents: cents(Number(row.net_cents)),
-      fundOwedCents: cents(Number(row.fund_owed_cents)),
     })),
     events: expandRecurringEvents([
       ...(eventResult.data ?? []).map((row) => ({

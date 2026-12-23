@@ -5,7 +5,6 @@ import { ShareBar, SharePeek } from './ShareBreakdown'
 import { billBalanceAdjustments, billBreakdown, expenseBreakdown } from '../lib/shares'
 import { useMemo, useState } from 'react'
 import {
-  ArrowDownLeft,
   ArrowUpRight,
   Building2,
   Camera,
@@ -161,8 +160,6 @@ export function MoneyDashboard({
     reverseExpense,
     confirmSettlement,
     deleteSettlement,
-    proposeFundPayment,
-    confirmFundPayment,
     openReceipt,
   } = useAppData()
   const [detailId, setDetailId] = useState<string | null>(null)
@@ -186,8 +183,6 @@ export function MoneyDashboard({
   const usedCents = currentBalance?.resourceUseCents ?? 0
   const netCents = balanceFor(currentMemberId, currentBalance?.netCents ?? 0)
   const paidPercent = paidCents + usedCents > 0 ? Math.round((paidCents / (paidCents + usedCents)) * 100) : 50
-  const totalFundOwed = data.balances.reduce((sum, balance) => sum + balance.fundOwedCents, 0)
-  const myFundOwed = currentBalance?.fundOwedCents ?? 0
   const selectedPeriods = data.billPeriods.filter((period) => period.periodMonth.slice(0, 7) === selectedMonth)
 
   const activities = useMemo(() => {
@@ -407,22 +402,6 @@ export function MoneyDashboard({
               {!data.bills.length && <p className="py-8 text-center text-[.8rem] text-(--muted)">No monthly bills yet.</p>}
             </div>
             {data.bills.length > 4 && <button className="mt-2 border-0 bg-transparent py-1 text-[.8rem] font-bold text-(--forest)" type="button" onClick={() => setShowAllBills((shown) => !shown)}>{showAllBills ? 'Show fewer bills' : 'View all bills'}</button>}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-(--line) bg-(--surface-strong) p-3">
-            <div className="rounded-xl bg-(--surface) px-4 py-3">
-            <h2 className="text-[1.18rem]! leading-tight!">Penalty account</h2>
-            <div className="mt-3 flex min-h-13 items-center gap-3 border-t border-(--line) pt-3">
-              <div className="grid size-10 place-items-center rounded-[.5625rem] bg-(--sage) text-(--forest)"><ArrowDownLeft size={19} /></div>
-              <div><strong className="block text-[.82rem]">{formatMoney(totalFundOwed)} outstanding</strong><span className="block text-[.7rem] text-(--muted)">Kept separate from shared purchase balances</span></div>
-              {myFundOwed > 0 ? <Button className="ml-auto" size="sm" variant="ghost" onClick={() => { const amount = window.prompt('How much did you pay into the household fund?'); const amountCents = Math.round(Number(amount) * 100); if (amountCents > 0) void proposeFundPayment(amountCents) }}>Record payment</Button> : <ChevronRight className="ml-auto text-(--muted)" size={17} />}
-            </div>
-            {data.fundPayments.map((payment) => {
-              const member = memberOrFormer(data.members, payment.memberId)
-              const canConfirm = payment.memberId !== currentMemberId && payment.status === 'pending'
-              return <div className="mt-2 flex items-center gap-2 border-t border-(--line) pt-3" key={payment.id}><Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" /><span className="text-[.76rem]">{member.displayName} paid {formatMoney(payment.amountCents)}</span>{canConfirm ? <div className="ml-auto flex gap-1"><Button size="sm" variant="ghost" onClick={() => void confirmFundPayment(payment.id, false)}>Reject</Button><Button size="sm" onClick={() => void confirmFundPayment(payment.id, true)}>Confirm</Button></div> : <span className="ml-auto"><Badge tone={payment.status === 'confirmed' ? 'green' : payment.status === 'rejected' ? 'red' : 'amber'}>{payment.status}</Badge></span>}</div>
-            })}
             </div>
           </section>
         </div>

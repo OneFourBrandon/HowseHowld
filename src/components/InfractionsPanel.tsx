@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { format } from 'date-fns'
 import { Camera, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ListFilter, Scale } from 'lucide-react'
 import { cn } from '../lib/cn'
-import { claimForInfraction, claimVoteOf, claimVoterIds, isLiveClaim, lastMinuteBefore } from '../lib/chores'
+import { claimDeadlineFor, claimForInfraction, claimVoteOf, claimVoterIds, isLiveClaim, lastMinuteBefore, listNames } from '../lib/chores'
 import { isInfractionReviewOpen } from '../lib/infractions'
 import { memberOrFormer } from '../lib/members'
 import { formatDateTime, formatMoney, timeUntil } from '../lib/utils'
@@ -16,7 +16,7 @@ const HISTORY_PAGE_SIZE = 5
 const VOTES_TO_DECIDE = 2
 
 type Tab = 'open' | 'history'
-type Outcome = 'all' | 'upheld' | 'paid' | 'excused' | 'covered'
+type Outcome = 'all' | 'upheld' | 'excused' | 'covered'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'open', label: 'Open' },
@@ -25,7 +25,6 @@ const TABS: { id: Tab; label: string }[] = [
 const OUTCOMES: { id: Outcome; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'upheld', label: 'Upheld' },
-  { id: 'paid', label: 'Paid' },
   { id: 'excused', label: 'Excused' },
   { id: 'covered', label: 'Covered' },
 ]
@@ -53,13 +52,11 @@ function wasForgiven(infraction: Infraction, claim?: ChoreClaim) {
 function outcomeOf(infraction: Infraction, claim?: ChoreClaim): Exclude<Outcome, 'all'> {
   if (claim?.status === 'approved') return 'covered'
   if (infraction.status === 'excused') return 'excused'
-  if (infraction.status === 'paid') return 'paid'
   return 'upheld'
 }
 
 const outcomeStyles = {
   upheld: { label: 'Upheld', tone: 'red' as const, text: 'text-[#99402f] dark:text-(--coral)' },
-  paid: { label: 'Paid', tone: 'neutral' as const, text: 'text-(--muted)' },
   excused: { label: 'Excused', tone: 'green' as const, text: 'text-[#28644f] dark:text-(--green)' },
   covered: { label: 'Covered', tone: 'blue' as const, text: 'text-[#495b91] dark:text-(--blue)' },
 }
@@ -139,11 +136,11 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
     .filter(id => !data.members.some(member => member.id === id))
   const memberItems = closedItems.filter(item => memberFilter === 'all' || item.memberId === memberFilter)
   const historyItems = memberItems.filter(item => outcomeFilter === 'all' || outcomeOf(item, claimOf(item)) === outcomeFilter)
-  // Unpaid and paid count what is owed to the fund. A covered penalty goes to
-  // the roommate who covered it instead, so it counts toward neither.
-  const centsFor = (status: 'upheld' | 'paid') => memberItems
-    .filter(item => outcomeOf(item, claimOf(item)) === status)
+  // An upheld penalty reaches balances once nobody can cover the chore any more.
+  const upheldCents = (charged: boolean) => memberItems
+    .filter(item => outcomeOf(item, claimOf(item)) === 'upheld' && Boolean(item.penaltyShares) === charged)
     .reduce((sum, item) => sum + item.amountCents, 0)
+  const waitingCents = upheldCents(false)
   const countFor = (kind: Outcome) => kind === 'all' ? memberItems.length : memberItems.filter(item => outcomeOf(item, claimOf(item)) === kind).length
 
   const openPageCount = Math.max(1, Math.ceil(openItems.length / OPEN_PAGE_SIZE))
@@ -179,12 +176,27 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
 
   const forgive = (infraction: Infraction) => {
     const name = memberById(infraction.memberId).displayName
-    const consequence = infraction.status === 'paid'
-      ? 'It was already paid, so the penalty will be reversed and marked excused.'
+    const consequence = infraction.penaltyShares
+      ? 'It was already charged, so it comes off their balance and off everyone who got a share.'
       : 'It will be marked excused and will not be charged.'
     if (window.confirm(`Forgive ${name}'s ${formatMoney(infraction.amountCents)} infraction for "${infraction.taskTitle}"? ${consequence}`)) {
       void forgiveInfraction(infraction.id).catch(() => {})
     }
+  }
+
+  const whereItWent = (infraction: Infraction) => {
+    const shares = infraction.penaltyShares
+    if (!shares) {
+      const occurrence = data.occurrences.find(item => item.id === infraction.occurrenceId)
+      const chargedFrom = occurrence && claimDeadlineFor(occurrence.scheduledDate, data.household.timezone)
+      return chargedFrom && chargedFrom.getTime() > now
+        ? `Not charged yet. Roommates can cover the chore until ${formatDateTime(lastMinuteBefore(chargedFrom).toISOString()).replace(' · ', ' at ').replace(/^T(?=oday|omorrow)/, 't')}. After that it is split between everyone else.`
+        : 'Not charged yet. It is split between everyone else in the next few minutes.'
+    }
+    if (!shares.length) return 'Paid into the old penalty account.'
+    const rest = infraction.amountCents - shares.reduce((sum, share) => sum + share.amountCents, 0)
+    return `Split: ${listNames(shares.map(share => `${share.memberId === currentMemberId ? 'you' : memberById(share.memberId).displayName} ${formatMoney(share.amountCents)}`))}.${
+      rest > 0 ? ` The other ${formatMoney(rest)} was paid into the old penalty account.` : ''}`
   }
 
   const vote = (infraction: Infraction, choice: 'excuse' | 'uphold') => {
@@ -349,7 +361,7 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
                 <ChevronDown className="pointer-events-none absolute right-2.5" size={14} />
               </label>
               <span className="text-[.73rem] text-(--muted) tabular-nums">
-                {formatMoney(centsFor('upheld'))} unpaid · {formatMoney(centsFor('paid'))} paid
+                {formatMoney(upheldCents(true))} charged{waitingCents > 0 && ` · ${formatMoney(waitingCents)} not charged yet`}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by outcome">
@@ -416,6 +428,7 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
                       {decidingClaim
                         ? <ClaimReview claim={decidingClaim} taskTitle={infraction.taskTitle} penaltyCents={infraction.amountCents} now={now} compact />
                         : <VoteTally infraction={infraction} />}
+                      {outcomeOf(infraction, claim) === 'upheld' && <p className="text-[.75rem] text-(--muted)">{whereItWent(infraction)}</p>}
                       <div className="flex items-center justify-between gap-2 border-t border-(--line) pt-2.5">
                         <span className="inline-flex min-w-0 items-center gap-1.5 text-[.72rem] text-(--muted) tabular-nums">
                           <Scale className="shrink-0" size={14} /> Closed {formatDateTime(closedAt(infraction))}

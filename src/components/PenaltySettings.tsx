@@ -26,7 +26,8 @@ export function PenaltySettings() {
     }}>
       <p className="text-sm text-(--muted)">
         Every missed chore has the same penalty. The roommate who covers it gets the full amount
-        if their claim is approved. Unclaimed penalties go to the house account. Changes apply only to new misses.
+        if their claim is approved. Otherwise it is split between everyone except the roommate who missed it.
+        Changes apply only to new misses.
       </p>
       <label className="flex flex-wrap items-center justify-between gap-3 text-sm text-(--ink)">
         Amount per miss (CAD)

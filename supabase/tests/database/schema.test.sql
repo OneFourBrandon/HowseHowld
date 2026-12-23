@@ -6,7 +6,7 @@ select has_table('public', 'households', 'households exists');
 select has_table('public', 'task_occurrences', 'task occurrences exists');
 select has_table('public', 'ledger_entries', 'immutable ledger entries exist');
 select has_table('public', 'notification_outbox', 'notification outbox exists');
-select has_table('public', 'fund_payments', 'fund payment confirmation exists');
+select has_table('public', 'fund_payments', 'earlier penalty account payments are kept');
 select has_table('public', 'household_bills', 'monthly household bills exist');
 select has_table('public', 'household_bill_members', 'bill assignments exist');
 select has_table('public', 'household_bill_periods', 'monthly bill periods exist');
@@ -32,7 +32,7 @@ select has_function('public', 'join_household_by_code', array['text','text'], 's
 select has_function('public', 'complete_task_occurrence', array['uuid'], 'completion RPC exists');
 select has_function('public', 'create_expense', array['jsonb'], 'expense RPC exists');
 select has_function('public', 'reorder_driveway', array['uuid','uuid[]'], 'driveway reorder RPC exists');
-select has_function('public', 'propose_fund_payment', array['integer'], 'fund payment RPC exists');
+select hasnt_function('public', 'propose_fund_payment', 'penalties no longer go through a household account');
 select has_function('public', 'upsert_household_bill', array['jsonb'], 'bill upsert RPC exists');
 select has_function('public', 'set_household_bill_paid', array['uuid','boolean'], 'self payment RPC exists');
 select has_function('public', 'issue_member_recovery_code', array['uuid'], 'owner recovery-code RPC exists');

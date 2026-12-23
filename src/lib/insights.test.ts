@@ -51,7 +51,6 @@ function house(overrides: Partial<AppSnapshot> = {}): AppSnapshot {
       resourceUseCents: cents(0),
       settlementAdjustmentCents: cents(0),
       netCents: cents(0),
-      fundOwedCents: cents(0),
     })),
     ...overrides,
   }
@@ -331,7 +330,7 @@ describe('needs you', () => {
     expect(attentionCounts(items)).toEqual({ chores: 3, money: 1, driveway: 0, settings: 0 })
   })
 
-  it('covers claims, penalty payments and what the member owes the account', () => {
+  it('covers claims', () => {
     const claim = {
       id: 'claim',
       occurrenceId: 'occ-theirs',
@@ -355,16 +354,10 @@ describe('needs you', () => {
         claim,
         { ...claim, id: 'mine', infractionId: 'covering', claimerId: ME, assigneeId: 'member-noah', status: 'claimed' as const, afterPhotoPath: undefined, voteDeadline: undefined, voterIds: undefined },
       ],
-      fundPayments: [
-        { id: 'liam-paid', memberId: 'member-liam', amountCents: cents(1_500), status: 'pending', createdAt: iso('2026-03-11T10:00:00-04:00') },
-        { id: 'i-paid', memberId: ME, amountCents: cents(500), status: 'pending', createdAt: iso('2026-03-11T10:00:00-04:00') },
-      ],
     })
-    base.balances = base.balances.map(balance => balance.memberId === ME ? { ...balance, fundOwedCents: cents(1_000) } : balance)
 
     const items = attentionItems(base, NOW)
-    expect(items.map(item => item.id)).toEqual(['claim-photo:mine', 'claim-vote:claim', 'fund:liam-paid', 'owe-fund'])
-    expect(items[2].quick).toEqual({ type: 'confirm-fund', paymentId: 'liam-paid', label: 'Confirm' })
+    expect(items.map(item => item.id)).toEqual(['claim-photo:mine', 'claim-vote:claim'])
     // A claim under review replaces the ordinary vote on that miss.
     expect(items.some(item => item.id === 'vote:theirs')).toBe(false)
 
@@ -491,7 +484,7 @@ describe('money', () => {
   })
 
   it('trusts the database view for live data', () => {
-    expect(moneyByMember(data, false, NOW).get(ME)).toEqual({ paidCents: 0, usedCents: 0, netCents: 0, fundOwedCents: 0 })
+    expect(moneyByMember(data, false, NOW).get(ME)).toEqual({ paidCents: 0, usedCents: 0, netCents: 0 })
   })
 
   it('groups a month by category, largest first', () => {
