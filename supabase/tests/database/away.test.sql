@@ -73,7 +73,10 @@ select pg_temp.as_user(5);
 select throws_ok($$select public.go_away(pg_temp.house(), null, pg_temp.d(4))$$, 'P0001', 'Not a household member', 'an outsider cannot go away from this house');
 select throws_ok($$select public.come_back(pg_temp.house())$$, 'P0001', 'Not a household member', 'an outsider cannot come back to this house');
 select pg_temp.as_user(1);
-update public.household_members set away_from = pg_temp.d(0), back_on = pg_temp.d(9) where id = pg_temp.m(2);
+-- Refused outright, or no row is theirs to change, depending on the project's default grants.
+do $$ begin
+  update public.household_members set away_from = pg_temp.d(0), back_on = pg_temp.d(9) where id = pg_temp.m(2);
+exception when insufficient_privilege then null; end $$;
 select is((select back_on from public.household_members where id = pg_temp.m(2)), null, 'nobody can mark a roommate away directly');
 select throws_ok($$select private.reassign_open_chores(pg_temp.house(), pg_temp.m(2))$$, '42501', null, 'members cannot call the reassignment themselves');
 reset role;
