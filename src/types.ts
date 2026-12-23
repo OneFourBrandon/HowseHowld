@@ -47,6 +47,9 @@ export interface Member {
   avatarUrl?: string
   role: HouseholdRole
   active: boolean
+  /** Away from this day up to, but not including, `backOn`. Both are set or neither is. */
+  awayFrom?: string
+  backOn?: string
 }
 
 export interface Household {
@@ -108,6 +111,12 @@ export interface TaskOccurrence {
   taskTitle: string
   area: string
   assigneeId: UUID
+  /** The roommate who is away, when the assignee is covering for them. */
+  coveringForId?: UUID
+  /** The roommate whose turn this was, taken over because they covered for the assignee. */
+  owedToId?: UUID
+  /** The day a one-time chore was meant for, when it moved because nobody was home. */
+  postponedFrom?: string
   scheduledDate: string
   dueAt: ISODateTime
   status: TaskOccurrenceStatus

@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Luggage,
   Pause,
   Pencil,
   Plus,
@@ -21,11 +22,16 @@ import {
 } from 'lucide-react'
 import { useAppData } from '../state/AppDataContext'
 import { Avatar, Badge, Button, Card, Modal, SectionHeader } from '../components/ui'
+import { AwayDialog } from '../components/AwayDialog'
+import { AwayNotice } from '../components/AwayNotice'
 import { ChoreOccurrenceIcon } from '../components/ChoreOccurrenceIcon'
 import { InfractionsPanel } from '../components/InfractionsPanel'
 import { UpForGrabs } from '../components/UpForGrabs'
+import { absenceOf, isAwayOn, swapNote } from '../lib/away'
 import { claimForInfraction, formatGracePeriod, graceEndsAt, graceMinutesOf, isInGracePeriod } from '../lib/chores'
+import { memberOrFormer } from '../lib/members'
 import {
+  dateKeyInTimeZone,
   formatDateTime,
   formatInlineDateTime,
   formatShortTime,
@@ -81,7 +87,12 @@ export function ChoresPage() {
   const [assignMemberId, setAssignMemberId] = useState(data.members[0]?.id ?? '')
   const [assignDate, setAssignDate] = useState(new Date().toISOString().slice(0, 10))
   const [upcomingPageIndex, setUpcomingPageIndex] = useState(0)
+  const [awayOpen, setAwayOpen] = useState(false)
   const currentMemberId = data.household.currentMemberId
+  const today = dateKeyInTimeZone(new Date(reviewNow), data.household.timezone)
+  const me = data.members.find(member => member.id === currentMemberId)
+  // Once you are away the notice carries the actions, so the button steps aside.
+  const canGoAway = Boolean(me && !absenceOf(me, today))
   const isAdmin = data.members.some(member => member.id === currentMemberId && member.role === 'owner')
   const graceMinutes = graceMinutesOf(data.household)
   const graceSummary = graceMinutes > 0
@@ -216,8 +227,16 @@ export function ChoresPage() {
     return completed.getMonth() === now.getMonth() && completed.getFullYear() === now.getFullYear()
   }).length
 
+  const homeToAssign = data.members.filter(member => member.active && !isAwayOn(member, assignDate))
+  const assigneeAway = data.members.find(member => member.id === assignMemberId && isAwayOn(member, assignDate))
+  const openAssign = (taskId: string) => {
+    if (!homeToAssign.some(member => member.id === assignMemberId) && homeToAssign[0]) setAssignMemberId(homeToAssign[0].id)
+    setAssignTaskId(taskId)
+  }
+
   const dialogs = (
     <>
+    {awayOpen && <AwayDialog onClose={() => setAwayOpen(false)} />}
     <Modal
       open={taskModal}
       onClose={() => setTaskModal(false)}
@@ -423,16 +442,27 @@ export function ChoresPage() {
         <label>Roommate
           <select value={assignMemberId} onChange={(event) => setAssignMemberId(event.target.value)}>
             {data.members.filter((member) => member.active).map((member) => (
-              <option value={member.id} key={member.id}>{member.displayName}</option>
+              <option value={member.id} key={member.id} disabled={isAwayOn(member, assignDate)}>
+                {member.displayName}{isAwayOn(member, assignDate) ? ' (away)' : ''}
+              </option>
             ))}
           </select>
         </label>
         <label>Due date
           <input type="date" value={assignDate} onChange={(event) => setAssignDate(event.target.value)} />
         </label>
+        <div className="col-span-full" aria-live="polite">
+          {assigneeAway && (
+            <p className="text-[.8rem] font-semibold text-[#99402f] dark:text-(--coral)">
+              {homeToAssign.length
+                ? `${assigneeAway.displayName} is away that day. Choose someone who is home.`
+                : 'Everyone is away that day. Choose another day.'}
+            </p>
+          )}
+        </div>
         <div className={"modal-actions flex justify-end gap-2.25 mt-1.5 field-span-2 col-span-full max-[640px]:col-[1]"}>
           <Button type="button" variant="ghost" onClick={() => setAssignTaskId('')}>Cancel</Button>
-          <Button type="submit">Assign chore</Button>
+          <Button type="submit" disabled={Boolean(assigneeAway)}>Assign chore</Button>
         </div>
       </form>
     </Modal>
@@ -447,7 +477,8 @@ export function ChoresPage() {
           upcoming={upcoming}
           onNewTask={openNewTask}
           onEditTask={openTaskEditor}
-          onAssignTask={setAssignTaskId}
+          onAssignTask={openAssign}
+          onGoAway={() => setAwayOpen(true)}
           onDispute={setDisputeId}
         />
         {dialogs}
@@ -462,10 +493,19 @@ export function ChoresPage() {
           <h1 className="page-title">Chores</h1>
           <p className="pl-2">Do your chores... or else.</p>
         </div>
-        <Button className="max-[640px]:w-full" onClick={openNewTask}>
-          <Plus size={18} /> New chore
-        </Button>
+        <div className="flex flex-wrap gap-2.5 max-[640px]:w-full max-[640px]:*:flex-1">
+          {canGoAway && (
+            <Button id="going-away" variant="secondary" onClick={() => setAwayOpen(true)}>
+              <Luggage size={18} /> Going away
+            </Button>
+          )}
+          <Button onClick={openNewTask}>
+            <Plus size={18} /> New chore
+          </Button>
+        </div>
       </header>
+
+      <AwayNotice now={reviewNow} onChangeDates={() => setAwayOpen(true)} />
 
       <div className="stats-row grid grid-cols-3 gap-3 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[640px]:gap-2 max-[640px]:p-2 [&_.stat-card]:rounded-xl! [&_.stat-card]:border-0! [&_.stat-card]:bg-(--surface)!">
         <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
@@ -490,8 +530,8 @@ export function ChoresPage() {
         />
         <div className="occurrence-list grid gap-3">
           {visibleUpcoming.map((occurrence) => {
-            const member = data.members.find((item) => item.id === occurrence.assigneeId)!
-            const isMine = member.id === currentMemberId
+            const member = memberOrFormer(data.members, occurrence.assigneeId)
+            const isMine = occurrence.assigneeId === currentMemberId
             const completionAvailability = taskCompletionAvailability(
               occurrence.scheduledDate,
               occurrence.dueAt,
@@ -500,6 +540,7 @@ export function ChoresPage() {
               graceMinutes,
             )
             const inGrace = isInGracePeriod(occurrence, graceMinutes, reviewNow)
+            const swap = swapNote(occurrence, data.members, currentMemberId)
             return (
               <Card key={occurrence.id} className="occurrence-card grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl! bg-(--surface)! px-4 py-3 max-[640px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[640px]:gap-2 max-[640px]:p-3">
                 <ChoreOccurrenceIcon status={occurrence.status} />
@@ -512,6 +553,7 @@ export function ChoresPage() {
                     )}
                   </div>
                   <h3 className="text-[.94rem]">{occurrence.taskTitle}</h3>
+                  {swap && <span className="text-[.78rem] font-semibold text-(--ink)">{swap}</span>}
                   <span className="text-[.78rem] text-(--muted)">
                     {inGrace
                       ? <>Was due {formatShortTime(occurrence.dueAt)} · finish by <span className="whitespace-nowrap">{formatInlineDateTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span></>
@@ -624,7 +666,7 @@ export function ChoresPage() {
                       </div>
                     <div className="ml-auto flex shrink-0 items-center gap-0.5 [&_button]:px-2!">
                       {task.assignmentMode === 'manual' && (
-                        <Button size="sm" variant="ghost" onClick={() => setAssignTaskId(task.id)}>Assign</Button>
+                        <Button size="sm" variant="ghost" onClick={() => openAssign(task.id)}>Assign</Button>
                       )}
                       {isAdmin && <Button size="sm" variant="ghost" onClick={() => updateTask(task.id, { active: !task.active })}>
                         {task.active ? <Pause size={15} /> : <RotateCw size={15} />}

@@ -1,7 +1,9 @@
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
-import { Ellipsis, ListChecks, Pause, Pencil, Play, Plus, Trash2, UserPlus } from 'lucide-react'
+import { Ellipsis, ListChecks, Luggage, Pause, Pencil, Play, Plus, Trash2, UserPlus } from 'lucide-react'
+import { AwayNotice } from '../components/AwayNotice'
 import { InfractionsPanel } from '../components/InfractionsPanel'
 import { UpForGrabs } from '../components/UpForGrabs'
+import { absenceOf, awayMembers, swapNote } from '../lib/away'
 import {
   addDateKeyDays,
   choresUpForGrabs,
@@ -41,6 +43,7 @@ export function ChoresView({
   onNewTask,
   onEditTask,
   onAssignTask,
+  onGoAway,
   onDispute,
 }: {
   now: number
@@ -49,6 +52,8 @@ export function ChoresView({
   onNewTask: () => void
   onEditTask: (taskId: string) => void
   onAssignTask: (taskId: string) => void
+  /** Opens the dates, to go away or to change them. */
+  onGoAway: () => void
   onDispute: (infractionId: string) => void
 }) {
   const { data, busy, updateTask, deleteTask } = useAppData()
@@ -204,7 +209,18 @@ export function ChoresView({
           onChange={value => { setScope(value); setShowAll(false) }}
           options={[{ value: 'house', label: 'Whole house' }, { value: 'mine', label: 'Just mine' }]}
         />
+        {!absenceOf(me, today) && (
+          <button type="button" id="going-away" className="sl-btn sl-btn-secondary sl-btn-sm" onClick={onGoAway}>
+            <Luggage size={15} strokeWidth={1.75} /> Going away
+          </button>
+        )}
       </div>
+
+      {awayMembers(data.members, today, me.id).length > 0 && (
+        <Panel className="sl-embed mb-(--sl-gap)">
+          <AwayNotice now={now} onChangeDates={onGoAway} />
+        </Panel>
+      )}
 
       <div className="sl-grid sl-areas sl-enter" style={layout}>
         <div className="sl-col" style={area('left')}>
@@ -331,6 +347,7 @@ function YourTurn({
   const { data, busy, completeOccurrence } = useAppData()
   const graceMinutes = graceMinutesOf(data.household)
   const today = todayKey(data, now)
+  const swap = swapNote(occurrence, data.members, occurrence.assigneeId)
   const task = data.tasks.find(item => item.id === occurrence.taskId)
   const inGrace = isInGracePeriod(occurrence, graceMinutes, now)
   const availability = taskCompletionAvailability(
@@ -340,6 +357,7 @@ function YourTurn({
   const dueHour = new Date(occurrence.dueAt).getHours()
   const when = occurrence.scheduledDate === today ? (dueHour >= 17 ? 'due tonight' : 'due today') : `due ${shortDate(occurrence.scheduledDate)}`
   const meta = [
+    swap,
     occurrence.area,
     task ? lowerFirst(task.recurrenceLabel) : undefined,
     graceMinutes > 0
@@ -430,7 +448,7 @@ function ComingUpRow({
         {/* Whose turn sits beside the name, not across the row. */}
         <span className="sl-cell-sub flex items-center gap-1.5">
           {member && <Face member={member} size={18} />}
-          <span className="min-w-0"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', occurrence.area]} /></span>
+          <span className="min-w-0"><Meta parts={[mine ? 'You' : member?.displayName ?? 'A roommate', swapNote(occurrence, data.members, data.household.currentMemberId), occurrence.area]} /></span>
         </span>
       </span>
       <span className="sl-row-end">

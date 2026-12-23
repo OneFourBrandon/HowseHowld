@@ -4,9 +4,10 @@ import { Camera, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ListFilte
 import { cn } from '../lib/cn'
 import { claimForInfraction, claimVoteOf, claimVoterIds, isLiveClaim, lastMinuteBefore } from '../lib/chores'
 import { isInfractionReviewOpen } from '../lib/infractions'
+import { memberOrFormer } from '../lib/members'
 import { formatDateTime, formatMoney, timeUntil } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
-import type { ChoreClaim, Infraction, Member } from '../types'
+import type { ChoreClaim, Infraction } from '../types'
 import { ClaimReview } from './ClaimReview'
 import { Avatar, Badge, Button, SectionHeader } from './ui'
 
@@ -28,12 +29,6 @@ const OUTCOMES: { id: Outcome; label: string }[] = [
   { id: 'excused', label: 'Excused' },
   { id: 'covered', label: 'Covered' },
 ]
-
-const formerMember = {
-  displayName: 'Former roommate',
-  initials: '?',
-  color: '#8a918d',
-} as Member
 
 // Same green-on-soft treatment as the danger variant, so Excuse and Uphold read as a pair.
 const excuseButtonClasses = 'text-[#28644f]! dark:text-(--green)! bg-(--green-soft)! border-[#bfe0d3]!'
@@ -93,7 +88,7 @@ export function InfractionsPanel({ now, onDispute }: { now: number; onDispute: (
   // or close mid-visit stay where they are instead of jumping or vanishing.
   const [openOrder, setOpenOrder] = useState<string[]>([])
 
-  const memberById = (id: string) => data.members.find(member => member.id === id) ?? formerMember
+  const memberById = (id: string) => memberOrFormer(data.members, id)
   const claimOf = (infraction: Infraction) => claimForInfraction(data.choreClaims, infraction.id)
   const canVote = (infraction: Infraction) => infraction.memberId !== currentMemberId
   const voteOf = (infraction: Infraction) =>

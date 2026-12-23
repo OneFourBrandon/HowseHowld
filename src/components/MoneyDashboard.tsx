@@ -27,6 +27,7 @@ import {
   Wifi,
 } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { memberOrFormer } from '../lib/members'
 import { formatMoney } from '../lib/utils'
 import { getExpenseCategory } from '../lib/expenseCategories'
 import { useAppData } from '../state/AppDataContext'
@@ -174,7 +175,7 @@ export function MoneyDashboard({
   const [expandedBillId, setExpandedBillId] = useState<string | null>(null)
   const currentMemberId = data.household.currentMemberId
   const currentMember = data.members.find((member) => member.id === currentMemberId)!
-  const detailMember = data.members.find(member => member.id === memberDetailId)
+  const detailMember = memberDetailId ? memberOrFormer(data.members, memberDetailId) : undefined
   const currentBalance = data.balances.find((balance) => balance.memberId === currentMemberId)
   const demoBillBalances = demoMode ? billBalanceAdjustments(data.bills, data.billPeriods, data.household.timezone) : new Map<string, number>()
   const balanceFor = (memberId: string, netCents: number) => netCents + (demoBillBalances.get(memberId) ?? 0)
@@ -235,7 +236,7 @@ export function MoneyDashboard({
 
         <div className="grid min-w-0 content-center grid-cols-2 gap-x-5 gap-y-4 rounded-2xl bg-(--surface) px-5 py-5 max-[520px]:grid-cols-1">
           {data.balances.map((balance) => {
-            const member = data.members.find((item) => item.id === balance.memberId)!
+            const member = memberOrFormer(data.members, balance.memberId)
             return (
               <button type="button" aria-label={`View balance for ${member.displayName}`} onClick={() => setMemberDetailId(member.id)} className="flex min-w-0 items-center gap-3 rounded-xl border-0 bg-transparent p-2 text-left hover:bg-(--sage-2) focus-visible:outline-2 focus-visible:outline-(--forest)" key={member.id}>
                 <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="md" />
@@ -292,7 +293,7 @@ export function MoneyDashboard({
                 const expense = activity.item
                 const breakdown = expenseBreakdown(expense, data.members, currentMemberId)
                 const payerNames = expense.payers.map((payer) => data.members.find((member) => member.id === payer.memberId)?.displayName).filter(Boolean)
-                const creator = data.members.find((member) => member.id === expense.createdBy)!
+                const creator = memberOrFormer(data.members, expense.createdBy)
                 return (
                   <div key={`expense-${expense.id}`}>
                     {showDate && <p className="pt-3 pb-1 text-[.72rem] font-semibold text-(--muted)">{activityDate.format(new Date(activity.date))}</p>}
@@ -332,8 +333,8 @@ export function MoneyDashboard({
               }
 
               const settlement = activity.item
-              const from = data.members.find((member) => member.id === settlement.fromMemberId)!
-              const to = data.members.find((member) => member.id === settlement.toMemberId)!
+              const from = memberOrFormer(data.members, settlement.fromMemberId)
+              const to = memberOrFormer(data.members, settlement.toMemberId)
               const awaitingMe = settlement.toMemberId === currentMemberId && settlement.status === 'pending'
               const signedAmount = settlement.fromMemberId === currentMemberId ? -settlement.amountCents : settlement.amountCents
               return (
@@ -418,7 +419,7 @@ export function MoneyDashboard({
               {myFundOwed > 0 ? <Button className="ml-auto" size="sm" variant="ghost" onClick={() => { const amount = window.prompt('How much did you pay into the household fund?'); const amountCents = Math.round(Number(amount) * 100); if (amountCents > 0) void proposeFundPayment(amountCents) }}>Record payment</Button> : <ChevronRight className="ml-auto text-(--muted)" size={17} />}
             </div>
             {data.fundPayments.map((payment) => {
-              const member = data.members.find((item) => item.id === payment.memberId)!
+              const member = memberOrFormer(data.members, payment.memberId)
               const canConfirm = payment.memberId !== currentMemberId && payment.status === 'pending'
               return <div className="mt-2 flex items-center gap-2 border-t border-(--line) pt-3" key={payment.id}><Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" /><span className="text-[.76rem]">{member.displayName} paid {formatMoney(payment.amountCents)}</span>{canConfirm ? <div className="ml-auto flex gap-1"><Button size="sm" variant="ghost" onClick={() => void confirmFundPayment(payment.id, false)}>Reject</Button><Button size="sm" onClick={() => void confirmFundPayment(payment.id, true)}>Confirm</Button></div> : <span className="ml-auto"><Badge tone={payment.status === 'confirmed' ? 'green' : payment.status === 'rejected' ? 'red' : 'amber'}>{payment.status}</Badge></span>}</div>
             })}

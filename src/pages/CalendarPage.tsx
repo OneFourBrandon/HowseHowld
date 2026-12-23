@@ -32,6 +32,7 @@ import { useAppData } from '../state/AppDataContext'
 import { importIcs } from '../lib/api'
 import { Avatar, Badge, Button, Card, Modal, SectionHeader } from '../components/ui'
 import { SharedCourseSchedule } from '../components/SharedCourseSchedule'
+import { memberOrFormer } from '../lib/members'
 import { formatShortTime, toIso } from '../lib/utils'
 
 // The slate layout is fetched only when the slate design is on.
@@ -507,7 +508,7 @@ export function CalendarPage() {
           <SectionHeader eyebrow="IMPORTED COURSES" title="Calendar imports" />
           <div className={"course-list grid gap-0 calendar-course-grid grid-cols-3 max-[980px]:grid-cols-2 max-[760px]:grid-cols-1"}>
             {data.courses.map((course) => {
-              const owner = data.members.find((member) => member.id === course.ownerMemberId)!
+              const owner = memberOrFormer(data.members, course.ownerMemberId)
               return (
                 <Card className="course-card relative grid min-h-36.5 gap-2 overflow-hidden border-b border-b-(--line) p-[24px_4px_24px_22px] max-[640px]:min-h-33" key={course.id}>
                   <div className={"course-stripe absolute inset-[0_auto_0_0] w-0.75"} style={{ background: course.color }} />

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cn } from '../lib/cn'
+import { swapNote } from '../lib/away'
 import { graceEndsAt, graceMinutesOf, isInGracePeriod } from '../lib/chores'
 import {
   dateKeyInTimeZone,
@@ -29,6 +30,7 @@ import { useAppData } from '../state/AppDataContext'
 import { billBalanceAdjustments } from '../lib/shares'
 import type { MoneyCents, UUID } from '../types'
 import { Avatar, Badge, Button } from '../components/ui'
+import { AwayNotice } from '../components/AwayNotice'
 import { ChoreOccurrenceIcon } from '../components/ChoreOccurrenceIcon'
 
 type AgendaKind = 'chore' | 'bill' | 'event' | 'departure'
@@ -155,7 +157,8 @@ export function TodayPage() {
           sortAt: new Date(occurrence.dueAt).getTime(),
           timeLabel: formatShortTime(inGrace ? graceEnd : occurrence.dueAt),
           title: occurrence.taskTitle,
-          subtitle: inGrace ? `Grace period · was due ${formatShortTime(occurrence.dueAt)}` : occurrence.area,
+          subtitle: inGrace ? `Grace period · was due ${formatShortTime(occurrence.dueAt)}`
+            : [swapNote(occurrence, data.members, currentMember.id), occurrence.area].filter(Boolean).join(' · '),
           assigneeId: occurrence.assigneeId,
           occurrenceId: occurrence.id,
           occurrenceStatus: occurrence.status,
@@ -275,6 +278,8 @@ export function TodayPage() {
           </Link>
         </div>
       </header>
+
+      {data.household.enabledFeatures.includes('chores') && <AwayNotice now={nowMs} />}
 
       <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[420px]:p-2">
         <div className="grid min-w-0 grid-cols-[34px_minmax(0,1fr)_34px_150px] items-stretch rounded-2xl bg-(--surface) py-3 max-[880px]:grid-cols-[30px_minmax(0,1fr)_30px] max-[420px]:grid-cols-[24px_minmax(0,1fr)_24px]">
