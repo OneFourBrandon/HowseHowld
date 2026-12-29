@@ -122,7 +122,6 @@ export function MoneyPage() {
   )
   const [settleAmount, setSettleAmount] = useState('')
   const currentMemberId = data.household.currentMemberId
-  const isOwner = data.members.find((member) => member.id === currentMemberId)?.role === 'owner'
   // The payment sheet is filled in, or starts clean, each time it opens.
   const settleWith = (toMemberId?: string, amountCents?: number) => {
     setSettleTo(toMemberId || data.members.find((member) => member.id !== currentMemberId)?.id || '')
@@ -140,7 +139,7 @@ export function MoneyPage() {
         onSettle={() => setSettleModal(true)}
         onSettleWith={settleWith}
         onAddPurchase={() => setExpenseModal(true)}
-        onScanReceipt={isOwner ? () => setScanModal(true) : undefined}
+        onScanReceipt={() => setScanModal(true)}
         onAddBill={() => { setBillPayee(currentMemberId); setBillModal(true) }}
         onEditBill={(id) => {
           const bill = data.bills.find(item => item.id === id)!
@@ -295,7 +294,7 @@ export function MoneyPage() {
         onClose={() => setExpenseModal(false)}
       />
 
-      {scanModal && isOwner && (
+      {scanModal && (
         <Suspense fallback={null}><ReceiptScanModal onClose={() => setScanModal(false)} /></Suspense>
       )}
 

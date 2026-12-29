@@ -47,10 +47,10 @@ export default {
       })
       if (error) throw error
       const { allowed, provider, model, apiKey } = data as Credentials
-      if (!allowed) return json({ error: "Only the admin can scan receipts." }, 403)
-      if (!provider || !apiKey) return json({ error: "Add an API key under Settings, Receipt scanning." }, 409)
+      if (!allowed) return json({ error: "You are not in this house." }, 403)
+      if (!provider || !apiKey) return json({ error: "The admin needs to add an API key under Settings, Receipt scanning." }, 409)
       if (!model || !RECEIPT_PROVIDERS[provider].models.some(option => option.id === model)) {
-        return json({ error: "That model is no longer offered. Choose another under Settings, Receipt scanning." }, 409)
+        return json({ error: "That model is no longer offered. The admin can choose another under Settings, Receipt scanning." }, 409)
       }
 
       return json(await readReceipt({ provider, model, apiKey, photo, signal: AbortSignal.timeout(deadlineMs) }))
