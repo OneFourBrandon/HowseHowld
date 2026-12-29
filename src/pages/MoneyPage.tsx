@@ -1,4 +1,4 @@
-import { lazy, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Avatar, Button, Modal } from '../components/ui'
 import { MoneyDashboard } from '../components/MoneyDashboard'
 import { SharedPurchaseModal } from '../components/SharedPurchaseModal'
@@ -12,6 +12,11 @@ import type { HouseholdBillCategory, Member } from '../types'
 // The slate layout is fetched only when the slate design is on.
 const MoneyView = lazy(() =>
   import('../slate/MoneyView').then((module) => ({ default: module.MoneyView })),
+)
+
+// Only the admin scans receipts, so nobody else downloads it.
+const ReceiptScanModal = lazy(() =>
+  import('../components/ReceiptScanModal').then((module) => ({ default: module.ReceiptScanModal })),
 )
 
 const monthValue = (date = new Date()) =>
@@ -98,6 +103,7 @@ export function MoneyPage() {
   const [editRequiresMonthlyPrice, setEditRequiresMonthlyPrice] = useState(false)
   const [editError, setEditError] = useState('')
   const [expenseModal, setExpenseModal] = useState(false)
+  const [scanModal, setScanModal] = useState(false)
   const [settleModal, setSettleModal] = useState(false)
   const [billModal, setBillModal] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState(monthValue)
@@ -119,6 +125,7 @@ export function MoneyPage() {
   )
   const [settleAmount, setSettleAmount] = useState('')
   const currentMemberId = data.household.currentMemberId
+  const isOwner = data.members.find((member) => member.id === currentMemberId)?.role === 'owner'
   // The slate design swaps the layout and keeps every dialog below.
   const slate = useDesign() === 'slate'
   const Dashboard = slate ? MoneyView : MoneyDashboard
@@ -139,6 +146,7 @@ export function MoneyPage() {
         onSettle={() => setSettleModal(true)}
         onSettleWith={settleWith}
         onAddPurchase={() => setExpenseModal(true)}
+        onScanReceipt={isOwner ? () => setScanModal(true) : undefined}
         onAddBill={() => { setBillPayee(currentMemberId); setBillModal(true) }}
         onEditBill={(id) => {
           const bill = data.bills.find(item => item.id === id)!
@@ -292,6 +300,10 @@ export function MoneyPage() {
         open={expenseModal}
         onClose={() => setExpenseModal(false)}
       />
+
+      {scanModal && isOwner && (
+        <Suspense fallback={null}><ReceiptScanModal onClose={() => setScanModal(false)} /></Suspense>
+      )}
 
       <Modal
         open={settleModal}

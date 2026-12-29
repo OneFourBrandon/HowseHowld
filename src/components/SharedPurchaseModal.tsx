@@ -2,20 +2,11 @@ import { type SubmitEvent, useState } from 'react'
 import { Upload, UserRound, UsersRound } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { memberOrFormer } from '../lib/members'
-import { cents, formatMoney, splitEvenly } from '../lib/utils'
+import { cents, formatMoney, sanitizeCurrencyInput, splitEvenly } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import type { ExpenseCategory } from '../types'
 import { EXPENSE_CATEGORIES } from '../lib/expenseCategories'
 import { Avatar, Button, Modal } from './ui'
-
-const sanitizeCurrencyInput = (value: string) => {
-  const cleaned = value.replace(/[^\d.]/g, '')
-  const decimalIndex = cleaned.indexOf('.')
-  if (decimalIndex < 0) return cleaned
-  const whole = cleaned.slice(0, decimalIndex)
-  const fraction = cleaned.slice(decimalIndex + 1).replaceAll('.', '').slice(0, 2)
-  return `${whole}.${fraction}`
-}
 
 export function SharedPurchaseModal({
   open,

@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   Receipt,
+  ScanLine,
   ShieldCheck,
   Trash2,
   WalletMinimal,
@@ -80,6 +81,7 @@ export function MoneyView({
   onSettle,
   onSettleWith,
   onAddPurchase,
+  onScanReceipt,
   onAddBill,
   onEditBill,
 }: {
@@ -89,6 +91,8 @@ export function MoneyView({
   /** Opens the payment dialog filled in: who to pay and, when known, how much. */
   onSettleWith?: (toMemberId?: string, amountCents?: number) => void
   onAddPurchase: () => void
+  /** Only passed to the admin. */
+  onScanReceipt?: () => void
   onAddBill: () => void
   onEditBill: (id: string) => void
 }) {
@@ -260,6 +264,11 @@ export function MoneyView({
               <button type="button" className="sl-btn sl-btn-secondary" onClick={onAddPurchase}>
                 <Plus size={16} strokeWidth={2} /> Add purchase
               </button>
+              {onScanReceipt && (
+                <button type="button" className="sl-btn sl-btn-secondary" onClick={onScanReceipt}>
+                  <ScanLine size={16} strokeWidth={1.75} /> Scan receipt
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -267,6 +276,11 @@ export function MoneyView({
                 <button type="button" className="sl-btn sl-btn-primary" onClick={onAddPurchase}>
                   <Plus size={16} strokeWidth={2} /> Add purchase
                 </button>
+                {onScanReceipt && (
+                  <button type="button" className="sl-btn sl-btn-secondary" onClick={onScanReceipt}>
+                    <ScanLine size={16} strokeWidth={1.75} /> Scan receipt
+                  </button>
+                )}
                 <button type="button" className="sl-link" onClick={() => settle()}>
                   Record a payment you made
                 </button>

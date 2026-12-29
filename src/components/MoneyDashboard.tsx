@@ -20,6 +20,7 @@ import {
   MoreHorizontal,
   Plus,
   Pencil,
+  ScanLine,
   Trash2,
   ShieldCheck,
   WalletCards,
@@ -143,6 +144,7 @@ export function MoneyDashboard({
   onMonthChange,
   onSettle,
   onAddPurchase,
+  onScanReceipt,
   onAddBill,
   onEditBill,
 }: {
@@ -150,6 +152,8 @@ export function MoneyDashboard({
   onMonthChange: (month: string) => void
   onSettle: () => void
   onAddPurchase: () => void
+  /** Only passed to the admin. */
+  onScanReceipt?: () => void
   onAddBill: () => void
   onEditBill: (id: string) => void
 }) {
@@ -207,10 +211,15 @@ export function MoneyDashboard({
           <h1 className="page-title">Shared money</h1>
           <p className="text-[.94rem] text-(--muted)">Every purchase, share and payment stays balanced and traceable.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-[500px]:w-full">
+        <div className="flex flex-wrap items-center gap-2 max-[500px]:w-full min-[1100px]:shrink-0">
           <Button variant="ghost" onClick={onSettle}>
             <WalletCards size={18} /> Settle up
           </Button>
+          {onScanReceipt && (
+            <Button variant="secondary" onClick={onScanReceipt}>
+              <ScanLine size={18} /> Scan receipt
+            </Button>
+          )}
           <Button onClick={onAddPurchase}>
             <Plus size={18} /> Add purchase
           </Button>

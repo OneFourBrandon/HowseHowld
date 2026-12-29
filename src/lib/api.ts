@@ -1,5 +1,7 @@
 import { type AuditExportRow, SNAPSHOT_AUDIT_LIMIT } from './history'
 import { currentPushSubscription } from './push'
+import type { ReceiptProvider, ReceiptScan } from './receipt'
+import { type PreparedReceipt, toBase64 } from './receiptPhoto'
 import { supabase } from './supabase'
 import { cents, initials } from './utils'
 import type {
@@ -9,6 +11,7 @@ import type {
   Expense,
   HouseholdBill,
   HouseholdFeature,
+  ReceiptAiSettings,
   SaveSharedCourseInput,
   Settlement,
   TaskDefinition,
@@ -300,6 +303,34 @@ export async function createExpense(
   input: Omit<Expense, 'id' | 'reversed'> & { householdId?: UUID },
 ) {
   return invokeRpc<UUID>('create_expense', { p_input: input })
+}
+
+export async function getReceiptAi(householdId: UUID): Promise<ReceiptAiSettings | null> {
+  const row = await invokeRpc<{
+    provider: ReceiptProvider
+    model: string
+    anthropicLast4: string | null
+    openrouterLast4: string | null
+  } | null>('get_receipt_ai', { p_household_id: householdId })
+  return row && {
+    provider: row.provider,
+    model: row.model,
+    keys: { anthropic: row.anthropicLast4 ?? undefined, openrouter: row.openrouterLast4 ?? undefined },
+  }
+}
+
+export const saveReceiptAi = (householdId: UUID, provider: ReceiptProvider, model: string, key?: string) =>
+  invokeRpc('save_receipt_ai', { p_household_id: householdId, p_provider: provider, p_model: model, p_key: key ?? null })
+
+export const removeReceiptAiKey = (householdId: UUID, provider: ReceiptProvider) =>
+  invokeRpc('remove_receipt_ai_key', { p_household_id: householdId, p_provider: provider })
+
+export async function scanReceipt(householdId: UUID, photo: PreparedReceipt): Promise<ReceiptScan> {
+  const { data, error } = await requireClient().functions.invoke('scan-receipt', {
+    body: { householdId, base64: await toBase64(photo.file), mediaType: photo.file.type, width: photo.width, height: photo.height },
+  })
+  if (error) throw new Error(await edgeFunctionErrorMessage(error))
+  return data
 }
 
 export const reverseExpense = (expenseId: UUID, reason: string) =>

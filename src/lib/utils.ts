@@ -16,6 +16,16 @@ export function formatMoney(value: MoneyCents | number, showSign = false) {
   }).format(amount)
 }
 
+/** Keeps a typed amount to digits and at most two decimals. */
+export const sanitizeCurrencyInput = (value: string) => {
+  const cleaned = value.replace(/[^\d.]/g, '')
+  const decimalIndex = cleaned.indexOf('.')
+  if (decimalIndex < 0) return cleaned
+  const whole = cleaned.slice(0, decimalIndex)
+  const fraction = cleaned.slice(decimalIndex + 1).replaceAll('.', '').slice(0, 2)
+  return `${whole}.${fraction}`
+}
+
 export function formatDateTime(value: ISODateTime | string) {
   const date = new Date(value)
   const day = isToday(date)

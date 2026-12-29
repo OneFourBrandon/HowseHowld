@@ -15,7 +15,10 @@ import { randomRotationStart } from '../lib/rotation'
 import { allocateBillShares } from '../lib/shares'
 import { CLAIM_VOTE_HOURS, MAX_GRACE_MINUTES, canHouseholdClaim, claimDeadlineFor, claimForInfraction, claimOutcome, claimRewardFor, claimVoterIds, isLiveClaim } from '../lib/chores'
 import { preparePhoto } from '../lib/photos'
+import type { ReceiptProvider, ReceiptScan } from '../lib/receipt'
+import type { PreparedReceipt } from '../lib/receiptPhoto'
 import { demoSnapshot } from '../data/demo'
+import { demoReceipt } from '../data/demoReceipt'
 import { hasSupabaseConfig, supabase } from '../lib/supabase'
 import * as api from '../lib/api'
 import { assignVehicle, blockingVehicles, slotsFor, validSlot } from '../lib/driveway'
@@ -31,6 +34,7 @@ import type {
   HouseholdBill,
   HouseholdFeature,
   MoneyCents,
+  ReceiptAiSettings,
   SaveSharedCourseInput,
   Settlement,
   TaskDefinition,
@@ -83,6 +87,12 @@ interface AppDataContextValue {
   updateChorePenalty: (amountCents: MoneyCents) => Promise<void>
   updateChoreGracePeriod: (minutes: number) => Promise<void>
   addExpense: (expense: NewExpense) => Promise<void>
+  /** Undefined until `loadReceiptAi` has run, null when it was never set up. Only the admin can load it. */
+  receiptAi: ReceiptAiSettings | null | undefined
+  loadReceiptAi: () => Promise<void>
+  saveReceiptAi: (input: { provider: ReceiptProvider; model: string; key?: string }) => Promise<void>
+  removeReceiptAiKey: (provider: ReceiptProvider) => Promise<void>
+  scanReceipt: (photo: PreparedReceipt) => Promise<ReceiptScan>
   updateExpenseAmount: (id: UUID, amount: number, expected: number) => Promise<void>
   updateExpenseShares: (id: UUID, beneficiaries: Expense['beneficiaries'], expected: number, kind?: 'shares' | 'payers') => Promise<void>
   saveDrivewaySlots: (slots: DrivewaySlot[]) => Promise<void>
@@ -135,6 +145,9 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const [needsHousehold, setNeedsHousehold] = useState(false)
   const [bootstrapError, setBootstrapError] = useState<string | null>(null)
   const demoMode = !hasSupabaseConfig
+  const [receiptAi, setReceiptAi] = useState<ReceiptAiSettings | null | undefined>(
+    demoMode ? { provider: 'anthropic', model: 'claude-sonnet-5-6', keys: { anthropic: 'DEMO' } } : undefined,
+  )
 
   const refresh = useCallback(async (showLoading = true) => {
     if (demoMode) return
@@ -242,14 +255,15 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   }, [data.household.id, demoMode, refresh])
 
   const run = useCallback(
-    async (key: string, action: () => Promise<void>, success: string) => {
+    // An action can return its own message, for when it only partly worked.
+    async (key: string, action: () => Promise<void | string>, success: string) => {
       setBusy(key)
       try {
         if (!demoMode && !navigator.onLine) {
           throw new Error('You are offline. Reconnect before changing household data.')
         }
-        await action()
-        setToast(success)
+        const message = await action()
+        setToast(message ?? success)
       } catch (error) {
         setToast(error instanceof Error ? error.message : 'Something went wrong.')
         throw error
@@ -661,6 +675,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       run(
         'expense:new',
         async () => {
+          let message: string | undefined
           const id = uid('expense')
           const expense: Expense = {
             id,
@@ -687,12 +702,14 @@ export function AppDataProvider({ children }: PropsWithChildren) {
             })
             expense.id = createdId
             if (input.receipt) {
-              expense.receiptPath = await api.uploadReceipt(
-                data.household.id,
-                createdId,
-                input.receipt,
-              )
-              await api.attachExpenseReceipt(createdId, expense.receiptPath)
+              // The purchase is already posted. Failing here would invite posting it twice.
+              try {
+                const path = await api.uploadReceipt(data.household.id, createdId, input.receipt)
+                await api.attachExpenseReceipt(createdId, path)
+                expense.receiptPath = path
+              } catch {
+                message = 'Purchase added, but its receipt could not be uploaded.'
+              }
             }
           } else if (input.receipt) {
             expense.receiptPath = input.receipt.name
@@ -701,11 +718,44 @@ export function AppDataProvider({ children }: PropsWithChildren) {
             ...current,
             expenses: [expense, ...current.expenses],
           }))
+          return message
         },
         'Shared purchase added.',
       ),
     [data.household.currentMemberId, data.household.id, demoMode, run],
   )
+
+  const loadReceiptAi = useCallback(async () => {
+    if (!demoMode) setReceiptAi(await api.getReceiptAi(data.household.id))
+  }, [data.household.id, demoMode])
+
+  const saveReceiptAi = useCallback(async ({ provider, model, key }: { provider: ReceiptProvider; model: string; key?: string }) => run(
+    'receipt-ai:save', async () => {
+      if (data.members.find(member => member.id === data.household.currentMemberId)?.role !== 'owner') throw new Error('Only the admin can set up receipt scanning.')
+      if (!demoMode) {
+        await api.saveReceiptAi(data.household.id, provider, model, key)
+        setReceiptAi(await api.getReceiptAi(data.household.id))
+        return
+      }
+      setReceiptAi(current => ({
+        provider, model, keys: { ...current?.keys, ...(key ? { [provider]: key.slice(-4) } : {}) },
+      }))
+    }, 'Receipt scanning saved.',
+  ), [data.members, data.household.currentMemberId, data.household.id, demoMode, run])
+
+  const removeReceiptAiKey = useCallback(async (provider: ReceiptProvider) => run(
+    'receipt-ai:remove', async () => {
+      if (!demoMode) await api.removeReceiptAiKey(data.household.id, provider)
+      setReceiptAi(current => current && { ...current, keys: { ...current.keys, [provider]: undefined } })
+    }, 'API key removed.',
+  ), [data.household.id, demoMode, run])
+
+  const scanReceipt = useCallback(async (photo: PreparedReceipt) => {
+    if (data.members.find(member => member.id === data.household.currentMemberId)?.role !== 'owner') throw new Error('Only the admin can scan receipts.')
+    if (demoMode) return structuredClone(demoReceipt)
+    if (!navigator.onLine) throw new Error('You are offline. Reconnect to read the receipt.')
+    return api.scanReceipt(data.household.id, photo)
+  }, [data.members, data.household.currentMemberId, data.household.id, demoMode])
 
   const updateExpenseAmount = useCallback(async (id: UUID, amount: number, expected: number) => run(
     'expense:edit:' + id, async () => {
@@ -1566,6 +1616,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateChorePenalty,
       updateChoreGracePeriod,
       addExpense,
+      receiptAi,
+      loadReceiptAi,
+      saveReceiptAi,
+      removeReceiptAiKey,
+      scanReceipt,
       reverseExpense,
       updateExpenseAmount,
       updateExpenseShares,
@@ -1626,6 +1681,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       updateChorePenalty,
       updateChoreGracePeriod,
       addExpense,
+      receiptAi,
+      loadReceiptAi,
+      saveReceiptAi,
+      removeReceiptAiKey,
+      scanReceipt,
       reverseExpense,
       updateExpenseAmount,
       updateExpenseShares,

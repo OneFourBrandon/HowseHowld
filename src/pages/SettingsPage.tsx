@@ -25,6 +25,7 @@ import { useAppData } from '../state/AppDataContext'
 import { Avatar, Badge, Button, Card, SectionHeader, Toggle } from '../components/ui'
 import { FeatureChecklist } from '../components/FeatureChecklist'
 import { PenaltySettings } from '../components/PenaltySettings'
+import { ReceiptAiSettings } from '../components/ReceiptAiSettings'
 import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { EmailRecovery } from '../components/EmailRecovery'
 import { AppearanceSettings } from '../components/AppearanceSettings'
@@ -346,6 +347,7 @@ export function SettingsPage() {
 
           {currentMember.role === 'owner' && data.household.enabledFeatures.includes('chores') && <GracePeriodSettings />}
           {currentMember.role === 'owner' && data.household.enabledFeatures.includes('chores') && <PenaltySettings />}
+          {currentMember.role === 'owner' && data.household.enabledFeatures.includes('money') && <ReceiptAiSettings />}
 
           <AuditHistory />
         </div>
