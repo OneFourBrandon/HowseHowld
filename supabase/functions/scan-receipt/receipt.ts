@@ -41,7 +41,12 @@ export interface ReceiptBox { x: number; y: number; width: number; height: numbe
 
 export interface ScannedItem {
   id: number
+  /** What it is, in words a roommate would use. Often worked out from a cryptic line. */
   name: string
+  /** The line as the store printed it. Empty for a product without a receipt. */
+  printed: string
+  /** The name is a guess that someone should look at. */
+  unsure: boolean
   quantity: number
   /** The whole line, before its own discount. Null when the photo shows no price. */
   priceCents: number | null
@@ -80,7 +85,9 @@ export const RECEIPT_SCHEMA = object({
     type: "array",
     items: object({
       id: { type: "integer" },
+      printed: { type: "string" },
       name: { type: "string" },
+      unsure: { type: "boolean" },
       quantity: { type: "number" },
       price: nullable("number"),
       discount: { type: "number" },
@@ -107,10 +114,12 @@ export const RECEIPT_SCHEMA = object({
 export const RECEIPT_SYSTEM = `You read photos of receipts for an app that splits a purchase between roommates. Each roommate is charged for the items they had, so every price has to be right and every discount and tax has to land on the right items.
 
 items: one entry for each thing bought, in the order printed, numbered from 1.
-- name: what it is in plain words. Spell out an abbreviation only when you are sure of it, otherwise copy it as printed.
+- printed: the item's text exactly as printed, without its item number, price or tax mark. Empty if there is no receipt.
+- name: what the product actually is, in the few words a roommate would use, such as "Kirkland organic eggs, 24 pack". People often cannot tell what a receipt line means, so work it out for them. Use the store and its own brands ("KS" at Costco is Kirkland Signature), the usual abbreviations, the item number if you recognise it, the size, the price, and what else was bought. Give your best guess even when you are not certain. Keep a brand, flavour or size only when the line supports it, and never add details you made up. Only if you have no idea at all, repeat the printed text.
+- unsure: true when the name is a guess that could well be wrong, or when you have no idea. False when it is plain from the line.
 - quantity: how many or how much, 1 if not shown.
 - price: the amount for the whole line, covering the full quantity, before any discount on it. Null only if no price can be seen.
-- discount: the amount taken off this one item, as a positive number, 0 if none. This covers coupons, member prices and markdowns printed under the item.
+- discount: the amount taken off this one item, as a positive number, 0 if none. This covers coupons, member prices and markdowns printed under the item. A discount line may point to its item only by item number, as Costco's do ("TPD/" or "/" and a number, with a minus after the amount): match it to that item, and do not list it as an item.
 - Leave out items that were voided or returned, along with the line that cancels them.
 
 charges: everything else that changes what was paid, as positive amounts.
@@ -172,7 +181,8 @@ export function parseReceipt(raw: unknown, image: { model: string; width: number
 
   for (const entry of list(raw.items).slice(0, 300)) {
     const price = toCents(entry.price)
-    const name = text(entry.name, 120) || "Item"
+    const printed = text(entry.printed, 120)
+    const name = text(entry.name, 120) || printed || "Item"
     // A line with a negative price is money off, however it was labelled.
     if (price !== null && price < 0) {
       charges.push({ kind: "discount", label: name, amountCents: -price, itemIds: [] })
@@ -184,6 +194,8 @@ export function parseReceipt(raw: unknown, image: { model: string; width: number
     items.push({
       id,
       name,
+      printed,
+      unsure: entry.unsure === true,
       quantity: typeof entry.quantity === "number" && entry.quantity > 0 ? entry.quantity : 1,
       priceCents: price,
       discountCents: Math.abs(toCents(entry.discount) ?? 0),

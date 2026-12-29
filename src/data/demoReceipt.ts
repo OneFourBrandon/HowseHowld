@@ -11,12 +11,12 @@ export const demoReceipt: ReceiptScan = {
   currency: 'CAD',
   category: 'groceries',
   items: [
-    { id: 1, name: 'Milk 2%', quantity: 1, priceCents: 549, discountCents: 0, box: line(0) },
-    { id: 2, name: 'Chicken thighs', quantity: 1, priceCents: 1400, discountCents: 300, box: line(1, 2) },
-    { id: 3, name: 'Avocados', quantity: 4, priceCents: 500, discountCents: 0, box: line(3) },
-    { id: 4, name: 'Dish soap', quantity: 1, priceCents: 399, discountCents: 0, box: line(4) },
-    { id: 5, name: 'Light bulbs', quantity: 1, priceCents: 1201, discountCents: 0, box: line(5) },
-    { id: 6, name: 'Sourdough', quantity: 1, priceCents: 651, discountCents: 0, box: line(6) },
+    { id: 1, name: 'Milk 2%', printed: 'MILK 2% 4L', unsure: false, quantity: 1, priceCents: 549, discountCents: 0, box: line(0) },
+    { id: 2, name: 'Chicken thighs', printed: 'CHKN THIGHS', unsure: false, quantity: 1, priceCents: 1400, discountCents: 300, box: line(1, 2) },
+    { id: 3, name: 'Avocados', printed: 'AVOCADO', unsure: false, quantity: 4, priceCents: 500, discountCents: 0, box: line(3) },
+    { id: 4, name: 'Dish soap', printed: 'DISH SOAP', unsure: false, quantity: 1, priceCents: 399, discountCents: 0, box: line(4) },
+    { id: 5, name: 'Light bulbs', printed: 'LED BULB 4PK', unsure: true, quantity: 1, priceCents: 1201, discountCents: 0, box: line(5) },
+    { id: 6, name: 'Sourdough', printed: 'SOURDOUGH', unsure: false, quantity: 1, priceCents: 651, discountCents: 0, box: line(6) },
   ],
   charges: [
     { kind: 'discount', label: 'Member 5% off', amountCents: 220, itemIds: [] },

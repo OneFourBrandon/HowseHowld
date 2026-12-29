@@ -49,6 +49,8 @@ keys can be saved, and the provider and model switched at any time.
 - `supabase/functions/scan-receipt/receipt.ts` holds the models, the instructions
   and the check of the answer. `src/lib/receipt.ts` does the splitting: discounts
   first, then tax and tips on the items they belong to, down to the exact cent.
+- Receipt lines are often cryptic, so the model names each item in plain words and
+  marks a name it is unsure of. The printed text stays visible under the name.
 - When the items do not add up to the printed total, nothing can be posted until
   the difference is fixed or deliberately spread over the items.
 - Demo mode has no key, so it reads every photo as the same sample receipt.
@@ -108,7 +110,8 @@ pnpm exec supabase test db supabase/tests/database --local
 pnpm test:e2e
 ```
 
-Install icons can be regenerated from `public/favicon.svg` with `pnpm icons`.
+Install icons and the Android notification icon can be regenerated from
+`public/favicon.svg` and `scripts/assets/notification-badge.svg` with `pnpm icons`.
 The same checks run in `.github/workflows/ci.yml`.
 
 The final physical-device gate must be completed on the actual three Android

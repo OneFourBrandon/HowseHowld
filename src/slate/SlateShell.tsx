@@ -267,7 +267,7 @@ export function SlateShell() {
             // On the overview the list is already on the page, so the bell takes you to it.
             <button
               type="button"
-              className="sl-icon-btn sl-icon-btn-filled"
+              className="sl-icon-btn sl-icon-btn-filled sl-bell"
               aria-label={bellLabel}
               onClick={() => {
                 const target = document.getElementById('needs-you')
@@ -289,7 +289,7 @@ export function SlateShell() {
               trigger={({ open, toggle }) => (
                 <button
                   type="button"
-                  className="sl-icon-btn sl-icon-btn-filled"
+                  className="sl-icon-btn sl-icon-btn-filled sl-bell"
                   aria-expanded={open}
                   aria-haspopup="dialog"
                   aria-label={bellLabel}

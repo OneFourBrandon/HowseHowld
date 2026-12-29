@@ -124,6 +124,23 @@ describe('checking the model’s answer', () => {
     expect(scan).toMatchObject({ merchant: null, currency: null, category: 'other', totalCents: null })
   })
 
+  it('keeps the printed line beside the plain name, and marks a guess', () => {
+    const scan = parseReceipt({
+      items: [
+        { id: 1, printed: 'KS ORG EGGS', name: 'Kirkland organic eggs', unsure: false, price: 9.99 },
+        { id: 2, printed: 'BANANAS', name: 'Bananas', price: 2 },
+        { id: 3, printed: 'XQ 40CT', name: '', unsure: true, price: 5 },
+      ],
+      charges: [], total: 16.99,
+    }, pixels)
+    expect(draftFromScan(scan).items.map(entry => [entry.name, entry.printed, entry.unsure])).toEqual([
+      ['Kirkland organic eggs', 'KS ORG EGGS', false],
+      // The same words twice would only be noise.
+      ['Bananas', undefined, false],
+      ['XQ 40CT', undefined, true],
+    ])
+  })
+
   it('refuses an answer that is not a receipt', () => {
     expect(() => parseReceipt('sorry', pixels)).toThrow()
     expect(() => parseReceipt({ items: null }, pixels)).toThrow()

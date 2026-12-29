@@ -44,6 +44,10 @@ for (const design of ['classic', 'slate']) {
     const milk = (await box('Milk 2%').boundingBox())!
     expect((milk.y - photo.y) / photo.height).toBeCloseTo(0.17, 1)
     await expect(dialog.getByRole('button', { name: /^Post/ })).toBeDisabled()
+    for (const control of [person('Noah'), person('Everyone'), dialog.getByRole('button', { name: 'Start' })]) {
+      const edge = (await control.boundingBox())!
+      expect(edge.x + edge.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    }
 
     // Drag one person, then a second, onto the same box.
     await drag(page, person('Maya'), box('Milk 2%'))
@@ -63,7 +67,10 @@ for (const design of ['classic', 'slate']) {
     await expect(dialog.getByTestId('share-member-maya')).toHaveText('$11.18')
     await expect(dialog.getByTestId('share-member-noah')).toHaveText('$12.85')
     await expect(dialog.getByTestId('share-member-brandon')).toHaveText('$8.57')
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await dialog.locator('[data-row]').evaluateAll(rows => rows.every(row => {
+      const { left, right } = row.getBoundingClientRect()
+      return left >= 0 && right <= innerWidth
+    }))).toBe(true)
 
     await dialog.getByRole('button', { name: 'Post $43.78' }).click()
     await expect(dialog).toBeHidden()
@@ -80,6 +87,17 @@ test('a wrong price is caught against the total and can be fixed', async ({ page
   await expect(dialog.getByRole('button', { name: /^Post/ })).toBeDisabled()
   await dialog.getByRole('button', { name: 'Use $53.78' }).click()
   await expect(dialog.getByRole('button', { name: 'Post $53.78' })).toBeEnabled()
+})
+
+test('a guessed name shows the printed line and is settled by renaming it', async ({ page }) => {
+  const dialog = await scan(page)
+  const bulbs = dialog.locator('[data-row]').filter({ hasText: 'LED BULB 4PK' })
+  await expect(bulbs).toContainText('Light bulbs')
+  await expect(bulbs).toContainText('Best guess')
+  await dialog.getByRole('button', { name: 'Edit Light bulbs' }).click()
+  await bulbs.getByLabel('Name').fill('Desk lamp bulbs')
+  await expect(bulbs).not.toContainText('Best guess')
+  await expect(bulbs).toContainText('LED BULB 4PK')
 })
 
 test('closing a scanned receipt asks before losing it', async ({ page }) => {
