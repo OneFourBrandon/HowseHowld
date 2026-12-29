@@ -21,9 +21,10 @@ test('opens own and roommate balance histories with payment filters', async ({ p
 
 test('filters monthly household and member spending by category', async ({ page }) => {
   await page.goto('/money')
-  const household = page.getByRole('region', { name: 'Monthly spending' })
-  await household.getByRole('button', { name: /^Rent/ }).click()
-  await expect(household.getByText('Rent · $3,200.00')).toBeVisible()
+  const household = page.getByRole('region', { name: 'Where it went' })
+  const rent = household.getByRole('button', { name: /^Rent/ })
+  await expect(rent).toContainText('$3,200.00')
+  await rent.click()
   await expect(household.getByText('Monthly rent', { exact: true })).toBeVisible()
   await expect(household.getByText('Internet', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'View balance for Brandon' }).click()
@@ -42,12 +43,9 @@ test('filters monthly household and member spending by category', async ({ page 
   await expect(roommate.getByText('Rent · $800.00')).toBeVisible()
 })
 
-for (const design of ['classic', 'slate']) {
-  test(`penalties have no separate account in the ${design} design`, async ({ page }) => {
-    await page.addInitScript(value => localStorage.setItem('howsehowld:design', value), design)
-    await page.goto('/money')
-    await expect(page.getByRole('button', { name: /balance for Brandon|Brandon/ }).first()).toBeVisible()
-    await expect(page.getByText(/penalty account/i)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Record payment' })).toHaveCount(0)
-  })
-}
+test('penalties have no separate account', async ({ page }) => {
+  await page.goto('/money')
+  await expect(page.getByRole('button', { name: /balance for Brandon|Brandon/ }).first()).toBeVisible()
+  await expect(page.getByText(/penalty account/i)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Record payment' })).toHaveCount(0)
+})

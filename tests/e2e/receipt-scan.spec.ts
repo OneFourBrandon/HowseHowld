@@ -31,52 +31,49 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await page.waitForTimeout(80)
 }
 
-for (const design of ['classic', 'slate']) {
-  test(`the admin scans a receipt and splits it by item in the ${design} design`, async ({ page }) => {
-    await page.addInitScript(value => localStorage.setItem('howsehowld:design', value), design)
-    const dialog = await scan(page)
-    const people = dialog.getByRole('group', { name: /^(People|Who shares)/ })
-    const person = (name: string) => people.getByRole('button', { name })
-    const box = (name: string) => dialog.locator('[data-item]').filter({ visible: true }).and(dialog.getByRole('button', { name }))
+test('the admin scans a receipt and splits it by item', async ({ page }) => {
+  const dialog = await scan(page)
+  const people = dialog.getByRole('group', { name: /^(People|Who shares)/ })
+  const person = (name: string) => people.getByRole('button', { name })
+  const box = (name: string) => dialog.locator('[data-item]').filter({ visible: true }).and(dialog.getByRole('button', { name }))
 
-    // The boxes sit on the photo, over the lines they belong to.
-    const photo = (await dialog.getByRole('img', { name: 'Your receipt' }).boundingBox())!
-    const milk = (await box('Milk 2%').boundingBox())!
-    expect((milk.y - photo.y) / photo.height).toBeCloseTo(0.17, 1)
-    await expect(dialog.getByRole('button', { name: /^Post/ })).toBeDisabled()
-    for (const control of [person('Noah'), person('Everyone'), dialog.getByRole('button', { name: 'Start' })]) {
-      const edge = (await control.boundingBox())!
-      expect(edge.x + edge.width).toBeLessThanOrEqual(page.viewportSize()!.width)
-    }
+  // The boxes sit on the photo, over the lines they belong to.
+  const photo = (await dialog.getByRole('img', { name: 'Your receipt' }).boundingBox())!
+  const milk = (await box('Milk 2%').boundingBox())!
+  expect((milk.y - photo.y) / photo.height).toBeCloseTo(0.17, 1)
+  await expect(dialog.getByRole('button', { name: /^Post/ })).toBeDisabled()
+  for (const control of [person('Noah'), person('Everyone'), dialog.getByRole('button', { name: 'Start' })]) {
+    const edge = (await control.boundingBox())!
+    expect(edge.x + edge.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
 
-    // Drag one person, then a second, onto the same box.
-    await drag(page, person('Maya'), box('Milk 2%'))
-    await expect(box('Milk 2%')).toHaveAccessibleName('Milk 2%, $5.49, Maya')
-    await drag(page, person('Liam'), box('Milk 2%'))
-    await expect(box('Milk 2%')).toHaveAccessibleName('Milk 2%, $5.49, Maya, Liam')
+  // Drag one person, then a second, onto the same box.
+  await drag(page, person('Maya'), box('Milk 2%'))
+  await expect(box('Milk 2%')).toHaveAccessibleName('Milk 2%, $5.49, Maya')
+  await drag(page, person('Liam'), box('Milk 2%'))
+  await expect(box('Milk 2%')).toHaveAccessibleName('Milk 2%, $5.49, Maya, Liam')
 
-    // Or tap the box, then the people.
-    await box('Dish soap').click()
-    await expect(box('Dish soap')).toHaveAttribute('aria-pressed', 'true')
-    await person('Noah').click()
-    await expect(box('Dish soap')).toHaveAccessibleName('Dish soap, $3.99, Noah')
-    await expect(box('Chicken thighs')).toHaveAccessibleName('Chicken thighs, $11.00, nobody yet')
+  // Or tap the box, then the people.
+  await box('Dish soap').click()
+  await expect(box('Dish soap')).toHaveAttribute('aria-pressed', 'true')
+  await person('Noah').click()
+  await expect(box('Dish soap')).toHaveAccessibleName('Dish soap, $3.99, Noah')
+  await expect(box('Chicken thighs')).toHaveAccessibleName('Chicken thighs, $11.00, nobody yet')
 
-    await dialog.getByRole('button', { name: 'Split the other 4 between everyone' }).click()
-    // After 5% off: half the milk is 2.608, a quarter of the other four (with the bulbs' tax) 8.570, the soap with tax 4.285.
-    await expect(dialog.getByTestId('share-member-maya')).toHaveText('$11.18')
-    await expect(dialog.getByTestId('share-member-noah')).toHaveText('$12.85')
-    await expect(dialog.getByTestId('share-member-brandon')).toHaveText('$8.57')
-    expect(await dialog.locator('[data-row]').evaluateAll(rows => rows.every(row => {
-      const { left, right } = row.getBoundingClientRect()
-      return left >= 0 && right <= innerWidth
-    }))).toBe(true)
+  await dialog.getByRole('button', { name: 'Split the other 4 between everyone' }).click()
+  // After 5% off: half the milk is 2.608, a quarter of the other four (with the bulbs' tax) 8.570, the soap with tax 4.285.
+  await expect(dialog.getByTestId('share-member-maya')).toHaveText('$11.18')
+  await expect(dialog.getByTestId('share-member-noah')).toHaveText('$12.85')
+  await expect(dialog.getByTestId('share-member-brandon')).toHaveText('$8.57')
+  expect(await dialog.locator('[data-row]').evaluateAll(rows => rows.every(row => {
+    const { left, right } = row.getBoundingClientRect()
+    return left >= 0 && right <= innerWidth
+  }))).toBe(true)
 
-    await dialog.getByRole('button', { name: 'Post $43.78' }).click()
-    await expect(dialog).toBeHidden()
-    await expect(page.getByRole('button', { name: 'View breakdown for Maple Market' })).toBeVisible()
-  })
-}
+  await dialog.getByRole('button', { name: 'Post $43.78' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'View breakdown for Maple Market' })).toBeVisible()
+})
 
 test('a wrong price is caught against the total and can be fixed', async ({ page }) => {
   const dialog = await scan(page)

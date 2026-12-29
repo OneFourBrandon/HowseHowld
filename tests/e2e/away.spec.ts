@@ -11,52 +11,48 @@ test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T10:00:00-05:00') })
 })
 
-for (const design of ['classic', 'slate'] as const) {
-  test(`going away hands your chores over until you are back (${design})`, async ({ page }) => {
-    if (design === 'slate') await page.addInitScript(() => localStorage.setItem('howsehowld:design', 'slate'))
-    await page.goto('/chores')
-    const kitchen = page.locator('.occurrence-card').filter({ hasText: 'Stove & counters' })
+test('going away hands your chores over until you are back', async ({ page }) => {
+  await page.goto('/chores')
+  const kitchen = page.locator('.occurrence-card').filter({ hasText: 'Stove & counters' })
 
-    await page.getByRole('button', { name: 'Going away' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Going away' })
-    const save = dialog.getByRole('button', { name: 'Go away' })
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
-    await page.getByRole('button', { name: 'Going away' }).click()
-    await expect(dialog.getByLabel('Leaving')).toHaveValue(day(0).key)
-    // There is no going away without a return date after the day you leave.
-    await expect(save).toBeDisabled()
-    await expect(dialog.getByText('Choose the day you’re back.')).toBeVisible()
-    await dialog.getByLabel('Back on').fill(day(0).key)
-    await expect(save).toBeDisabled()
-    await expect(dialog.getByText('The day you’re back has to be after the day you leave.')).toBeVisible()
-    await dialog.getByLabel('Back on').fill(day(13).key)
-    await expect(dialog.getByText('1 of your chores will be covered.')).toBeVisible()
-    await save.click()
-    await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Going away' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Going away' })
+  const save = dialog.getByRole('button', { name: 'Go away' })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
+  await page.getByRole('button', { name: 'Going away' }).click()
+  await expect(dialog.getByLabel('Leaving')).toHaveValue(day(0).key)
+  // There is no going away without a return date after the day you leave.
+  await expect(save).toBeDisabled()
+  await expect(dialog.getByText('Choose the day you’re back.')).toBeVisible()
+  await dialog.getByLabel('Back on').fill(day(0).key)
+  await expect(save).toBeDisabled()
+  await expect(dialog.getByText('The day you’re back has to be after the day you leave.')).toBeVisible()
+  await dialog.getByLabel('Back on').fill(day(13).key)
+  await expect(dialog.getByText('1 of your chores will be covered.')).toBeVisible()
+  await save.click()
+  await expect(dialog).toBeHidden()
 
-    const notice = page.getByRole('region', { name: 'Who is away' })
-    await expect(notice.getByText('You’re away', { exact: true })).toBeVisible()
-    await expect(notice).toBeFocused()
-    await expect(notice).toContainText(`Back ${day(13).label} · Maya is covering for you`)
-    await expect(page.getByText(`Dates saved. You’re back ${day(13).label}.`)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Going away' })).toHaveCount(0)
-    await expect(kitchen).toContainText('Maya')
-    await expect(kitchen).toContainText('Covering for you')
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const notice = page.getByRole('region', { name: 'Who is away' })
+  await expect(notice.getByText('You’re away', { exact: true })).toBeVisible()
+  await expect(notice).toBeFocused()
+  await expect(notice).toContainText(`Back ${day(13).label} · Maya is covering for you`)
+  await expect(page.getByText(`Dates saved. You’re back ${day(13).label}.`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Going away' })).toHaveCount(0)
+  await expect(kitchen).toContainText('Maya')
+  await expect(kitchen).toContainText('Covering for you')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
-    // The overview says so too.
-    await page.getByRole('link', { name: /Overview/ }).last().click()
-    await expect(page.getByRole('main').getByText(design === 'slate' ? `Away until ${day(13).label}` : 'You’re away')).toBeVisible()
-    if (design === 'classic') await expect(page.getByText('Covering for you · Kitchen')).toBeVisible()
-    await page.getByRole('link', { name: /Chores/ }).last().click()
+  // The overview says so too.
+  await page.getByRole('link', { name: /Overview/ }).last().click()
+  await expect(page.getByRole('main').getByText(`Away until ${day(13).label}`)).toBeVisible()
+  await page.getByRole('link', { name: /Chores/ }).last().click()
 
-    await notice.getByRole('button', { name: 'I’m back' }).click()
-    await expect(notice).toHaveCount(0)
-    await expect(page.getByText('Covering for you')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
-  })
-}
+  await notice.getByRole('button', { name: 'I’m back' }).click()
+  await expect(notice).toHaveCount(0)
+  await expect(page.getByText('Covering for you')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Going away' })).toBeFocused()
+})
 
 test('a chore too close to hand over is still yours, and says so', async ({ page }) => {
   await page.clock.setSystemTime(new Date('2026-12-22T21:30:00-05:00'))
@@ -95,8 +91,7 @@ test('a trip can be planned, moved and called off', async ({ page }) => {
   await expect(notice).toHaveCount(0)
 })
 
-test('the new design’s overview lists a planned trip', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('howsehowld:design', 'slate'))
+test('the overview lists a planned trip', async ({ page }) => {
   await page.goto('/chores')
   await page.getByRole('button', { name: 'Going away' }).click()
   await page.getByRole('dialog').getByLabel('Leaving').fill(day(4).key)
@@ -162,7 +157,8 @@ test('a chore is assigned by hand to someone who is home', async ({ page }) => {
   await page.getByRole('dialog').getByLabel('Back on').fill(day(13).key)
   await page.getByRole('dialog').getByRole('button', { name: 'Go away' }).click()
 
-  await page.getByRole('button', { name: 'Assign', exact: true }).click()
+  await page.getByRole('button', { name: 'Actions for Wash the windows' }).click()
+  await page.getByRole('menuitem', { name: 'Assign' }).click()
   const assign = page.getByRole('dialog', { name: 'Assign this chore' })
   const roommate = assign.getByLabel('Roommate')
   await expect(roommate.locator('option:checked')).toHaveText('Maya')

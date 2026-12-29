@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { setTheme, useAppearance } from '../lib/appearance'
+import { setTheme, useTheme } from '../lib/appearance'
 import type { AttentionSection } from '../lib/insights'
 import { type Intent, intentState } from '../lib/intent'
 import { useAppData } from '../state/AppDataContext'
@@ -120,7 +120,7 @@ function NewMenu({ adds, placement, className }: { adds: QuickAdd[]; placement: 
 export function SlateShell() {
   const { data, demoMode, toast, clearToast } = useAppData()
   const { pathname } = useLocation()
-  const { theme } = useAppearance()
+  const theme = useTheme()
   const house = useHouseValue()
   useDialogFocus()
   useSheetEscape()

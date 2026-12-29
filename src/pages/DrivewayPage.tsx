@@ -1,32 +1,25 @@
 import { cn } from '../lib/cn'
-import { useDesign } from '../lib/appearance'
 import { useIntent } from '../lib/intent'
 import { lazy, useRef, useState } from 'react'
 import {
-  BellRing,
   CarFront,
-  Clock3,
-  LogOut,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react'
 import { useAppData } from '../state/AppDataContext'
-import { Badge, Button, Modal } from '../components/ui'
-import { DrivewayBoard } from '../components/DrivewayBoard'
-import { blockingVehicles, myCar, slotsFor } from '../lib/driveway'
+import { Button, Modal } from '../components/ui'
+import { myCar } from '../lib/driveway'
 import { memberOrFormer } from '../lib/members'
-import { formatDateTime, timeUntil, toIso } from '../lib/utils'
+import { formatDateTime, toIso } from '../lib/utils'
 import type { Vehicle } from '../types'
 
-// The slate layout is fetched only when the slate design is on.
 const DrivewayView = lazy(() =>
   import('../slate/DrivewayView').then((module) => ({ default: module.DrivewayView })),
 )
 
 export function DrivewayPage() {
   const { data, addDeparture, saveVehicle, removeVehicle } = useAppData()
-  const slots = slotsFor(data)
   const [departureModal, setDepartureModal] = useState(false)
   const [vehicleModal, setVehicleModal] = useState(false)
   const [vehicleEditorOpen, setVehicleEditorOpen] = useState(false)
@@ -70,15 +63,12 @@ export function DrivewayPage() {
     setVehicleEditorOpen(true)
   }
 
-  const slate = useDesign() === 'slate'
   const openVehicles = () => {
     resetVehicleEditor()
     setVehicleModal(true)
   }
-  // From the slate design's New menu the sheet starts on your own car.
-  useIntent('schedule-exit', () => openDeparture(false, slate
-    ? myCar(data, data.household.currentMemberId)?.id
-    : undefined))
+  // From the New menu the sheet starts on your own car.
+  useIntent('schedule-exit', () => openDeparture(false, myCar(data, data.household.currentMemberId)?.id))
 
   const dialogs = (
     <>
@@ -284,60 +274,15 @@ export function DrivewayPage() {
     </>
   )
 
-  if (slate) {
-    return (
-      <>
-        <DrivewayView
-          onManageVehicles={openVehicles}
-          onQuickRemove={(vehicleId?: string) => openDeparture(true, vehicleId)}
-          onScheduleExit={(vehicleId?: string) => openDeparture(false, vehicleId)}
-        />
-        {dialogs}
-      </>
-    )
-  }
-
   return (
-    <div className="grid gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div><h1 className="page-title">Driveway</h1><p className="mt-1 text-sm text-(--muted)">A place for every car, with a clear path out.</p></div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <Button size="sm" variant="secondary" onClick={() => { resetVehicleEditor(); setVehicleModal(true) }}><CarFront size={16} /> Manage vehicles</Button>
-          <Button size="sm" variant="secondary" disabled={!data.vehicles.length} onClick={() => openDeparture(true)}><LogOut size={16} /> Quick remove</Button>
-          <Button size="sm" disabled={!data.vehicles.length} onClick={() => openDeparture(false)}><Clock3 size={16} /> Schedule exit</Button>
-        </div>
-      </header>
-
-      <div className="grid gap-6">
-        <DrivewayBoard />
-        <section className="rounded-2xl border border-(--line) bg-(--surface-strong) p-4 sm:p-5">
-          <h2 className="mb-4 text-xl!">Upcoming exits</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {data.departures.map(departure => {
-              const vehicle = data.vehicles.find(car => car.id === departure.vehicleId)
-              const owner = data.members.find(member => member.id === departure.ownerMemberId)
-              if (!vehicle || !owner) return null
-              const parked = slots.some(slot => slot.vehicleId === vehicle.id)
-              const blockers = blockingVehicles(slots, vehicle.id).map(id => data.vehicles.find(car => car.id === id)!).filter(Boolean)
-              return <article key={departure.id} className="rounded-xl border border-(--line) bg-(--paper) p-4">
-                <div className="flex items-center justify-between gap-3"><div className="min-w-0"><strong className="block truncate text-sm">{vehicle.label}</strong><span className="text-xs text-(--muted)">{owner.displayName}</span></div><Badge tone="blue">{timeUntil(departure.requiredAt)}</Badge></div>
-                <p className="mt-3 flex items-center gap-2 text-sm"><Clock3 size={15} className="shrink-0 text-(--muted)" />{formatDateTime(departure.requiredAt)}</p>
-                <p className="mt-1 text-xs text-(--muted)">Notify {departure.warningMinutes} minutes before{departure.sourceLabel ? ' · ' + departure.sourceLabel : ''}</p>
-                <div className="mt-3 grid gap-2 border-t border-(--line) pt-3">
-                  {!parked ? <span className="text-xs text-(--muted)">Not parked in the driveway.</span> : !blockers.length ? <span className="text-xs text-(--green)">Clear path to the street.</span> : blockers.map(blocker => {
-                    const person = data.members.find(member => member.id === blocker.ownerMemberId)
-                    return <div className="flex items-center gap-2 text-xs" key={blocker.id}><BellRing size={14} className="shrink-0 text-(--gold)" /><span>{person?.displayName} · {blocker.label}</span></div>
-                  })}
-                </div>
-              </article>
-            })}
-          </div>
-          {!data.departures.length && <p className="py-4 text-center text-sm text-(--muted)">No exits scheduled. Choose Quick remove or Schedule exit when you need a clear path.</p>}
-        </section>
-      </div>
-
+    <>
+      <DrivewayView
+        onManageVehicles={openVehicles}
+        onQuickRemove={(vehicleId?: string) => openDeparture(true, vehicleId)}
+        onScheduleExit={(vehicleId?: string) => openDeparture(false, vehicleId)}
+      />
       {dialogs}
-    </div>
+    </>
   )
 }
 

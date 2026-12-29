@@ -1,11 +1,9 @@
 /*
- * Slate — the optional redesign, switched on from Settings.
+ * Slate — the app's design. "Slate" is its name in the code.
  *
- * A page only loads this file once someone turns the design on (see
- * src/slate/styles.ts). The service worker still fetches it in the background
- * with the rest of the build, but nothing applies it. Every rule that could
- * reach classic markup is scoped to :root[data-design="slate"] as well. The
- * .sl-* classes are left unscoped because only slate markup uses them.
+ * "Classic" below means the look the shared components in src/components were
+ * first written with, for a design that has since been removed. The rules are
+ * scoped to :root[data-design="slate"], which index.html always sets.
  *
  * Cascade notes, because this file sits beside Tailwind and index.css:
  *   - index.css styles bare elements (h1, p, a, button, input, label) outside
@@ -2675,33 +2673,6 @@
 :root[data-design="slate"] .ui-badge-red { color: var(--sl-brick); background: var(--sl-brick-soft); }
 :root[data-design="slate"] .ui-badge-blue { color: var(--sl-steel); background: var(--sl-steel-soft); }
 
-:root[data-design="slate"] .ui-switch {
-  width: 2.5rem;
-  height: 1.5rem;
-  padding: .1875rem;
-  background: var(--sl-control);
-}
-
-:root[data-design="slate"] .ui-switch > span {
-  width: 1.125rem;
-  height: 1.125rem;
-  background: var(--sl-panel);
-}
-
-:root[data-design="slate"] .ui-switch[aria-checked="true"] {
-  background: var(--sl-ink);
-}
-
-:root[data-design="slate"] .ui-switch[aria-checked="true"] > span {
-  background: var(--sl-on-ink);
-  translate: 1rem 0;
-}
-
-:root[data-design="slate"] .toggle-row {
-  min-height: 3.5rem;
-  font-size: var(--sl-fs-row);
-}
-
 :root[data-design="slate"] .avatar {
   border: 0;
   box-shadow: none;
@@ -2822,21 +2793,6 @@
   :root[data-design="slate"] .icon-button {
     width: 2.75rem;
     height: 2.75rem;
-  }
-
-  :root[data-design="slate"] .ui-switch {
-    width: 2.875rem;
-    height: 1.75rem;
-    padding: .1875rem;
-  }
-
-  :root[data-design="slate"] .ui-switch > span {
-    width: 1.375rem;
-    height: 1.375rem;
-  }
-
-  :root[data-design="slate"] .ui-switch[aria-checked="true"] > span {
-    translate: 1.125rem 0;
   }
 }
 

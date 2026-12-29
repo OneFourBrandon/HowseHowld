@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import { registerSW } from 'virtual:pwa-register'
+// slate.css and charts.css build on index.css, so they come after it.
 import './index.css'
+import './slate/slate.css'
+import './slate/charts.css'
 import App from './App.tsx'
-import { fallBackToClassic, getAppearance, syncAppearance } from './lib/appearance'
-import { loadSlateStyles, SlateOverviewPage, SlateShell } from './lib/switchDesign'
+import { syncAppearance } from './lib/appearance'
 
 syncAppearance()
 
@@ -20,28 +22,12 @@ const queryClient = new QueryClient({
   },
 })
 
-async function start() {
-  // The slate design brings its own stylesheet and shell, loaded unless this device chose
-  // classic. If either cannot be loaded, show classic for this visit rather than a broken page.
-  if (getAppearance().design === 'slate') {
-    // The first page can start loading now; the shell shows a placeholder until it is ready.
-    void SlateOverviewPage.preload().catch(() => {})
-    try {
-      await Promise.all([loadSlateStyles(), SlateShell.preload()])
-    } catch {
-      fallBackToClassic()
-    }
-  }
-
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </QueryClientProvider>
-    </StrictMode>,
-  )
-}
-
-void start()
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)

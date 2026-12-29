@@ -3,7 +3,7 @@ import { Button, Modal } from '../components/ui'
 
 /**
  * A short question before something is carried out: a reason, an amount, or a
- * plain yes. Slate uses this where the classic design uses browser prompts.
+ * plain yes.
  */
 export function AskDialog({
   title,

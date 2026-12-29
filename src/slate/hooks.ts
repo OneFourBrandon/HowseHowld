@@ -57,9 +57,9 @@ const OPEN_DIALOG = '[role="dialog"][aria-modal="true"]'
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]'
 
 /**
- * The dialogs shared with the classic design do not manage focus. While slate
- * is showing, this moves focus into a dialog as it opens, unless something
- * inside it already took focus, and back to what opened it when it closes.
+ * The shared dialogs do not manage focus. This moves focus into a dialog as it
+ * opens, unless something inside it already took focus, and back to what opened
+ * it when it closes.
  *
  * "What opened it" is the last thing the person focused or pressed outside a
  * dialog. Presses count because Safari does not focus a button when it is
@@ -121,9 +121,8 @@ export function useDialogFocus() {
 const PICKERS = 'select, input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"], [type="color"])'
 
 /**
- * The dialogs shared with the classic design close only from their Close button.
- * While slate is showing, Escape closes the topmost one the same way, so it goes
- * through the dialog's own close handler and focus returns as it would.
+ * The shared dialogs close only from their Close button. This lets Escape close
+ * the topmost one the same way, so it goes through the dialog's own close handler and focus returns as it would.
  *
  * Escape is left alone when something on top handles it already: a menu or
  * popover (they close first), slate's own AskDialog, or a native select or date

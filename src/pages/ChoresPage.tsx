@@ -1,45 +1,21 @@
 import { cn } from '../lib/cn'
-import { useDesign } from '../lib/appearance'
 import { useIntent } from '../lib/intent'
-import { isInfractionReviewOpen } from '../lib/infractions'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
-  Luggage,
-  Pause,
-  Pencil,
-  Plus,
-  RotateCw,
-  Trash2,
 } from 'lucide-react'
 import { useAppData } from '../state/AppDataContext'
-import { Avatar, Badge, Button, Card, Modal, SectionHeader } from '../components/ui'
+import { Avatar, Button, Modal } from '../components/ui'
 import { AwayDialog } from '../components/AwayDialog'
-import { AwayNotice } from '../components/AwayNotice'
-import { ChoreOccurrenceIcon } from '../components/ChoreOccurrenceIcon'
-import { InfractionsPanel } from '../components/InfractionsPanel'
-import { UpForGrabs } from '../components/UpForGrabs'
-import { absenceOf, isAwayOn, swapNote } from '../lib/away'
-import { claimForInfraction, formatGracePeriod, graceEndsAt, graceMinutesOf, isInGracePeriod } from '../lib/chores'
-import { memberOrFormer } from '../lib/members'
+import { isAwayOn } from '../lib/away'
+import { formatGracePeriod, graceMinutesOf } from '../lib/chores'
 import {
-  dateKeyInTimeZone,
-  formatDateTime,
-  formatInlineDateTime,
-  formatShortTime,
   nextOpenOccurrencePerTask,
-  taskCompletionAvailability,
 } from '../lib/utils'
 
-// The slate layout is fetched only when the slate design is on.
 const ChoresView = lazy(() =>
   import('../slate/ChoresView').then((module) => ({ default: module.ChoresView })),
 )
@@ -61,10 +37,8 @@ export function ChoresPage() {
   const {
     data,
     busy,
-    completeOccurrence,
     addTask,
     updateTask,
-    deleteTask,
     assignManualTask,
     disputeInfraction,
   } = useAppData()
@@ -88,12 +62,7 @@ export function ChoresPage() {
   const [assignDate, setAssignDate] = useState(new Date().toISOString().slice(0, 10))
   const [upcomingPageIndex, setUpcomingPageIndex] = useState(0)
   const [awayOpen, setAwayOpen] = useState(false)
-  const currentMemberId = data.household.currentMemberId
-  const today = dateKeyInTimeZone(new Date(reviewNow), data.household.timezone)
-  const me = data.members.find(member => member.id === currentMemberId)
   // Once you are away the notice carries the actions, so the button steps aside.
-  const canGoAway = Boolean(me && !absenceOf(me, today))
-  const isAdmin = data.members.some(member => member.id === currentMemberId && member.role === 'owner')
   const graceMinutes = graceMinutesOf(data.household)
   const graceSummary = graceMinutes > 0
     ? `Chores get ${formatGracePeriod(graceMinutes)} of grace before they count as missed.`
@@ -134,10 +103,6 @@ export function ChoresPage() {
   )
   const upcomingPageCount = Math.max(1, Math.ceil(upcoming.length / UPCOMING_PAGE_SIZE))
   const safeUpcomingPageIndex = Math.min(upcomingPageIndex, upcomingPageCount - 1)
-  const visibleUpcoming = upcoming.slice(
-    safeUpcomingPageIndex * UPCOMING_PAGE_SIZE,
-    (safeUpcomingPageIndex + 1) * UPCOMING_PAGE_SIZE,
-  )
 
   useEffect(() => {
     if (upcomingPageIndex !== safeUpcomingPageIndex) {
@@ -218,14 +183,7 @@ export function ChoresPage() {
     setEditingTaskId(null)
     setTaskModal(true)
   }
-  const slate = useDesign() === 'slate'
   useIntent('new-chore', openNewTask)
-  const completedThisMonth = data.occurrences.filter((occurrence) => {
-    if (occurrence.status !== 'completed' || !occurrence.completedAt) return false
-    const completed = new Date(occurrence.completedAt)
-    const now = new Date()
-    return completed.getMonth() === now.getMonth() && completed.getFullYear() === now.getFullYear()
-  }).length
 
   const homeToAssign = data.members.filter(member => member.active && !isAwayOn(member, assignDate))
   const assigneeAway = data.members.find(member => member.id === assignMemberId && isAwayOn(member, assignDate))
@@ -469,233 +427,19 @@ export function ChoresPage() {
     </>
   )
 
-  if (slate) {
-    return (
-      <>
-        <ChoresView
-          now={reviewNow}
-          upcoming={upcoming}
-          onNewTask={openNewTask}
-          onEditTask={openTaskEditor}
-          onAssignTask={openAssign}
-          onGoAway={() => setAwayOpen(true)}
-          onDispute={setDisputeId}
-        />
-        {dialogs}
-      </>
-    )
-  }
-
   return (
-    <div className="page-stack grid gap-8 max-[980px]:gap-9 max-[640px]:gap-8">
-      <header className="page-header flex items-end justify-between gap-4 max-[640px]:flex-col max-[640px]:items-start max-[640px]:gap-4 max-[640px]:pb-4.5">
-        <div className="grid gap-3.75">
-          <h1 className="page-title">Chores</h1>
-          <p className="pl-2">Do your chores... or else.</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 max-[640px]:w-full max-[640px]:*:flex-1">
-          {canGoAway && (
-            <Button id="going-away" variant="secondary" onClick={() => setAwayOpen(true)}>
-              <Luggage size={18} /> Going away
-            </Button>
-          )}
-          <Button onClick={openNewTask}>
-            <Plus size={18} /> New chore
-          </Button>
-        </div>
-      </header>
-
-      <AwayNotice now={reviewNow} onChangeDates={() => setAwayOpen(true)} />
-
-      <div className="stats-row grid grid-cols-3 gap-3 rounded-2xl border border-(--line) bg-(--surface-strong) p-3 max-[640px]:gap-2 max-[640px]:p-2 [&_.stat-card]:rounded-xl! [&_.stat-card]:border-0! [&_.stat-card]:bg-(--surface)!">
-        <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <CheckCircle2 className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
-          <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{completedThisMonth}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Completed this month</span></div>
-        </Card>
-        <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <RotateCw className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
-          <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{data.tasks.filter((task) => task.active).length}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Active rotations</span></div>
-        </Card>
-        <Card className="stat-card flex min-h-22 items-center gap-3 border-l border-(--line) px-5 py-3 first:border-l-0 max-[640px]:min-h-18 max-[640px]:gap-1.5 max-[640px]:px-2 max-[640px]:py-2">
-          <AlertTriangle className="h-10 w-10 shrink-0 rounded-[.4375rem] bg-(--green-soft) p-2 text-(--green) max-[640px]:h-8 max-[640px]:w-8 max-[640px]:p-1.5" />
-          <div className="min-w-0"><strong className="block font-display text-[1.65rem] max-[640px]:text-[1.3rem]">{data.infractions.filter((item) => isInfractionReviewOpen(item, reviewNow, claimForInfraction(data.choreClaims, item.id))).length}</strong><span className="block text-[.76rem] text-(--muted) max-[640px]:text-[.65rem] max-[640px]:leading-tight">Open infractions</span></div>
-        </Card>
-      </div>
-
-      <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 max-[640px]:p-3 [&_.section-header]:mb-3 [&_.section-header]:min-h-0 [&_.section-header]:border-0">
-        <SectionHeader
-          eyebrow="ASSIGNMENTS"
-          title="Coming up"
-          description={`Server-confirmed deadlines in Toronto time. ${graceSummary}`}
-        />
-        <div className="occurrence-list grid gap-3">
-          {visibleUpcoming.map((occurrence) => {
-            const member = memberOrFormer(data.members, occurrence.assigneeId)
-            const isMine = occurrence.assigneeId === currentMemberId
-            const completionAvailability = taskCompletionAvailability(
-              occurrence.scheduledDate,
-              occurrence.dueAt,
-              data.household.timezone,
-              new Date(reviewNow),
-              graceMinutes,
-            )
-            const inGrace = isInGracePeriod(occurrence, graceMinutes, reviewNow)
-            const swap = swapNote(occurrence, data.members, currentMemberId)
-            return (
-              <Card key={occurrence.id} className="occurrence-card grid min-h-20 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl! bg-(--surface)! px-4 py-3 max-[640px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[640px]:gap-2 max-[640px]:p-3">
-                <ChoreOccurrenceIcon status={occurrence.status} />
-                <div className="occurrence-detail grid min-w-0 gap-1.25">
-                  <div className="flex flex-wrap gap-1.25">
-                    <Badge>{occurrence.area}</Badge>
-                    {inGrace && <span className="whitespace-nowrap"><Badge tone="amber">Grace period</Badge></span>}
-                    {isMine && occurrence.status === 'assigned' && !inGrace && (
-                      <span className="max-[640px]:hidden"><Badge tone="amber">Your turn</Badge></span>
-                    )}
-                  </div>
-                  <h3 className="text-[.94rem]">{occurrence.taskTitle}</h3>
-                  {swap && <span className="text-[.78rem] font-semibold text-(--ink)">{swap}</span>}
-                  <span className="text-[.78rem] text-(--muted)">
-                    {inGrace
-                      ? <>Was due {formatShortTime(occurrence.dueAt)} · finish by <span className="whitespace-nowrap">{formatInlineDateTime(graceEndsAt(occurrence.dueAt, graceMinutes).toISOString())}</span></>
-                      : <>{formatDateTime(occurrence.dueAt)} · {occurrence.reminderLabel}</>}
-                  </span>
-                </div>
-                <div className={"occurrence-person flex items-center gap-1.75 text-(--muted) max-[640px]:col-[2] text-[.76rem]"}>
-                  <Avatar initials={member.initials} color={member.color} imageUrl={member.avatarUrl} size="sm" />
-                  <span>{member.displayName}</span>
-                  {isMine && occurrence.status === 'assigned' && !inGrace && (
-                    <span className="hidden whitespace-nowrap rounded-full bg-(--gold-soft) px-2 py-1 text-[.62rem] font-extrabold uppercase tracking-[.035em] text-[#8b6522] dark:text-(--gold) max-[640px]:inline-flex">
-                      Your turn
-                    </span>
-                  )}
-                </div>
-                {isMine && occurrence.status === 'assigned' && (
-                  <Button
-                    className="max-[640px]:col-[3] max-[640px]:row-[1/span_2]"
-                    variant="secondary"
-                    disabled={
-                      busy === `complete:${occurrence.id}` ||
-                      completionAvailability !== 'available'
-                    }
-                    title={
-                      completionAvailability === 'early'
-                        ? `Available on ${occurrence.scheduledDate}`
-                        : completionAvailability === 'expired'
-                          ? 'This task has expired'
-                          : inGrace
-                            ? 'Still counts if you finish before the grace period ends'
-                            : 'Mark this task complete'
-                    }
-                    onClick={() => completeOccurrence(occurrence.id)}
-                  >
-                    <Check size={17} />
-                    {completionAvailability === 'early'
-                      ? 'Not yet'
-                      : completionAvailability === 'expired'
-                        ? 'Expired'
-                        : 'Done'}
-                  </Button>
-                )}
-              </Card>
-            )
-          })}
-        </div>
-        {upcomingPageCount > 1 && (
-          <nav className="mt-4 flex items-center justify-end gap-1 border-t border-(--line) pt-4" aria-label="Coming up pages">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={safeUpcomingPageIndex === 0}
-              onClick={() => setUpcomingPageIndex((page) => Math.max(0, page - 1))}
-              aria-label="Previous assignments page"
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            {Array.from({ length: upcomingPageCount }, (_, page) => (
-              <Button
-                className="min-w-8 px-2"
-                size="sm"
-                variant={page === safeUpcomingPageIndex ? 'primary' : 'ghost'}
-                onClick={() => setUpcomingPageIndex(page)}
-                aria-current={page === safeUpcomingPageIndex ? 'page' : undefined}
-                aria-label={`Assignments page ${page + 1}`}
-                key={page}
-              >
-                {page + 1}
-              </Button>
-            ))}
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={safeUpcomingPageIndex === upcomingPageCount - 1}
-              onClick={() => setUpcomingPageIndex((page) => Math.min(upcomingPageCount - 1, page + 1))}
-              aria-label="Next assignments page"
-            >
-              <ChevronRight size={16} />
-            </Button>
-          </nav>
-        )}
-      </section>
-
-      <UpForGrabs now={reviewNow} />
-
-      <div className={"content-grid-two grid grid-cols-[minmax(0,1.12fr)_minmax(18.75rem,.88fr)] gap-6.25 items-start max-[980px]:grid-cols-1 max-[980px]:gap-12.5"}>
-        <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 max-[640px]:p-3 [&_.section-header]:mb-3 [&_.section-header]:min-h-0 [&_.section-header]:border-0">
-          <SectionHeader eyebrow="ROTATIONS" title="House routines" />
-          <Card className="routine-list grid gap-3 p-0">
-            {data.tasks.map((task) => {
-              const next = data.members.find((member) => member.id === task.nextMemberId)
-              return (
-                <div className="routine-row grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl bg-(--surface) px-3 py-2.5 max-[640px]:grid-cols-[3rem_minmax(0,1fr)]" key={task.id}>
-                  <div className="routine-frequency flex flex-col items-center justify-center gap-2 text-(--forest-2)">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-(--line) bg-(--sage-2)" aria-hidden="true"><RotateCw size={18} /></span>
-                    <span className="text-[.62rem] font-extrabold uppercase tracking-[.08em]">{routineFrequencyLabel(task.recurrence.frequency)}</span>
-                  </div>
-                  <div className="min-w-0 max-[700px]:self-center">
-                    <strong className="block text-[.94rem] leading-snug">{task.title}</strong>
-                    <span className="mt-1 block text-[.78rem] text-(--muted)">{task.area}</span>
-                    <span className="mt-1.5 block text-[.8rem] font-semibold text-(--forest-2)">{task.recurrenceLabel}</span>
-                  </div>
-                  <div className="routine-right col-span-full flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-(--surface-strong) px-3 py-1.5">
-                      <div className="routine-assignee mr-auto flex min-w-0 items-center gap-2">
-                        {next && <Avatar initials={next.initials} color={next.color} imageUrl={next.avatarUrl} size="sm" />}
-                        <span className="text-[.78rem]"><span className="block text-[.68rem] font-bold uppercase tracking-[.06em] text-(--muted)">Next up</span>{next?.displayName ?? 'Manual assignment'}</span>
-                      </div>
-                      <div className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap text-[.78rem] font-bold text-(--forest-2) tabular-nums">
-                        <Clock3 size={16} /> {formatRoutineDueTime(task.dueTime)}
-                      </div>
-                    <div className="ml-auto flex shrink-0 items-center gap-0.5 [&_button]:px-2!">
-                      {task.assignmentMode === 'manual' && (
-                        <Button size="sm" variant="ghost" onClick={() => openAssign(task.id)}>Assign</Button>
-                      )}
-                      {isAdmin && <Button size="sm" variant="ghost" onClick={() => updateTask(task.id, { active: !task.active })}>
-                        {task.active ? <Pause size={15} /> : <RotateCw size={15} />}
-                        {task.active ? 'Pause' : 'Resume'}
-                      </Button>}
-                      {isAdmin && <Button size="sm" variant="ghost" onClick={() => openTaskEditor(task.id)}>
-                        <Pencil size={15} /> Edit
-                      </Button>}
-                      <Button size="sm" variant="ghost" disabled={busy === `task:delete:${task.id}`}
-                        onClick={() => {
-                          if (window.confirm(`Delete "${task.title}"? Pending assignments and reminders will be removed. Completed history and penalties will be kept.`)) {
-                            void deleteTask(task.id).catch(() => {})
-                          }
-                        }}>
-                        <Trash2 size={15} /> Delete
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </Card>
-        </section>
-
-        <InfractionsPanel now={reviewNow} onDispute={setDisputeId} />
-      </div>
-
+    <>
+      <ChoresView
+        now={reviewNow}
+        upcoming={upcoming}
+        onNewTask={openNewTask}
+        onEditTask={openTaskEditor}
+        onAssignTask={openAssign}
+        onGoAway={() => setAwayOpen(true)}
+        onDispute={setDisputeId}
+      />
       {dialogs}
-    </div>
+    </>
   )
 }
 
@@ -714,17 +458,3 @@ function recurrenceSummary(recurrence: {
   return recurrence.interval === 1 ? `Every ${unit}` : `Every ${recurrence.interval} ${unit}s`
 }
 
-function routineFrequencyLabel(frequency: string) {
-  if (frequency === 'rolling_queue') return 'Queue'
-  if (frequency === 'once') return 'Once'
-  if (frequency === 'daily') return 'Daily'
-  if (frequency === 'monthly') return 'Monthly'
-  return 'Weekly'
-}
-
-function formatRoutineDueTime(time: string) {
-  const [hour = 0, minute = 0] = time.split(':').map(Number)
-  const suffix = hour >= 12 ? 'PM' : 'AM'
-  const displayHour = hour % 12 || 12
-  return `${displayHour}:${String(minute).padStart(2, '0')} ${suffix}`
-}

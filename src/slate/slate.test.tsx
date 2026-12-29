@@ -1,11 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Suspense } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppearanceSettings } from '../components/AppearanceSettings'
-import { getAppearance, resetAppearanceCache, useDesign } from '../lib/appearance'
-import { SlateSettingsPage } from '../lib/switchDesign'
+import { resetAppearanceCache } from '../lib/appearance'
 import { demoSnapshot } from '../data/demo'
 import { ChoresPage } from '../pages/ChoresPage'
 import { DrivewayPage } from '../pages/DrivewayPage'
@@ -13,24 +10,6 @@ import { MoneyPage } from '../pages/MoneyPage'
 import { AppDataProvider } from '../state/AppDataContext'
 import { OverviewPage } from './OverviewPage'
 import { SlateShell } from './SlateShell'
-
-// Both settings pages register the service worker through a module that only
-// exists in a real build. The design switch preloads them, so stand them in.
-vi.mock('./SettingsPage', async () => {
-  const { createElement } = await import('react')
-  return { SettingsPage: () => createElement('p', null, 'Slate settings page') }
-})
-vi.mock('../pages/SettingsPage', () => ({ SettingsPage: () => null }))
-
-/**
- * slate.css marks the root element with `--sl-loaded` so the app can tell the
- * stylesheet arrived. To act out a stylesheet that failed to load, override
- * the mark inline with a value the check rejects.
- */
-const stylesheetArrived = (arrived: boolean) => {
-  if (arrived) document.documentElement.style.removeProperty('--sl-loaded')
-  else document.documentElement.style.setProperty('--sl-loaded', '0')
-}
 
 /** The shell with the real pages behind it, so New can move between them. */
 function renderPages(path: string) {
@@ -63,72 +42,11 @@ function renderInHouse(path: string, page: React.ReactNode) {
   )
 }
 
-describe('the design switch', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    // The classic Settings page only shows on a device that chose classic.
-    localStorage.setItem('howsehowld:design', 'classic')
-    document.documentElement.dataset.design = 'classic'
-    delete document.documentElement.dataset.theme
-    stylesheetArrived(true)
-    resetAppearanceCache()
-  })
-
-  it('is on in the classic design, and turning it off goes to the new design and back', async () => {
-    const user = userEvent.setup()
-    render(<AppearanceSettings />)
-    const toggle = screen.getByRole('switch', { name: 'Classic design' })
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
-
-    await user.click(toggle)
-    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
-    expect(getAppearance()).toEqual({ design: 'slate', theme: 'dark' })
-    expect(document.documentElement.dataset.design).toBe('slate')
-    expect(localStorage.getItem('howsehowld:design')).toBe('slate')
-
-    await user.click(toggle)
-    await waitFor(() => expect(document.documentElement.dataset.design).toBe('classic'))
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
-    expect(localStorage.getItem('howsehowld:design')).toBe('classic')
-  })
-
-  it('lands on the new design without ever showing a loading screen', async () => {
-    const user = userEvent.setup()
-    const fallbackShown = vi.fn()
-    function Fallback() {
-      fallbackShown()
-      return <p>Loading</p>
-    }
-    // The same shape as App: one Suspense boundary around whichever design is on.
-    function Switcher() {
-      const slate = useDesign() === 'slate'
-      return <Suspense fallback={<Fallback />}>{slate ? <SlateSettingsPage /> : <AppearanceSettings />}</Suspense>
-    }
-    render(<Switcher />)
-
-    await user.click(screen.getByRole('switch', { name: 'Classic design' }))
-    expect(await screen.findByText('Slate settings page')).toBeInTheDocument()
-    expect(fallbackShown).not.toHaveBeenCalled()
-  })
-
-  it('stays on classic and says so when the new design’s stylesheet did not arrive', async () => {
-    stylesheetArrived(false)
-    const user = userEvent.setup()
-    render(<AppearanceSettings />)
-
-    await user.click(screen.getByRole('switch', { name: 'Classic design' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
-    expect(document.documentElement.dataset.design).toBe('classic')
-    expect(screen.getByRole('switch', { name: 'Classic design' })).toHaveAttribute('aria-checked', 'true')
-  })
-})
-
 describe('the slate design', () => {
   beforeEach(() => {
     localStorage.clear()
     document.documentElement.dataset.design = 'slate'
     document.documentElement.dataset.theme = 'dark'
-    stylesheetArrived(true)
     resetAppearanceCache()
   })
 
@@ -231,7 +149,7 @@ describe('the slate design', () => {
     await waitFor(() => expect(trigger).toHaveFocus())
   })
 
-  it('moves focus into a classic dialog opened from a menu, and back out when it closes', async () => {
+  it('moves focus into a dialog opened from a menu, and back out when it closes', async () => {
     const user = userEvent.setup()
     renderInHouse('/chores', <ChoresPage />)
 
