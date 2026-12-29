@@ -2337,6 +2337,23 @@
       -webkit-backdrop-filter: blur(1rem) saturate(1.2);
     }
 
+    /* The bell matches the profile picture beside it, and is still 44 px to a finger. */
+    .sl-icon-btn.sl-bell {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    .sl-bell > svg {
+      width: 1.0625rem;
+      height: 1.0625rem;
+    }
+
+    .sl-bell::after {
+      content: '';
+      position: absolute;
+      inset: -.25rem;
+    }
+
     .sl-content {
       padding-bottom: calc(var(--sl-dock-h) + 2.25rem + env(safe-area-inset-bottom, 0px));
     }

@@ -148,10 +148,11 @@ function ItemRow({ item, cost, taxed, members, selected, editing, onSelect, onEd
   const people = members.filter(member => item.memberIds.includes(member.id))
   const before = (item.priceCents ?? 0) - item.discountCents
   const after = Math.round(cost)
+  const everyone = people.length === members.length && members.length > 1
   const detail = [
     item.discountCents > 0 && `${formatMoney(item.discountCents)} off`,
     item.priceCents !== null && after !== before && `${formatMoney(after)} in the end`,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean)
   return (
     <li
       ref={setNodeRef}
@@ -162,17 +163,22 @@ function ItemRow({ item, cost, taxed, members, selected, editing, onSelect, onEd
       <div className="flex items-center">
         <button type="button" aria-pressed={selected} onClick={onSelect} className="flex min-h-13 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent py-1.5 pl-3 text-left text-(--ink)">
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[.88rem] font-semibold">{item.name || 'Unnamed item'}</span>
+            <span className="line-clamp-2 text-[.88rem] leading-snug font-semibold">{item.name || 'Unnamed item'}</span>
+            {(item.printed || item.unsure) && (
+              <span className="block truncate text-[.7rem] text-(--muted)">
+                {item.unsure && <span className="font-semibold">Best guess{item.printed && ' · '}</span>}{item.printed}
+              </span>
+            )}
             <span className={cn('block truncate text-[.74rem] text-(--muted)', !people.length && 'font-semibold text-[#b45309] dark:text-[#f0b057]')}>
-              {people.length === 0 ? 'Nobody yet' : people.length === members.length && members.length > 1 ? 'Everyone' : namesOf(item, members)}
+              {people.length === 0 ? 'Nobody yet' : everyone ? 'Everyone' : namesOf(item, members)}
             </span>
           </span>
-          <span className="flex -space-x-1.5">
-            {people.map(member => <PersonFace key={member.id} member={member} className="size-7! text-[.62rem]!" />)}
+          <span className="flex shrink-0 -space-x-1.5 max-[30rem]:hidden">
+            {!everyone && people.map(member => <PersonFace key={member.id} member={member} className="size-7! text-[.62rem]!" />)}
           </span>
-          <span className="text-right">
+          <span className="shrink-0 text-right">
             <span className={cn('block text-[.88rem] font-semibold tabular-nums', item.priceCents === null && 'text-(--coral)')}>{priceText(item)}</span>
-            {detail && <span className="block text-[.7rem] text-(--muted) tabular-nums">{detail}</span>}
+            {detail.map(line => <span key={String(line)} className="block text-[.7rem] whitespace-nowrap text-(--muted) tabular-nums">{line}</span>)}
           </span>
         </button>
         <button type="button" aria-label={`Edit ${item.name || 'item'}`} aria-expanded={editing} onClick={onEdit} className="grid size-11 shrink-0 place-items-center border-0 bg-transparent text-(--muted)">
@@ -182,7 +188,7 @@ function ItemRow({ item, cost, taxed, members, selected, editing, onSelect, onEd
       {editing && (
         <div className="grid grid-cols-2 gap-3 border-t border-(--line) p-3 text-[.76rem] font-semibold text-(--muted)">
           <label className="col-span-2 grid gap-1">Name
-            <input className="mt-0!" value={item.name} maxLength={120} onChange={event => onChange({ name: event.target.value })} />
+            <input className="mt-0!" value={item.name} maxLength={120} onChange={event => onChange({ name: event.target.value, unsure: false })} />
           </label>
           <div className="grid gap-1">Price
             <MoneyInput label={`Price of ${item.name || 'item'}`} value={item.priceCents} onChange={priceCents => onChange({ priceCents })} />
@@ -326,8 +332,8 @@ export function ReceiptBoard({ photoUrl, draft, split, members, onChange, childr
           </button>
         </div>
 
-        <div className="grid content-start gap-5 p-4 min-[56.25rem]:min-h-0 min-[56.25rem]:overflow-y-auto min-[56.25rem]:border-l min-[56.25rem]:border-(--line) min-[56.25rem]:p-5">
-          <section className="grid gap-2.5" aria-labelledby={itemsHeading}>
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 min-[56.25rem]:min-h-0 min-[56.25rem]:overflow-y-auto min-[56.25rem]:border-l min-[56.25rem]:border-(--line) min-[56.25rem]:p-5">
+          <section className="grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-labelledby={itemsHeading}>
             <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
               <h3 id={itemsHeading} className="text-[1rem] font-[720]">Items</h3>
               {split.unassignedIds.length > 0 && members.length > 1 && (
@@ -343,7 +349,7 @@ export function ReceiptBoard({ photoUrl, draft, split, members, onChange, childr
                 </button>
               )}
             </div>
-            <ul className="m-0 grid list-none gap-1.5 p-0">
+            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
               {draft.items.map(item => (
                 <ItemRow
                   key={item.id}
@@ -402,9 +408,9 @@ export function ReceiptBoard({ photoUrl, draft, split, members, onChange, childr
         </div>
       </div>
 
-      <div data-drop-shield="" className="grid shrink-0 gap-2 border-t border-(--line) bg-(--surface-strong) px-4 py-2.5">
+      <div data-drop-shield="" className="grid shrink-0 grid-cols-[minmax(0,1fr)] gap-2 border-t border-(--line) bg-(--surface-strong) px-4 py-2.5">
         <div className="flex min-h-7 items-center justify-between gap-3 text-[.82rem]">
-          <p className="min-w-0 truncate" aria-live="polite">
+          <p className={cn('min-w-0', selected && 'truncate')} aria-live="polite">
             {selected
               ? <><strong>{selected.name || 'Unnamed item'}</strong> <span className="text-(--muted) tabular-nums">{priceText(selected)}</span></>
               : <span className="text-(--muted)">Drag a person onto an item, or tap an item and then its people.</span>}

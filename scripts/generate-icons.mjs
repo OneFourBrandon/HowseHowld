@@ -27,4 +27,14 @@ for (const [size, name] of [
   })
 }
 
+// Android draws a notification's small icon from its transparency alone, in one colour,
+// so it needs the house by itself. The full logo would show as a solid square.
+const badge = await readFile(new URL('./assets/notification-badge.svg', import.meta.url), 'utf8')
+await page.setContent(`<style>body { margin: 0 } svg { display: block; width: 96px; height: 96px }</style>${badge}`)
+await page.setViewportSize({ width: 96, height: 96 })
+await page.screenshot({
+  path: fileURLToPath(new URL('../public/notification-badge.png', import.meta.url)),
+  omitBackground: true,
+})
+
 await browser.close()

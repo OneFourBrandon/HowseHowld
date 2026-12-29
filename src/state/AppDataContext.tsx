@@ -1423,7 +1423,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
             await registration.showNotification('HowseHowld is ready', {
               body: 'This device can receive household reminders.',
               icon: '/favicon.svg',
-              badge: '/favicon.svg',
+              badge: '/notification-badge.png',
             })
           } else {
             throw new Error('Enable notifications before sending a test.')

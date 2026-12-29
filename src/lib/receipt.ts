@@ -8,6 +8,10 @@ export type { ReceiptBox, ReceiptProvider, ReceiptScan } from '../../supabase/fu
 export interface ReceiptItem {
   id: string
   name: string
+  /** What the store printed, when that is not what the item is called here. */
+  printed?: string
+  /** The name is a guess. Naming it by hand settles it. */
+  unsure?: boolean
   /** The whole line, before its own discount. Null until someone types it in. */
   priceCents: number | null
   discountCents: number
@@ -35,12 +39,16 @@ export interface ReceiptDraft {
 /** A cent or two of cash rounding is normal. Anything more is probably a misread line. */
 export const ROUNDING_CENTS = 5
 
+const plain = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
 export function draftFromScan(scan: ReceiptScan): ReceiptDraft {
   const ids = new Map(scan.items.map(item => [item.id, uid('item')]))
   return {
     items: scan.items.map(item => ({
       id: ids.get(item.id)!,
       name: item.quantity > 1 && Number.isInteger(item.quantity) ? `${item.quantity} × ${item.name}` : item.name,
+      printed: item.printed && plain(item.printed) !== plain(item.name) ? item.printed : undefined,
+      unsure: item.unsure,
       priceCents: item.priceCents,
       discountCents: item.discountCents,
       box: item.box,
