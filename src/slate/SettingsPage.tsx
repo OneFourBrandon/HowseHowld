@@ -22,6 +22,7 @@ import { EmailRecovery } from '../components/EmailRecovery'
 import { FeatureChecklist } from '../components/FeatureChecklist'
 import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { PenaltySettings } from '../components/PenaltySettings'
+import { ReceiptAiSettings } from '../components/ReceiptAiSettings'
 import { signOut } from '../lib/api'
 import { setTheme, useAppearance } from '../lib/appearance'
 import { hasSupabaseConfig } from '../lib/supabase'
@@ -490,6 +491,8 @@ export function SettingsPage() {
             <Panel className="sl-embed sl-penalties"><PenaltySettings /></Panel>
           </>
         )}
+
+        {features.includes('money') && isOwner && <Panel className="sl-embed"><ReceiptAiSettings /></Panel>}
 
         {houseDetails}
 

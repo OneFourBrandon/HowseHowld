@@ -12,6 +12,7 @@ server-authoritative deadlines.
 - Per-task rotations, fixed/manual/one-off tasks, Toronto-time deadlines, reminders, completion, an admin-set flat fee for missed chores that is split between the other roommates, disputes, and peer voting
 - Away mode with a required return date: roommates who are home cover the chores, rotations swap turns so each covered turn is made up later, and a chore pauses while everyone who does it is away
 - Immutable double-entry expense ledger, multiple payers/beneficiaries, deterministic cent splitting, confirmed settlements, and receipt storage
+- Receipt scanning for the admin: an AI model reads the items, discounts, tax and total from a photo, and items are dragged onto (or tapped for) the roommates who had them
 - Household calendar, `.ics` file/URL import, full roommate course visibility, and recurring schedule preservation
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings
 - Installable offline app shell, Web Push subscriptions, test delivery, dead-subscription cleanup, notification outbox, Cron processing, audit history, and demo mode
@@ -33,6 +34,24 @@ Classic design, and switched off in the same place.
   `src/slate/slate.css`, so Classic is unaffected by them. (The service
   worker still precaches Slate's files along with the rest of the build.)
 - Slate keeps its own theme, dark by default, separate from the Classic theme.
+
+## Receipt scanning
+
+Only the house admin sees **Scan receipt** in Money. It uses the admin's own API
+key, from Anthropic or OpenRouter, added under Settings → Receipt scanning. Both
+keys can be saved, and the provider and model switched at any time.
+
+- Keys are encrypted in Supabase Vault. The browser never gets one back, only its
+  last four characters. `scan-receipt` checks that the caller is the admin before
+  the database hands it the key.
+- The photo is sent to the chosen provider. It is also attached to the purchase as
+  its receipt, like any other.
+- `supabase/functions/scan-receipt/receipt.ts` holds the models, the instructions
+  and the check of the answer. `src/lib/receipt.ts` does the splitting: discounts
+  first, then tax and tips on the items they belong to, down to the exact cent.
+- When the items do not add up to the printed total, nothing can be posted until
+  the difference is fixed or deliberately spread over the items.
+- Demo mode has no key, so it reads every photo as the same sample receipt.
 
 ## Local development
 
@@ -112,7 +131,7 @@ to bypass Focus or silent mode.
    are stored only as SHA-256 hashes and can be rotated from Settings.
 5. Generate one VAPID key pair. Add the values from
    `supabase/functions/.env.example` as Edge Function secrets.
-6. Deploy `push-subscribe`, `push-dispatch`, and `import-ics`.
+6. Deploy `push-subscribe`, `push-dispatch`, `import-ics`, and `scan-receipt`.
 7. Replace the URL and publishable-key placeholders in
    `supabase/setup_push_cron.sql` and run it once. It generates an encrypted
    dispatch credential in Vault; the Edge Function verifies it through a

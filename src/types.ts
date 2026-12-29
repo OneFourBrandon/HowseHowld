@@ -193,6 +193,13 @@ export interface Expense {
   reversed: boolean
 }
 
+export interface ReceiptAiSettings {
+  provider: 'anthropic' | 'openrouter'
+  model: string
+  /** The end of each saved key. The keys themselves never come back to the browser. */
+  keys: { anthropic?: string; openrouter?: string }
+}
+
 export interface Settlement {
   id: UUID
   fromMemberId: UUID
