@@ -17,7 +17,7 @@ type Gesture = {
   moved: boolean
 }
 
-/** The root font size over 16px. The slate design grows the root on big screens; classic holds it at 16px, so its board draws at 1. */
+/** The root font size over 16px. The root grows on big screens, and the board with it. */
 const rootScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16
 
 /** Keeps the board's px geometry in step with the root font size as the window is resized. */
@@ -98,6 +98,11 @@ export function DrivewayBoard() {
       original: slots.map(slot => ({ ...slot })), moved: false }
     suppressClick.current = false
   }
+  const slotUnder = (event: PointerEvent) => {
+    const rect = canvas.current!.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / cellWidth, y = (event.clientY - rect.top) / cellHeight
+    return saved.find(slot => x >= slot.x && x < slot.x + slot.width && y >= slot.y && y < slot.y + slot.height)?.id ?? null
+  }
   const move = (event: PointerEvent) => {
     const g = gesture.current
     const scroll = scroller.current
@@ -111,9 +116,7 @@ export function DrivewayBoard() {
     if (event.clientY > bounds.bottom - edge) scroll.scrollTop += step
     if (event.clientY < bounds.top + edge) scroll.scrollTop -= step
     if (g.mode === 'car') {
-      const rect = canvas.current.getBoundingClientRect()
-      const x = (event.clientX - rect.left) / cellWidth, y = (event.clientY - rect.top) / cellHeight
-      setDropId(saved.find(slot => x >= slot.x && x < slot.x + slot.width && y >= slot.y && y < slot.y + slot.height)?.id ?? null)
+      setDropId(slotUnder(event))
       return
     }
     const original = g.original.find(slot => slot.id === g.id)!
@@ -130,20 +133,22 @@ export function DrivewayBoard() {
     setInvalid(!valid)
     if (valid) updateDraft(g.original.map(slot => slot.id === g.id ? next : slot))
   }
-  const finish = async (cancelled = false) => {
+  const finish = async (event: PointerEvent, cancelled = false) => {
     const g = gesture.current
     gesture.current = null; setDragging(null); setInvalid(false); setDropId(null)
     window.setTimeout(() => { suppressClick.current = false }, 0)
     if (!g) return
     if (cancelled && g.mode !== 'car') updateDraft(g.original)
     if (!cancelled && g.moved && g.mode === 'car') {
-      if (!dropId) { setError('Drop the car inside a parking slot.'); return }
-      try { assignVehicle(saved, g.id, dropId); await parkVehicle(g.id, dropId); setError('') }
+      // Where it was let go, not `dropId`: after a quick drop that can still be the slot before.
+      const target = slotUnder(event)
+      if (!target) { setError('Drop the car inside a parking slot.'); return }
+      try { assignVehicle(saved, g.id, target); await parkVehicle(g.id, target); setError('') }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not park the vehicle.') }
     }
   }
 
-  return <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 sm:p-5" onPointerMove={move} onPointerUp={() => void finish()} onPointerCancel={() => void finish(true)}>
+  return <section className="min-w-0 rounded-2xl border border-(--line) bg-(--surface-strong) p-4 sm:p-5" onPointerMove={move} onPointerUp={event => void finish(event)} onPointerCancel={event => void finish(event, true)}>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-xl!">Your driveway</h2><p className="mt-1 text-xs text-(--muted)">{editing ? 'Drag anywhere on a slot to move it. Drag any edge to resize it.' : 'Drag cars between slots, or tap a slot to park a vehicle.'}</p></div>
       <div className="flex flex-wrap items-center gap-2">

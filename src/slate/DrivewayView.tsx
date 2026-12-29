@@ -11,7 +11,7 @@ import { area, columnsLayout } from './layout'
 import { useHouse } from './useHouse'
 import { keepTime } from './words'
 
-/** The slate layout for Driveway. The board itself and the dialogs are shared with the classic page. */
+/** The layout for Driveway. The dialogs are in src/pages/DrivewayPage.tsx. */
 export function DrivewayView({
   onManageVehicles,
   onQuickRemove,

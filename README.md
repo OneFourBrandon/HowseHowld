@@ -17,23 +17,18 @@ server-authoritative deadlines.
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings
 - Installable offline app shell, Web Push subscriptions, test delivery, dead-subscription cleanup, notification outbox, Cron processing, audit history, and demo mode
 
-## Two designs
+## Design
 
-The app has two designs. The newer design, called **Slate** in the code, is the
-default and is what everyone sees until they choose otherwise. The original
-**Classic** design is switched on per device under Settings → Appearance →
-Classic design, and switched off in the same place.
+The design is called **Slate** in the code and lives in `src/slate`: the shell,
+overview, settings and the layouts of Chores, Money, Calendar and Driveway. The
+logic and dialogs of those four pages are in `src/pages`.
 
-- The choice is stored in `localStorage` (`howsehowld:design`) and applied to
-  `<html data-design>` before first paint. `src/lib/appearance.ts` owns it.
-- Slate lives in `src/slate`. It has its own shell, overview and settings.
-  Chores, Money, Calendar and Driveway keep their page logic and dialogs and
-  swap only their layout.
-- A device that chose Classic never loads Slate's stylesheet, shell or
-  layouts. Slate's styles are scoped to `:root[data-design="slate"]` in
-  `src/slate/slate.css`, so Classic is unaffected by them. (The service
-  worker still precaches Slate's files along with the rest of the build.)
-- Slate keeps its own theme, dark by default, separate from the Classic theme.
+- Styles are in `src/slate/slate.css`, scoped to `:root[data-design="slate"]`,
+  which `index.html` always sets. They override the base styles in
+  `src/index.css`; the notes at the top of `slate.css` explain how.
+- The theme is dark by default. It is kept per device in `localStorage`
+  (`howsehowld:slate-theme`) and applied before first paint.
+  `src/lib/appearance.ts` owns it.
 
 ## Receipt scanning
 

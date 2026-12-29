@@ -8,7 +8,7 @@ import {
 import { X } from 'lucide-react'
 import * as React from "react";
 
-// The ui-* classes are styling hooks for the slate design; classic styles never target them.
+// The ui-* classes are styling hooks for slate.css.
 const cardClasses = 'card bg-transparent border-0 rounded-none shadow-none'
 const buttonClasses = 'border-0 inline-flex items-center justify-center gap-2 font-[750] transition-[.18s_ease] disabled:cursor-wait disabled:opacity-56 rounded-lg shadow-none'
 const buttonVariants = {
@@ -191,33 +191,5 @@ export function Modal({
         {children}
       </section>
     </div>
-  )
-}
-
-export function Toggle({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean
-  onChange: (checked: boolean) => void
-  label: string
-}) {
-  return (
-    <label className={"toggle-row flex items-center justify-between border-t border-t-(--line) first:border-t-0 min-h-13.75 text-[.82rem]"}>
-      <span>{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        className={cn(
-          'ui-switch w-9.75 h-5.5 p-0.75 border-0 rounded-full transition-[.18s]',
-          checked ? 'bg-(--green)' : 'bg-[#cacdc7] dark:bg-(--line-strong)'
-        )}
-        onClick={() => onChange(!checked)}
-      >
-        <span className={cn('block size-4 rounded-full bg-white transition-[.18s]', checked && 'translate-x-4.25')} />
-      </button>
-    </label>
   )
 }

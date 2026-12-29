@@ -2,17 +2,15 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthGate } from './components/AuthGate'
 import { AuthProvider } from './state/AuthContext'
-import { AppShell } from './components/AppShell'
 import { HouseholdGate } from './components/HouseholdGate'
 import { ProfileGate } from './components/ProfileGate'
 import { AppDataProvider } from './state/AppDataContext'
 import { useAppData } from './state/AppDataContext'
-import { useDesign } from './lib/appearance'
-import { ClassicSettingsPage, SlateOverviewPage, SlateSettingsPage, SlateShell } from './lib/switchDesign'
+import { SlateShell } from './slate/SlateShell'
 import type { HouseholdFeature } from './types'
 
-const TodayPage = lazy(() =>
-  import('./pages/TodayPage').then((module) => ({ default: module.TodayPage })),
+const OverviewPage = lazy(() =>
+  import('./slate/OverviewPage').then((module) => ({ default: module.OverviewPage })),
 )
 const ChoresPage = lazy(() =>
   import('./pages/ChoresPage').then((module) => ({ default: module.ChoresPage })),
@@ -25,6 +23,9 @@ const CalendarPage = lazy(() =>
 )
 const DrivewayPage = lazy(() =>
   import('./pages/DrivewayPage').then((module) => ({ default: module.DrivewayPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./slate/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 )
 function FeatureRoute({
   feature,
@@ -41,7 +42,6 @@ function FeatureRoute({
 }
 
 export default function App() {
-  const slate = useDesign() === 'slate'
   return (
     <AuthProvider><AuthGate>
       <ProfileGate>
@@ -49,13 +49,13 @@ export default function App() {
           <HouseholdGate>
           <Suspense fallback={<div className={"route-loading min-h-dvh grid place-items-center text-(--muted)"}>Opening your house…</div>}>
             <Routes>
-              <Route element={slate ? <SlateShell /> : <AppShell />}>
-                <Route index element={slate ? <SlateOverviewPage /> : <TodayPage />} />
+              <Route element={<SlateShell />}>
+                <Route index element={<OverviewPage />} />
                 <Route path="chores" element={<FeatureRoute feature="chores"><ChoresPage /></FeatureRoute>} />
                 <Route path="money" element={<FeatureRoute feature="money"><MoneyPage /></FeatureRoute>} />
                 <Route path="calendar" element={<FeatureRoute feature={['calendar', 'courses']}><CalendarPage /></FeatureRoute>} />
                 <Route path="driveway" element={<FeatureRoute feature="driveway"><DrivewayPage /></FeatureRoute>} />
-                <Route path="settings" element={slate ? <SlateSettingsPage /> : <ClassicSettingsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

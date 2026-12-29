@@ -15,12 +15,6 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
-    // The new design is the default. Most of these suites were written against the classic
-    // pages, so every test starts on a device that chose classic. slate-design.spec.ts clears this.
-    storageState: {
-      cookies: [],
-      origins: [{ origin: baseURL, localStorage: [{ name: 'howsehowld:design', value: 'classic' }] }],
-    },
   },
   projects: [
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },

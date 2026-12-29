@@ -40,7 +40,6 @@ test('an uninvolved roommate decides a submitted claim', async ({ page }) => {
 })
 
 test('the admin sets one flat penalty for missed chores', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('howsehowld:design', 'slate'))
   await page.goto('/settings')
   const amount = page.getByRole('textbox', { name: 'Amount per miss (CAD)' })
   const save = page.getByRole('button', { name: 'Save penalty' })
@@ -62,5 +61,5 @@ test('the admin sets the household grace period', async ({ page }) => {
   await page.getByRole('button', { name: 'Save grace period' }).click()
   await expect(page.getByRole('button', { name: 'Save grace period' })).toBeDisabled()
   await page.getByRole('link', { name: /Chores/ }).last().click()
-  await expect(page.getByText('Chores get 2 hours of grace before they count as missed.')).toBeVisible()
+  await expect(page.getByText('Missed only after 2 hours of grace')).toBeVisible()
 })

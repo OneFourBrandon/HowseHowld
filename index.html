@@ -1,32 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-design="slate">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#203f36" />
     <script>
-      // Mirrors src/lib/appearance.ts so the chosen design and theme are set before first paint.
-      // The new design (slate) is the default; classic shows only on a device that chose it.
+      // Mirrors src/lib/appearance.ts so the chosen theme is set before first paint.
       (function () {
-        function stored(key) {
-          try {
-            return localStorage.getItem(key);
-          } catch (e) {
-            return null;
-          }
-        }
-        var root = document.documentElement;
-        if (stored('howsehowld:design') === 'classic') {
-          root.dataset.design = 'classic';
-          root.dataset.theme = stored('howsehowld:theme') ||
-            (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        } else {
-          var theme = stored('howsehowld:slate-theme') === 'light' ? 'light' : 'dark';
-          root.dataset.design = 'slate';
-          root.dataset.theme = theme;
-          document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f1ed' : '#121110';
-        }
+        var theme = 'dark';
+        try {
+          if (localStorage.getItem('howsehowld:slate-theme') === 'light') theme = 'light';
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f3f1ed' : '#121110';
       })();
     </script>
     <meta name="description" content="A calmer way to run the house together." />

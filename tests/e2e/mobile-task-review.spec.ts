@@ -23,6 +23,6 @@ test('admin forgiveness works from the mobile infraction card', async ({ page })
 test('mobile purchase list shows the member share before opening a purchase', async ({ page }) => {
   await page.goto('/money')
   const purchase = page.getByRole('button', { name: 'View breakdown for Toilet paper & paper towel' })
-  await expect(purchase.getByText('Your share $12.09')).toBeVisible()
+  await expect(purchase.getByText('yours $12.09')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

@@ -24,9 +24,8 @@ import { GracePeriodSettings } from '../components/GracePeriodSettings'
 import { PenaltySettings } from '../components/PenaltySettings'
 import { ReceiptAiSettings } from '../components/ReceiptAiSettings'
 import { signOut } from '../lib/api'
-import { setTheme, useAppearance } from '../lib/appearance'
+import { setTheme, useTheme } from '../lib/appearance'
 import { hasSupabaseConfig } from '../lib/supabase'
-import { switchDesign } from '../lib/switchDesign'
 import { formatDateTime } from '../lib/utils'
 import { useAppData } from '../state/AppDataContext'
 import { AskDialog } from './AskDialog'
@@ -98,7 +97,7 @@ export function SettingsPage() {
     updateHouseholdTaskReminders,
   } = useAppData()
   const { me, isOwner } = useHouse()
-  const { theme } = useAppearance()
+  const theme = useTheme()
   const features = data.household.enabledFeatures
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
@@ -125,7 +124,6 @@ export function SettingsPage() {
   const [myRecoveryCode, setMyRecoveryCode] = useState('')
   const [recoveryCodes, setRecoveryCodes] = useState<Record<string, string>>({})
   const [removing, setRemoving] = useState<string | null>(null)
-  const [switchFailed, setSwitchFailed] = useState(false)
   const removingMember = data.members.find(member => member.id === removing)
 
   const installed = useMemo(
@@ -192,27 +190,9 @@ export function SettingsPage() {
         <div className="sl-stack sl-enter min-w-0">
         <Band id="settings-device">This device</Band>
 
-        <Panel title="Appearance" note="These two choices are saved on this device only.">
+        <Panel title="Appearance" note="This choice is saved on this device only.">
           <div className="divide-y divide-(--sl-line)">
-            <SettingRow
-              title="Classic design"
-              hint="You are on the new design, which is now the default. Turn this on to go back to the original layout."
-            >
-              <Switch
-                label="Classic design"
-                checked={false}
-                onChange={on => {
-                  setSwitchFailed(false)
-                  void switchDesign(on ? 'classic' : 'slate').catch(() => setSwitchFailed(true))
-                }}
-              />
-            </SettingRow>
-            {switchFailed && (
-              <p className="py-3 text-(--sl-brick)" role="alert">
-                The classic design could not be loaded. Check your connection, then reload the page and try again.
-              </p>
-            )}
-            <SettingRow title="Theme" hint="The new design was drawn dark first. Light is there for bright rooms.">
+            <SettingRow title="Theme" hint="Light is there for bright rooms.">
               <Segmented
                 label="Theme"
                 value={theme}
