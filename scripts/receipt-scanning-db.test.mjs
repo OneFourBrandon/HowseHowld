@@ -6,9 +6,10 @@ import { PGlite } from '@electric-sql/pglite'
 const house = '00000000-0000-0000-0000-000000000001'
 const owner = '00000000-0000-0000-0000-000000000002'
 const member = '00000000-0000-0000-0000-000000000003'
+const stranger = '00000000-0000-0000-0000-000000000004'
 const key = 'sk-ant-api03-abcdefghijklmnop-WXYZ'
 
-test('only the admin can save a key, and no browser can read one back', async () => {
+test('only the admin can save a key, the house scans with it, and no browser can read one back', async () => {
   const db = new PGlite()
   try {
     // A stand-in for Vault: the same calls, without the encryption.
@@ -26,11 +27,16 @@ test('only the admin can save a key, and no browser can read one back', async ()
       create function private.is_household_owner(p uuid) returns boolean language sql security definer as $$
         select exists (select 1 from public.household_members where household_id = p and role = 'owner' and active
           and profile_id = nullif(current_setting('test.actor', true), '')::uuid) $$;
+      create function private.is_household_member(p uuid) returns boolean language sql security definer as $$
+        select exists (select 1 from public.household_members where household_id = p and active
+          and profile_id = nullif(current_setting('test.actor', true), '')::uuid) $$;
       insert into households values ('${house}');
       insert into household_members values ('${house}','${owner}','owner'), ('${house}','${member}','member');
       grant usage on schema private to authenticated, service_role;
     `)
-    await db.exec(await readFile(new URL('../supabase/migrations/20261229000000_receipt_scanning.sql', import.meta.url), 'utf8'))
+    for (const migration of ['20261229000000_receipt_scanning', '20261229010000_shared_receipt_scanning']) {
+      await db.exec(await readFile(new URL(`../supabase/migrations/${migration}.sql`, import.meta.url), 'utf8'))
+    }
     const as = async (role, actor, sql) => {
       await db.exec(`set test.actor = '${actor}'; set role ${role};`)
       try { return (await db.query(sql)).rows[0] } finally { await db.exec('reset role') }
@@ -40,7 +46,7 @@ test('only the admin can save a key, and no browser can read one back', async ()
     const credentials = who => `select public.receipt_ai_credentials('${house}','${who}') as c`
 
     await assert.rejects(as('authenticated', member, save('anthropic', key)), /Only the admin/)
-    await assert.rejects(as('authenticated', member, read), /Only the admin/)
+    await assert.rejects(as('authenticated', stranger, read), /not in this house/)
     await assert.rejects(as('anon', owner, read), /permission denied/)
     assert.equal((await as('authenticated', owner, read)).ai, null)
     assert.deepEqual((await as('service_role', owner, credentials(owner))).c, { allowed: true, provider: null, model: null, apiKey: null })
@@ -52,12 +58,15 @@ test('only the admin can save a key, and no browser can read one back', async ()
     await as('authenticated', owner, save('anthropic', key))
     await as('authenticated', owner, save('openrouter', 'sk-or-v1-abcdefghijklmnop1234'))
     const saved = (await as('authenticated', owner, read)).ai
-    assert.deepEqual(saved, { provider: 'openrouter', model: 'some-model', anthropicLast4: 'WXYZ', openrouterLast4: '1234' })
+    assert.deepEqual(saved, { provider: 'openrouter', model: 'some-model', ready: true, anthropicLast4: 'WXYZ', openrouterLast4: '1234' })
+    assert.deepEqual((await as('authenticated', member, read)).ai,
+      { provider: 'openrouter', model: 'some-model', ready: true, anthropicLast4: null, openrouterLast4: null })
 
     // Switching back needs no key, since both are kept.
     await as('authenticated', owner, save('anthropic'))
     assert.equal((await as('service_role', owner, credentials(owner))).c.apiKey, key)
-    assert.deepEqual((await as('service_role', owner, credentials(member))).c, { allowed: false })
+    assert.deepEqual((await as('service_role', owner, credentials(stranger))).c, { allowed: false })
+    assert.equal((await as('service_role', member, credentials(member))).c.apiKey, key)
     for (const role of ['authenticated', 'anon']) {
       await assert.rejects(as(role, owner, credentials(owner)), /permission denied/)
       await assert.rejects(as(role, owner, 'select * from private.household_receipt_ai'), /permission denied/)
@@ -70,6 +79,7 @@ test('only the admin can save a key, and no browser can read one back', async ()
     await as('authenticated', owner, `select public.remove_receipt_ai_key('${house}','anthropic')`)
     assert.equal((await as('service_role', owner, credentials(owner))).c.apiKey, null)
     assert.equal((await as('authenticated', owner, read)).ai.anthropicLast4, null)
+    assert.equal((await as('authenticated', member, read)).ai.ready, false)
 
     await db.exec(`delete from households where id = '${house}'`)
     assert.equal((await db.query('select count(*)::integer as n from vault.secrets')).rows[0].n, 0, 'deleting the house deletes its keys')

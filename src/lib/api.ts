@@ -309,12 +309,14 @@ export async function getReceiptAi(householdId: UUID): Promise<ReceiptAiSettings
   const row = await invokeRpc<{
     provider: ReceiptProvider
     model: string
+    ready: boolean
     anthropicLast4: string | null
     openrouterLast4: string | null
   } | null>('get_receipt_ai', { p_household_id: householdId })
   return row && {
     provider: row.provider,
     model: row.model,
+    ready: row.ready,
     keys: { anthropic: row.anthropicLast4 ?? undefined, openrouter: row.openrouterLast4 ?? undefined },
   }
 }

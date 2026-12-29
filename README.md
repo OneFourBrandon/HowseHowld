@@ -12,7 +12,7 @@ server-authoritative deadlines.
 - Per-task rotations, fixed/manual/one-off tasks, Toronto-time deadlines, reminders, completion, an admin-set flat fee for missed chores that is split between the other roommates, disputes, and peer voting
 - Away mode with a required return date: roommates who are home cover the chores, rotations swap turns so each covered turn is made up later, and a chore pauses while everyone who does it is away
 - Immutable double-entry expense ledger, multiple payers/beneficiaries, deterministic cent splitting, confirmed settlements, and receipt storage
-- Receipt scanning for the admin: an AI model reads the items, discounts, tax and total from a photo, and items are dragged onto (or tapped for) the roommates who had them
+- Receipt scanning: an AI model reads the items, discounts, tax and total from a photo, and items are dragged onto (or tapped for) the roommates who had them
 - Household calendar, `.ics` file/URL import, full roommate course visibility, and recurring schedule preservation
 - Versioned drag-and-drop driveway lineup, manual/course departures, blocker calculation, and targeted warnings
 - Installable offline app shell, Web Push subscriptions, test delivery, dead-subscription cleanup, notification outbox, Cron processing, audit history, and demo mode
@@ -32,13 +32,14 @@ logic and dialogs of those four pages are in `src/pages`.
 
 ## Receipt scanning
 
-Only the house admin sees **Scan receipt** in Money. It uses the admin's own API
-key, from Anthropic or OpenRouter, added under Settings → Receipt scanning. Both
-keys can be saved, and the provider and model switched at any time.
+Everyone in the house has **Scan receipt** in Money. It uses the admin's API key,
+from Anthropic or OpenRouter, which only the admin can add under Settings →
+Receipt scanning. Both keys can be saved, and the provider and model switched at
+any time.
 
-- Keys are encrypted in Supabase Vault. The browser never gets one back, only its
-  last four characters. `scan-receipt` checks that the caller is the admin before
-  the database hands it the key.
+- Keys are encrypted in Supabase Vault. The browser never gets one back, only the
+  admin sees its last four characters. The database checks that the caller lives
+  in the house before it hands `scan-receipt` the key.
 - The photo is sent to the chosen provider. It is also attached to the purchase as
   its receipt, like any other.
 - `supabase/functions/scan-receipt/receipt.ts` holds the models, the instructions

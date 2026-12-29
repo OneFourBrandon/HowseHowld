@@ -196,7 +196,9 @@ export interface Expense {
 export interface ReceiptAiSettings {
   provider: 'anthropic' | 'openrouter'
   model: string
-  /** The end of each saved key. The keys themselves never come back to the browser. */
+  /** Whether the chosen provider has a key, so anyone in the house can scan. */
+  ready: boolean
+  /** The end of each saved key, for the admin only. The keys themselves never come back to the browser. */
   keys: { anthropic?: string; openrouter?: string }
 }
 

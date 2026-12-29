@@ -19,19 +19,20 @@ select throws_ok($$select public.save_receipt_ai('51000000-0000-0000-0000-000000
 select lives_ok($$select public.save_receipt_ai('51000000-0000-0000-0000-000000000000','anthropic','claude-sonnet-5-6','sk-ant-test-000000000000aaaa')$$,'admin saves an Anthropic key');
 select lives_ok($$select public.save_receipt_ai('51000000-0000-0000-0000-000000000000','openrouter','google/gemini-3.8-flash','sk-or-test-0000000000000bbbb')$$,'admin saves an OpenRouter key too');
 select is(public.get_receipt_ai('51000000-0000-0000-0000-000000000000'),
- '{"provider":"openrouter","model":"google/gemini-3.8-flash","anthropicLast4":"aaaa","openrouterLast4":"bbbb"}'::jsonb,'admin sees only the last four characters');
+ '{"provider":"openrouter","model":"google/gemini-3.8-flash","ready":true,"anthropicLast4":"aaaa","openrouterLast4":"bbbb"}'::jsonb,'admin sees only the last four characters');
 select throws_ok($$select public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000001')$$,'42501',null,'not even the admin can read a key back');
 select throws_ok($$select * from private.household_receipt_ai$$,'42501',null,'the table cannot be read directly');
 
 select set_config('request.jwt.claim.sub','50000000-0000-0000-0000-000000000002',true);
-select throws_ok($$select public.get_receipt_ai('51000000-0000-0000-0000-000000000000')$$,'P0001','Only the admin can set up receipt scanning.','a roommate cannot see the setup');
+select is(public.get_receipt_ai('51000000-0000-0000-0000-000000000000'),
+ '{"provider":"openrouter","model":"google/gemini-3.8-flash","ready":true,"anthropicLast4":null,"openrouterLast4":null}'::jsonb,'a roommate sees that scanning is ready, not the keys');
 select throws_ok($$select public.save_receipt_ai('51000000-0000-0000-0000-000000000000','anthropic','claude-sonnet-5-6','sk-ant-test-000000000000cccc')$$,'P0001','Only the admin can set up receipt scanning.','a roommate cannot save a key');
 select throws_ok($$select public.remove_receipt_ai_key('51000000-0000-0000-0000-000000000000','anthropic')$$,'P0001','Only the admin can set up receipt scanning.','a roommate cannot remove a key');
 
 set local role service_role;
 select is(public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000001')->>'apiKey','sk-or-test-0000000000000bbbb','the function gets the key in use for the admin');
-select is(public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000002'),'{"allowed":false}'::jsonb,'but not for a roommate');
-select is(public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000003'),'{"allowed":false}'::jsonb,'nor for someone outside the house');
+select is(public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000002')->>'apiKey','sk-or-test-0000000000000bbbb','and for a roommate');
+select is(public.receipt_ai_credentials('51000000-0000-0000-0000-000000000000','50000000-0000-0000-0000-000000000003'),'{"allowed":false}'::jsonb,'but not for someone outside the house');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','50000000-0000-0000-0000-000000000001',true);

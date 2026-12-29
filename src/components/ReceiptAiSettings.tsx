@@ -22,7 +22,7 @@ export function useReceiptAi() {
   return { receiptAi, failed, retry: () => { setFailed(false); setAttempt(value => value + 1) } }
 }
 
-/** Which provider and model read receipts, and the admin's own key for it. */
+/** Which provider and model read receipts, and the admin's key, which the whole house scans with. */
 export function ReceiptAiForm() {
   const { busy, receiptAi, saveReceiptAi, removeReceiptAiKey } = useAppData()
   const [provider, setProvider] = useState<ReceiptProvider>(receiptAi?.provider ?? 'anthropic')
@@ -91,7 +91,7 @@ export function ReceiptAiForm() {
         />
         {wrongKey && <p role="alert" className="text-sm text-(--coral)">{label} keys start with {keyPrefix}</p>}
         <p className="text-xs leading-relaxed text-(--muted)">
-          The key is stored encrypted and is never shown again. Each photo you scan is sent to {label} and billed to this key.{' '}
+          The key is stored encrypted and is never shown again. Each photo anyone in the house scans is sent to {label} and billed to this key.{' '}
           <a className="inline-flex items-center gap-1 font-semibold whitespace-nowrap text-(--ink) underline" href={keyUrl} target="_blank" rel="noreferrer">
             Get a key <ExternalLink size={12} />
           </a>
@@ -119,7 +119,7 @@ export function ReceiptAiSettings() {
       <div className="grid gap-4">
         <p className="text-sm text-(--muted)">
           Take a photo of a receipt from Money and an AI model reads each item, discount and tax, so you can say who had what.
-          Only you can use it. You can save a key for both providers and switch between them.
+          Everyone in the house can scan with your key, but only you can see or change this. You can save a key for both providers and switch between them.
         </p>
         {receiptAi !== undefined
           ? <ReceiptAiForm />

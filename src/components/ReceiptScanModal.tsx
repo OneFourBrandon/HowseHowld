@@ -16,7 +16,8 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** Photo, then the AI's reading of it, then who had what. Posts an ordinary shared purchase. */
 export function ReceiptScanModal({ onClose }: { onClose: () => void }) {
-  const { scanReceipt } = useAppData()
+  const { data, scanReceipt } = useAppData()
+  const isOwner = data.members.find(member => member.id === data.household.currentMemberId)?.role === 'owner'
   const { receiptAi, failed, retry } = useReceiptAi()
   const [photo, setPhoto] = useState<PreparedReceipt>()
   const [scan, setScan] = useState<ReceiptScan>()
@@ -32,8 +33,6 @@ export function ReceiptScanModal({ onClose }: { onClose: () => void }) {
     setPhotoUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [photo])
-
-  const ready = Boolean(receiptAi?.keys[receiptAi.provider])
 
   const read = async (prepared: PreparedReceipt) => {
     const mine = ++attempt.current
@@ -105,11 +104,13 @@ export function ReceiptScanModal({ onClose }: { onClose: () => void }) {
         <div className="grid min-h-0 gap-4 overflow-y-auto px-5 pt-1 pb-6">
           {receiptAi === undefined ? (
             failed
-              ? <p role="alert" className="text-sm text-(--coral)">Could not check your setup. <button type="button" className="border-0 bg-transparent p-0 font-semibold underline" onClick={retry}>Try again</button></p>
-              : <p className="flex items-center gap-2 text-sm text-(--muted)"><LoaderCircle className="animate-spin" size={16} /> Checking your setup…</p>
-          ) : !ready ? (
+              ? <p role="alert" className="text-sm text-(--coral)">Could not check if scanning is set up. <button type="button" className="border-0 bg-transparent p-0 font-semibold underline" onClick={retry}>Try again</button></p>
+              : <p className="flex items-center gap-2 text-sm text-(--muted)"><LoaderCircle className="animate-spin" size={16} /> Checking the setup…</p>
+          ) : !receiptAi?.ready && !isOwner ? (
+            <p className="text-sm text-(--muted)">Receipt scanning is not set up yet. Ask the admin to add an API key under Settings, Receipt scanning.</p>
+          ) : !receiptAi?.ready ? (
             <>
-              <p className="text-sm text-(--muted)">First, add your own API key. You only do this once, and you can change it later in Settings.</p>
+              <p className="text-sm text-(--muted)">First, add an API key for the house. You only do this once, and you can change it later in Settings.</p>
               <ReceiptAiForm />
             </>
           ) : (
